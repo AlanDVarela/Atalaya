@@ -15,7 +15,7 @@
 {{!-- ═════════ SERVICIOS: memorándum ═════════ --}}
 <h2>Memorándum</h2>
 <table>
-  <tr><th style="width:22%">De</th><td>{{generales.areaRequirente}} ({{dependencia}})</td></tr>
+  <tr><th>De</th><td>{{generales.areaRequirente}} ({{dependencia}})</td></tr>
   <tr><th>Asunto</th><td>Especificaciones técnicas del servicio · {{titulo}}</td></tr>
   <tr><th>Fecha de elaboración</th><td>{{fecha generadoEn}}</td></tr>
 </table>
@@ -31,7 +31,7 @@
 <h2>3. Especificaciones del servicio</h2>
 {{#if servicio.modulos.length}}
 <table>
-  <tr><th style="width:6%">#</th><th style="width:28%">Módulo</th><th>Descripción</th></tr>
+  <tr><th>#</th><th>Módulo</th><th>Descripción</th></tr>
   {{#each servicio.modulos}}<tr><td>{{inc @index}}</td><td>{{nombre}}</td><td>{{descripcion}}</td></tr>{{/each}}
 </table>
 {{else}}<p class="vacio">No se capturaron módulos.</p>{{/if}}
@@ -42,14 +42,14 @@
 <h2>4. Requisitos de experiencia del licitante</h2>
 {{#if experiencia.length}}
 <table>
-  <tr><th style="width:6%">#</th><th style="width:30%">Requisito</th><th style="width:34%">Documentos que lo acreditan</th><th>Justificación</th></tr>
+  <tr><th>#</th><th>Requisito</th><th>Documentos que lo acreditan</th><th>Justificación</th></tr>
   {{#each experiencia}}<tr><td>{{n}}</td><td>{{requisito}}</td><td>{{documentos}}</td><td>{{justificacion}}</td></tr>{{/each}}
 </table>
 {{else}}<p class="vacio">No se capturaron requisitos de experiencia.</p>{{/if}}
 
 <h2>5. Especificaciones del contrato</h2>
 <table>
-  <tr><th style="width:34%">Fecha final del contrato</th><td>{{fecha servicio.fechaFin}}</td></tr>
+  <tr><th>Fecha final del contrato</th><td>{{fecha servicio.fechaFin}}</td></tr>
   <tr><th>Tipo de contrato</th><td>{{tipoContratoTxt}}</td></tr>
   <tr><th>Forma de entrega</th><td>{{servicio.formaEntrega}}</td></tr>
   <tr><th>Lugar de entrega</th><td>{{servicio.lugarEntrega}}</td></tr>
@@ -71,13 +71,13 @@
 {{#each partidas}}
 <h3>Partida {{n}} · {{descripcion}}</h3>
 <table>
-  <tr><th style="width:26%">Cantidad</th><td>{{cantidad}} ({{numeroLetra cantidad}}) {{unidad}}</td></tr>
+  <tr><th>Cantidad</th><td>{{cantidad}} ({{numeroLetra cantidad}}) {{unidad}}</td></tr>
   <tr><th>Monto máximo</th><td>{{moneda montoMaximo}}</td></tr>
   <tr><th>Garantía</th><td>{{#if garantia}}{{garantia}}{{else}}<span class="vacio">Sin capturar</span>{{/if}}</td></tr>
 </table>
 {{#if especificaciones.length}}
 <table style="margin-top:8px">
-  <tr><th style="width:6%">#</th><th style="width:30%">Concepto</th><th>Requisito</th><th style="width:14%">Carácter</th></tr>
+  <tr><th>#</th><th>Concepto</th><th>Requisito</th><th>Carácter</th></tr>
   {{#each especificaciones}}<tr><td>{{inc @index}}</td><td>{{concepto}}</td><td>{{requisito}}</td><td>{{#if obligatorio}}Obligatorio{{else}}Opcional{{/if}}</td></tr>{{/each}}
 </table>
 {{else}}<p class="vacio">Sin tabla de especificaciones.</p>{{/if}}
@@ -90,7 +90,7 @@
 
 <h2>4. Tipo de contrato y adjudicación</h2>
 <table>
-  <tr><th style="width:34%">Tipo de contrato</th><td>{{tipoContratoTxt}}</td></tr>
+  <tr><th>Tipo de contrato</th><td>{{tipoContratoTxt}}</td></tr>
   <tr><th>Adjudicación</th><td>{{adjudicacionTxt}}</td></tr>
 </table>
 
@@ -103,7 +103,7 @@
 {{#each requisitosPorCategoria}}
 <h3>{{etiqueta}}</h3>
 <table>
-  <tr><th style="width:6%">#</th><th>Requisito</th><th style="width:14%">Carácter</th><th style="width:30%">Criterio de evaluación</th></tr>
+  <tr><th>#</th><th>Requisito</th><th>Carácter</th><th>Criterio de evaluación</th></tr>
   {{#each items}}
   <tr><td>{{inc @index}}</td><td>{{descripcion}}</td><td>{{#if obligatorio}}Obligatorio{{else}}Opcional{{/if}}</td><td>{{#if criterioEvaluacion}}{{criterioEvaluacion}}{{else}}—{{/if}}</td></tr>
   {{/each}}
@@ -113,7 +113,7 @@
 
 <h2>Fechas del procedimiento</h2>
 <table>
-  <tr><th style="width:44%">Publicación de la convocatoria</th><td>{{fecha fechas.publicacion}}</td></tr>
+  <tr><th>Publicación de la convocatoria</th><td>{{fecha fechas.publicacion}}</td></tr>
   <tr><th>Junta de aclaraciones</th><td>{{fecha fechas.aclaraciones}}</td></tr>
   <tr><th>Presentación y apertura de propuestas</th><td>{{fecha fechas.apertura}}</td></tr>
   <tr><th>Fallo</th><td>{{fecha fechas.fallo}}</td></tr>
