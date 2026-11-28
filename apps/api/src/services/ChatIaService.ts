@@ -35,6 +35,12 @@ export const ChatIaService = {
     return ms.map(vista);
   },
 
+  /** Borra la conversación de esta persona con el asistente de un procedimiento (solo la suya). */
+  async limpiar(user: AuthUser, procedimientoId: string) {
+    if (!(await ProcedimientoModel.findById(procedimientoId, user.dependenciaId))) throw notFound('Procedimiento');
+    await prisma.mensajeIA.deleteMany({ where: { procedimientoId, usuarioId: user.id } });
+  },
+
   async chat(user: AuthUser, e: ChatEntrada) {
     // 1. Aislamiento: el procedimiento debe ser de la dependencia del usuario.
     const proc = await ProcedimientoModel.findById(e.procedimientoId, user.dependenciaId);

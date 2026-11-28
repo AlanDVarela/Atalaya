@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, CornerDownLeft, FileText, Loader2, RefreshCw, X } from 'lucide-react';
+import { Bot, CornerDownLeft, FileText, Loader2, RefreshCw, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, api, type ArchivoResumen, type ChatRespuesta, type MensajeIA, type PreguntaSugerida } from '../lib/api';
+import { Markdown } from './chat/Markdown';
+import { BurbujaAsistente, BurbujaUsuario, Escribiendo, hora } from './chat/piezas';
 import { VisorPaginas } from './VisorPaginas';
 import { Button, EmptyState } from './ui';
 
 export const AVISO_IA = 'Respuesta orientativa generada con IA. No sustituye la revisión de Derecho ni de la persona competente.';
-const CITA = /(\[(?:D\d+\s+)?p\.\s*\d+\])/g;
-const ES_CITA = /^\[(?:D\d+\s+)?p\.\s*\d+\]$/; // sin bandera g: .test() con g conserva estado entre llamadas
 
 interface Props { procedimientoId: string; abierto: boolean; onClose: () => void; onIrAArchivos: () => void }
 type Problema = { codigo?: string; mensaje: string; documentos?: { id: string; nombre: string; tokens: number }[] };
@@ -22,6 +22,7 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
   const [preguntaDe, setPreguntaDe] = useState<Record<string, string>>({}); // id de mensaje → pregunta sugerida
   const [visor, setVisor] = useState<{ archivoId: string; pagina: number } | null>(null);
   const fin = useRef<HTMLDivElement>(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   const preguntas = useQuery({ queryKey: ['ia-preguntas'], queryFn: () => api<PreguntaSugerida[]>('/ia/preguntas'), enabled: abierto });
   const historial = useQuery({ queryKey: ['ia-mensajes', procedimientoId], queryFn: () => api<MensajeIA[]>(`/ia/mensajes?procedimientoId=${procedimientoId}`), enabled: abierto });
@@ -61,6 +62,11 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
     },
   });
 
+  const limpiar = useMutation({
+    mutationFn: () => api(`/ia/mensajes?procedimientoId=${procedimientoId}`, { method: 'DELETE' }),
+    onSuccess: async () => { setConfirmando(false); setProblema(null); setPreguntaDe({}); await qc.invalidateQueries({ queryKey: ['ia-mensajes', procedimientoId] }); },
+  });
+
   function enviarTexto(e: FormEvent) {
     e.preventDefault();
     const t = texto.trim();
@@ -94,6 +100,16 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
               {archivoElegido ? `Consultando: ${listos[0]?.nombre ?? '…'}` : listos.length ? `${listos.length} documento${listos.length === 1 ? '' : 's'} del procedimiento` : 'Sin documentos'}
             </p>
           </div>
+          {confirmando ? (
+            <div className="flex items-center gap-1.5 text-[12px]" role="alertdialog" aria-label="Confirmar el borrado de la conversación">
+              <span className="text-ink-2">¿Borrar?</span>
+              <Button variante="secondary" className="!min-h-8 !px-2.5 text-[12px]" onClick={() => setConfirmando(false)}>No</Button>
+              <Button variante="danger" className="!min-h-8 !px-2.5 text-[12px]" disabled={limpiar.isPending} onClick={() => limpiar.mutate()}>Sí</Button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirmando(true)} disabled={!(historial.data?.length) || enviar.isPending} title="Borrar la conversación" aria-label="Borrar la conversación"
+              className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-30"><Trash2 size={15} aria-hidden /></button>
+          )}
           <button onClick={onClose} aria-label="Cerrar asistente" className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted hover:text-ink"><X size={16} /></button>
         </header>
 
@@ -118,8 +134,8 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
           ))}
           {pendiente && (
             <>
-              <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[14px] text-white">{pendiente}</div>
-              <div className="flex items-center gap-2 text-[13px] text-muted"><Loader2 size={14} className="animate-spin" aria-hidden />Revisando los documentos…</div>
+              <BurbujaUsuario texto={pendiente} hora={hora(new Date())} />
+              <Escribiendo fases={['Revisando los documentos…', 'Leyendo las páginas relevantes…', 'Redactando la respuesta…']} />
             </>
           )}
 
@@ -173,24 +189,20 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
 }
 
 function Burbuja({ m, onCita, regenerar, ocupado }: { m: MensajeIA; onCita: (marca: string) => void; regenerar?: () => void; ocupado: boolean }) {
-  if (m.rol === 'user') return <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[14px] text-white">{m.contenido}</div>;
+  if (m.rol === 'user') return <BurbujaUsuario texto={m.contenido} hora={hora(m.creadoEn)} />;
   return (
-    <div className="max-w-[92%]">
-      <div className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-surface-2 px-4 py-3 text-[14px] leading-relaxed">
-        {m.contenido.split(CITA).map((t, i) =>
-          ES_CITA.test(t) ? (
-            <button key={i} onClick={() => onCita(t)} className="mx-0.5 rounded bg-accent-soft px-1 font-medium text-accent hover:underline" title="Abrir esa página del documento">{t}</button>
-          ) : (
-            <span key={i}>{t}</span>
-          ),
-        )}
-      </div>
-      {(m.desdeCache || regenerar) && (
-        <div className="mt-1 flex items-center gap-3 px-1 text-[11px] text-muted">
-          {m.desdeCache && <span>Respuesta guardada</span>}
-          {regenerar && <button disabled={ocupado} onClick={regenerar} className="inline-flex items-center gap-1 text-accent hover:underline disabled:opacity-40"><RefreshCw size={11} aria-hidden />Volver a generar</button>}
-        </div>
+    <BurbujaAsistente
+      hora={hora(m.creadoEn)} copiable={m.contenido}
+      pie={(m.desdeCache || regenerar) && (
+        <>
+          {m.desdeCache && <span className="text-[11px] text-muted">Respuesta guardada</span>}
+          {regenerar && <button disabled={ocupado} onClick={regenerar} className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline disabled:opacity-40"><RefreshCw size={11} aria-hidden />Volver a generar</button>}
+        </>
       )}
-    </div>
+    >
+      <Markdown texto={m.contenido} cita={(marca, clave) => (
+        <button key={clave} onClick={() => onCita(marca)} className="mx-0.5 rounded bg-accent-soft px-1 text-[12px] font-medium text-accent hover:underline" title="Abrir esa página del documento">{marca}</button>
+      )} />
+    </BurbujaAsistente>
   );
 }

@@ -86,6 +86,7 @@ routes.get('/ia/estado', requierePermiso('ia:usar'), IaChatController.estado);
 routes.get('/ia/preguntas', requierePermiso('ia:usar'), IaChatController.preguntas);
 routes.post('/ia/chat', requierePermiso('ia:usar'), IaChatController.chat);
 routes.get('/ia/mensajes', requierePermiso('ia:usar'), IaChatController.historial);
+routes.delete('/ia/mensajes', requierePermiso('ia:usar'), IaChatController.limpiarHistorial);
 routes.get('/ia/uso', requierePermiso('ia:uso'), IaChatController.uso);
 
 routes.get('/bitacora', requierePermiso('bitacora:ver'), BitacoraController.list);

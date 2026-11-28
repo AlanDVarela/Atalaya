@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Bot, CornerDownLeft, FileText, FlaskConical, History, Loader2, ScanText, Trash2 } from 'lucide-react';
+import { ArrowDown, BookOpen, Bot, CornerDownLeft, FileText, FlaskConical, History, ScanText, Trash2 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Markdown } from '../components/chat/Markdown';
+import { BurbujaAsistente, BurbujaUsuario, Escribiendo, hora } from '../components/chat/piezas';
 import { VisorPaginas } from '../components/VisorPaginas';
 import { Button, Card, ErrorMsg, LargeTitle, Select } from '../components/ui';
 import { ApiError, api, type FuenteRag, type MensajeRag, type ProcedimientoResumen, type RespuestaRag } from '../lib/api';
@@ -18,12 +20,12 @@ const SUGERENCIAS = [
   '¿Cómo genero la portada y el calendario?',
   '¿Cómo importo los datos de un PDF a la captura?',
 ];
-const CITA = /(\[F\d+\])/g;
-const ES_CITA = /^\[F(\d+)\]$/;
+const FASES = ['Buscando en Atalaya…', 'Leyendo los fragmentos encontrados…', 'Redactando la respuesta…'];
 const ETIQUETA: Record<string, string> = { GENERAL: 'Resumen general', RESUMEN: 'Estado del procedimiento', DATOS: 'Datos capturados', ARCHIVO: 'Archivo PDF', HISTORIAL: 'Historial', AYUDA: 'Ayuda de Atalaya' };
 const ICONO = { GENERAL: FileText, RESUMEN: FileText, DATOS: FileText, ARCHIVO: ScanText, HISTORIAL: History, AYUDA: BookOpen } as const;
 /** Píxeles de tolerancia para considerar que la persona está «al final» del chat. */
 const UMBRAL_FINAL = 120;
+const ALTO_MAX = 160;
 
 export function AsistenteGeneral() {
   const nav = useNavigate();
@@ -31,10 +33,12 @@ export function AsistenteGeneral() {
   const { puede } = useAuth();
   const [texto, setTexto] = useState('');
   const [alcance, setAlcance] = useState('');
-  const [pendiente, setPendiente] = useState<string | null>(null);
+  const [pendiente, setPendiente] = useState<{ texto: string; hora: string } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [visor, setVisor] = useState<{ archivoId: string; pagina: number } | null>(null);
   const [ultimaConsulta, setUltimaConsulta] = useState<number | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
+  const [hayNuevos, setHayNuevos] = useState(false);
   const listaRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   /** true mientras la persona está al final del chat: solo entonces las respuestas nuevas lo llevan abajo. */
@@ -44,24 +48,36 @@ export function AsistenteGeneral() {
   const estado = useQuery({ queryKey: ['ia-estado'], queryFn: () => api<{ modo: 'real' | 'mock'; modelo: string }>('/ia/estado'), staleTime: 60_000 });
   const procs = useQuery({ queryKey: ['procedimientos'], queryFn: () => api<ProcedimientoResumen[]>('/procedimientos'), enabled: puede('procedimiento:ver') });
 
+  const irAlFinal = () => { const el = listaRef.current; if (el) { el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); alFinal.current = true; setHayNuevos(false); } };
   // Solo dentro del chat: nunca se mueve la página entera. Si la persona está leyendo arriba, no se le interrumpe.
   useLayoutEffect(() => {
     const el = listaRef.current;
-    if (el && alFinal.current) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    if (alFinal.current) el.scrollTop = el.scrollHeight;
+    else setHayNuevos(true);
   }, [historial.data?.length, pendiente, error]);
   const alDesplazar = () => {
     const el = listaRef.current;
-    if (el) alFinal.current = el.scrollHeight - el.scrollTop - el.clientHeight < UMBRAL_FINAL;
+    if (!el) return;
+    alFinal.current = el.scrollHeight - el.scrollTop - el.clientHeight < UMBRAL_FINAL;
+    if (alFinal.current) setHayNuevos(false);
   };
 
   const preguntar = useMutation({
     mutationFn: (mensaje: string) => api<RespuestaRag>('/ia/asistente', { body: { mensaje, procedimientoId: alcance || undefined } }),
-    onMutate: (m) => { alFinal.current = true; setError(null); setPendiente(m); },
+    // El mensaje aparece al instante, antes de que responda el servidor.
+    onMutate: (m) => { alFinal.current = true; setError(null); setConfirmando(false); setPendiente({ texto: m, hora: hora(new Date()) }); },
     onSuccess: async (r) => { setUltimaConsulta(r.consultados); await qc.invalidateQueries({ queryKey: ['rag-mensajes'] }); },
     onError: (e) => setError(e as ApiError),
     onSettled: () => { setPendiente(null); areaRef.current?.focus({ preventScroll: true }); },
   });
-  const limpiar = useMutation({ mutationFn: () => api('/ia/asistente/mensajes', { method: 'DELETE' }), onSuccess: () => { setUltimaConsulta(null); return qc.invalidateQueries({ queryKey: ['rag-mensajes'] }); } });
+  const limpiar = useMutation({
+    mutationFn: () => api('/ia/asistente/mensajes', { method: 'DELETE' }),
+    onSuccess: async () => { setUltimaConsulta(null); setError(null); setConfirmando(false); await qc.invalidateQueries({ queryKey: ['rag-mensajes'] }); areaRef.current?.focus({ preventScroll: true }); },
+  });
+
+  /** La caja crece con lo que se escribe (hasta un máximo) para no escribir en un renglón diminuto. */
+  const ajustarAlto = () => { const a = areaRef.current; if (a) { a.style.height = 'auto'; a.style.height = `${Math.min(a.scrollHeight, ALTO_MAX)}px`; } };
 
   function enviar(e?: FormEvent) {
     e?.preventDefault();
@@ -69,6 +85,7 @@ export function AsistenteGeneral() {
     // Se puede seguir escribiendo mientras responde; solo se espera una pregunta a la vez.
     if (!t || preguntar.isPending) return;
     setTexto('');
+    requestAnimationFrame(ajustarAlto);
     preguntar.mutate(t);
   }
 
@@ -81,64 +98,107 @@ export function AsistenteGeneral() {
   const mensajes = historial.data ?? [];
   const topeAlcanzado = error?.codigo === 'IA_TOPE';
   const enPrueba = estado.data?.modo === 'mock';
+  const vacio = mensajes.length === 0 && !pendiente;
 
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <LargeTitle sub="Pregunta sobre cualquier dato de tu dependencia en Atalaya, o sobre cómo usarla">Asistente</LargeTitle>
-        <div className="flex items-center gap-2">
-          {(procs.data?.length ?? 0) > 0 && (
-            <Select aria-label="Limitar la búsqueda a un procedimiento" className="!w-72" value={alcance} onChange={(e) => setAlcance(e.target.value)}>
-              <option value="">Todos los procedimientos</option>
-              {procs.data!.map((p) => <option key={p.id} value={p.id}>{p.folio} · {p.titulo.slice(0, 40)}</option>)}
-            </Select>
-          )}
-          <Button variante="secondary" disabled={!mensajes.length || limpiar.isPending} onClick={() => limpiar.mutate()}><Trash2 size={14} aria-hidden />Nueva conversación</Button>
-        </div>
+        {(procs.data?.length ?? 0) > 0 && (
+          <Select aria-label="Limitar la búsqueda a un procedimiento" className="!w-72" value={alcance} onChange={(e) => setAlcance(e.target.value)}>
+            <option value="">Buscar en todos los procedimientos</option>
+            {procs.data!.map((p) => <option key={p.id} value={p.id}>{p.folio} · {p.titulo.slice(0, 40)}</option>)}
+          </Select>
+        )}
       </div>
 
       {/* Altura fija dentro de la pantalla: la caja de texto siempre queda visible y la página no se mueve. */}
-      <Card className="flex h-[calc(100dvh-215px)] min-h-[460px] flex-col overflow-hidden">
+      <Card className="relative flex h-[calc(100dvh-215px)] min-h-[480px] flex-col overflow-hidden">
+        <header className="flex shrink-0 items-center gap-2 border-b border-sep px-5 py-2.5">
+          <span className="relative flex size-2"><span className="absolute inline-flex size-full rounded-full bg-ok opacity-60 motion-safe:animate-ping" /><span className="relative inline-flex size-2 rounded-full bg-ok" /></span>
+          <span className="text-[13px] font-medium">Atalaya</span>
+          <span className="text-[12px] text-muted">{alcance ? 'enfocado en un procedimiento' : 'todos tus procedimientos'}</span>
+          <div className="ml-auto">
+            {confirmando ? (
+              <div className="flex items-center gap-2 text-[12px]" role="alertdialog" aria-label="Confirmar el borrado de la conversación">
+                <span className="text-ink-2">¿Borrar la conversación?</span>
+                <Button variante="secondary" className="!min-h-8 !px-3 text-[12px]" onClick={() => setConfirmando(false)}>Cancelar</Button>
+                <Button variante="danger" className="!min-h-8 !px-3 text-[12px]" disabled={limpiar.isPending} onClick={() => limpiar.mutate()}>Borrar</Button>
+              </div>
+            ) : (
+              <Button variante="plain" className="!min-h-8 !px-3 text-[12px]" disabled={!mensajes.length || preguntar.isPending} onClick={() => setConfirmando(true)} title="Borra esta conversación para empezar de cero">
+                <Trash2 size={13} aria-hidden />Nueva conversación
+              </Button>
+            )}
+          </div>
+        </header>
+
         {enPrueba && (
-          <div role="note" className="flex items-start gap-2 border-b border-sep bg-warn/10 px-5 py-2.5 text-[12px] text-warn">
+          <div role="note" className="flex shrink-0 items-start gap-2 border-b border-sep bg-warn/10 px-5 py-2 text-[12px] text-warn">
             <FlaskConical size={14} className="mt-0.5 shrink-0" aria-hidden />
             <span>Modo de prueba: las respuestas son de ejemplo y no las redacta Claude. Para respuestas reales, el servidor debe correr con <code className="font-mono">IA_MODO=real</code>.</span>
           </div>
         )}
-        <div ref={listaRef} onScroll={alDesplazar} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-5" aria-live="polite">
-          {mensajes.length === 0 && !pendiente && (
-            <div className="mx-auto max-w-xl py-6 text-center">
-              <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary text-white"><Bot size={22} aria-hidden /></span>
-              <h2 className="mt-3 text-[17px] font-semibold">¿Qué quieres saber?</h2>
-              <p className="mt-1 text-[13px] text-muted">Busco en los procedimientos, documentos, archivos e historial de tu dependencia y te contesto citando de dónde sale cada dato. Si no lo encuentro, te lo digo.</p>
+
+        <div ref={listaRef} onScroll={alDesplazar} className="flex-1 space-y-5 overflow-y-auto overscroll-contain p-5" aria-live="polite">
+          {vacio && (
+            <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center py-6 text-center">
+              <span className="grid size-14 place-items-center rounded-2xl bg-primary text-white"><Bot size={26} aria-hidden /></span>
+              <h2 className="mt-4 text-[18px] font-semibold tracking-[-0.01em]">¿Qué quieres saber?</h2>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted">Busco en los procedimientos, documentos, archivos e historial de tu dependencia y te contesto citando de dónde sale cada dato. Si no lo encuentro, te lo digo.</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {SUGERENCIAS.slice(0, 4).map((s) => (
+                  <button key={s} disabled={preguntar.isPending} onClick={() => preguntar.mutate(s)}
+                    className="rounded-xl border border-line-strong bg-card px-3.5 py-2 text-left text-[13px] leading-snug shadow-card transition hover:border-primary disabled:opacity-40">{s}</button>
+                ))}
+              </div>
             </div>
           )}
-          {mensajes.map((m) => <Burbuja key={m.id} m={m} onFuente={abrir} />)}
+
+          {mensajes.map((m) =>
+            m.rol === 'user' ? (
+              <BurbujaUsuario key={m.id} texto={m.contenido} hora={hora(m.creadoEn)} />
+            ) : (
+              <BurbujaRespuesta key={m.id} m={m} onFuente={abrir} />
+            ),
+          )}
           {pendiente && (
             <>
-              <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[14px] text-white">{pendiente}</div>
-              <div className="flex items-center gap-2 text-[13px] text-muted"><Loader2 size={14} className="animate-spin" aria-hidden />Buscando en Atalaya… puedes seguir escribiendo mientras tanto.</div>
+              <BurbujaUsuario texto={pendiente.texto} hora={pendiente.hora} />
+              <Escribiendo fases={FASES} />
             </>
           )}
           {error && <p role="alert" className="rounded-xl border border-err/30 bg-err/10 p-4 text-[13px] text-err">{error.message}</p>}
         </div>
 
-        <div className="shrink-0 border-t border-sep p-4">
-          <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Preguntas sugeridas">
-            {SUGERENCIAS.map((s) => (
-              <button key={s} disabled={preguntar.isPending || topeAlcanzado} onClick={() => preguntar.mutate(s)}
-                className="rounded-full border border-line-strong bg-card px-3 py-1.5 text-left text-[12px] leading-tight transition hover:bg-surface-2 disabled:opacity-40">{s}</button>
-            ))}
-          </div>
-          <form onSubmit={enviar} className="flex items-end gap-2">
+        {hayNuevos && (
+          <button onClick={irAlFinal} className="absolute bottom-44 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-[12px] font-medium text-white shadow-card-hover">
+            <ArrowDown size={13} aria-hidden />Mensajes nuevos
+          </button>
+        )}
+
+        <div className="shrink-0 border-t border-sep bg-card p-4">
+          {!vacio && (
+            <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" aria-label="Preguntas sugeridas">
+              {SUGERENCIAS.map((s) => (
+                <button key={s} disabled={preguntar.isPending || topeAlcanzado} onClick={() => preguntar.mutate(s)}
+                  className="shrink-0 rounded-full border border-line-strong bg-card px-3 py-1.5 text-[12px] leading-tight transition hover:bg-surface-2 disabled:opacity-40">{s}</button>
+              ))}
+            </div>
+          )}
+          <form onSubmit={enviar} className="flex items-end gap-2 rounded-2xl border border-line-strong bg-card p-1.5 transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/25">
             <label className="sr-only" htmlFor="pregunta-general">Tu pregunta</label>
-            <textarea id="pregunta-general" ref={areaRef} rows={2} maxLength={1000} value={texto} disabled={topeAlcanzado} onChange={(e) => setTexto(e.target.value)}
-              placeholder={topeAlcanzado ? 'Límite de uso alcanzado' : 'Escribe tu pregunta… (Enter envía, Shift+Enter agrega una línea)'}
+            <textarea id="pregunta-general" ref={areaRef} rows={1} maxLength={1000} value={texto} disabled={topeAlcanzado}
+              onChange={(e) => { setTexto(e.target.value); requestAnimationFrame(ajustarAlto); }}
+              placeholder={topeAlcanzado ? 'Límite de uso alcanzado' : 'Escribe tu pregunta…'}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }}
-              className="min-h-10 flex-1 resize-none rounded-lg border border-line-strong bg-card px-3 py-2 text-[14px] outline-none focus:border-accent focus:ring-4 focus:ring-accent/25 disabled:opacity-50" />
-            <Button type="submit" disabled={!texto.trim() || preguntar.isPending || topeAlcanzado} aria-label="Enviar pregunta"><CornerDownLeft size={16} aria-hidden /></Button>
+              className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[14px] outline-none placeholder:text-muted disabled:opacity-50" />
+            <Button type="submit" className="!size-10 !min-h-10 shrink-0 !rounded-xl !p-0" disabled={!texto.trim() || preguntar.isPending || topeAlcanzado} aria-label="Enviar pregunta"><CornerDownLeft size={16} aria-hidden /></Button>
           </form>
-          <p className="mt-2 text-[11px] leading-snug text-muted">{AVISO}{ultimaConsulta != null && <> · Última consulta: {ultimaConsulta} fragmentos revisados.</>}</p>
+          <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[11px] leading-snug text-muted">
+            <span>{AVISO}</span>
+            <span>Enter envía · Shift+Enter nueva línea{ultimaConsulta != null && ` · ${ultimaConsulta} fragmentos revisados`}</span>
+          </p>
         </div>
       </Card>
       <ErrorMsg error={historial.error} />
@@ -147,35 +207,37 @@ export function AsistenteGeneral() {
   );
 }
 
-function Burbuja({ m, onFuente }: { m: MensajeRag; onFuente: (f: FuenteRag) => void }) {
-  if (m.rol === 'user') return <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[14px] text-white">{m.contenido}</div>;
+function BurbujaRespuesta({ m, onFuente }: { m: MensajeRag; onFuente: (f: FuenteRag) => void }) {
   const porN = new Map(m.fuentes.map((f) => [f.n, f]));
   return (
-    <div className="max-w-[92%]">
-      <div className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-surface-2 px-4 py-3 text-[14px] leading-relaxed">
-        {m.contenido.split(CITA).map((t, i) => {
-          const c = ES_CITA.exec(t);
-          const f = c ? porN.get(Number(c[1])) : undefined;
-          return f ? (
-            <button key={i} onClick={() => onFuente(f)} title={f.titulo} className="mx-0.5 rounded bg-accent-soft px-1 text-[12px] font-medium text-accent hover:underline">{t}</button>
-          ) : (
-            <span key={i}>{t}</span>
-          );
-        })}
-      </div>
-      {m.fuentes.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Fuentes">
-          {m.fuentes.map((f) => {
-            const Icono = ICONO[f.fuente] ?? FileText;
-            return (
-              <button key={f.n} onClick={() => onFuente(f)} className="flex max-w-full items-center gap-1.5 rounded-lg border border-sep bg-card px-2.5 py-1.5 text-left text-[12px] transition hover:bg-surface-2">
-                <Icono size={13} className="shrink-0 text-muted" aria-hidden />
-                <span className="min-w-0"><span className="block truncate font-medium">{f.titulo}</span><span className="block text-[11px] text-muted">{ETIQUETA[f.fuente] ?? f.fuente}</span></span>
-              </button>
-            );
-          })}
+    <BurbujaAsistente
+      hora={hora(m.creadoEn)} copiable={m.contenido}
+      pie={m.fuentes.length > 0 && (
+        <div className="mt-1.5 w-full" aria-label="Fuentes">
+          <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted">Fuentes</div>
+          <div className="flex flex-wrap gap-1.5">
+            {[...m.fuentes].sort((x, y) => x.n - y.n).map((f) => {
+              const Icono = ICONO[f.fuente] ?? FileText;
+              return (
+                <button key={f.n} onClick={() => onFuente(f)} className="flex max-w-full items-center gap-2 rounded-lg border border-sep bg-card px-2.5 py-1.5 text-left text-[12px] transition hover:border-line-strong hover:bg-surface-2">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-md bg-accent-soft text-[10px] font-semibold text-accent">{f.n}</span>
+                  <Icono size={13} className="shrink-0 text-muted" aria-hidden />
+                  <span className="min-w-0"><span className="block truncate font-medium">{f.titulo}</span><span className="block text-[11px] text-muted">{ETIQUETA[f.fuente] ?? f.fuente}</span></span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
-    </div>
+    >
+      <Markdown texto={m.contenido} cita={(marca, clave) => {
+        const f = porN.get(Number(/\d+/.exec(marca)![0]));
+        return f ? (
+          <button key={clave} onClick={() => onFuente(f)} title={f.titulo} className="mx-0.5 inline-grid size-[18px] translate-y-[-1px] place-items-center rounded-md bg-accent-soft align-middle text-[10px] font-semibold text-accent transition hover:bg-accent hover:text-white">{f.n}</button>
+        ) : (
+          <span key={clave} className="text-muted">{marca}</span>
+        );
+      }} />
+    </BurbujaAsistente>
   );
 }

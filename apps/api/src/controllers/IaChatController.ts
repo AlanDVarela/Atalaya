@@ -46,6 +46,10 @@ export const IaChatController = {
   async chat(req: Request, res: Response) {
     res.json(await ChatIaService.chat(req.user!, parse(ChatSchema, req.body)));
   },
+  async limpiarHistorial(req: Request, res: Response) {
+    await ChatIaService.limpiar(req.user!, String(req.query.procedimientoId ?? ''));
+    res.status(204).end();
+  },
   async historial(req: Request, res: Response) {
     res.json(await ChatIaService.historial(req.user!, String(req.query.procedimientoId ?? '')));
   },

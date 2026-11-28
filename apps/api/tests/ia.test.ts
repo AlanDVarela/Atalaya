@@ -266,6 +266,17 @@ describe('asistente de IA (IA_MODO=mock)', () => {
     }
   });
 
+  it('se puede borrar la conversación propia; otra dependencia no puede', async () => {
+    const { n, pid, dep } = await escenario();
+    await chat(n, { procedimientoId: pid, mensaje: 'primera pregunta' });
+    expect((await n.get(`/api/ia/mensajes?procedimientoId=${pid}`)).body).toHaveLength(2);
+    const otro = await entrar((await crearUsuario('REQUIRENTE', (await crearDependencia()).id)).email);
+    expect((await otro.delete(`/api/ia/mensajes?procedimientoId=${pid}`).set(CSRF)).status).toBe(404);
+    expect((await n.delete(`/api/ia/mensajes?procedimientoId=${pid}`).set(CSRF)).status).toBe(204);
+    expect((await n.get(`/api/ia/mensajes?procedimientoId=${pid}`)).body).toEqual([]);
+    void dep;
+  });
+
   it('sin documentos pide subir un PDF', async () => {
     const dep = await crearDependencia();
     const u = await crearUsuario('REQUIRENTE', dep.id);
