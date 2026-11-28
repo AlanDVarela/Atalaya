@@ -3,6 +3,8 @@ import { canonical, sha256 } from '../lib/hash';
 import { BitacoraModel } from '../models/BitacoraModel';
 
 const GENESIS = '0'.repeat(64);
+/** Cadena para eventos sin dependencia (p. ej. inicio de sesión con un correo inexistente). */
+export const DEP_SISTEMA = 'SISTEMA';
 
 export interface Evento {
   dependenciaId: string;

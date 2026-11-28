@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatosProcedimiento, TipoDocumento } from '@licitaia/shared';
-import { PASOS, TIPOS_DOCUMENTO } from '@licitaia/shared';
+import { PASOS, PASOS_ANEXO, TIPOS_DOCUMENTO } from '@licitaia/shared';
 import type { Documento, Procedimiento } from '@prisma/client';
 import htmlToDocx from 'html-to-docx';
 import { env } from '../config/env';
@@ -29,17 +29,62 @@ const filasDeRequisitos = (d: DatosProcedimiento) =>
     .map((c) => ({ etiqueta: ETIQUETAS[c], items: (d.requisitos ?? []).filter((r) => r.categoria === c) }))
     .filter((g) => g.items.length > 0);
 
+const SI_NO = (v?: boolean) => (v ? 'Sí' : 'No');
+const CARACTER = { LOCAL: 'Local', NACIONAL: 'Nacional', INTERNACIONAL: 'Internacional' } as const;
+const dias = (a?: string, b?: string) => (a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) : undefined);
+
+/** Datos compartidos por la portada y el calendario. */
+function contextoPaquete(p: Procedimiento, d: DatosProcedimiento) {
+  const g = d.generales;
+  const po = d.portada;
+  const c = d.calendario;
+  const f = d.fechas;
+  return {
+    folio: p.folio, titulo: p.titulo, numeroProcedimiento: po?.numeroProcedimiento ?? p.folio,
+    portada: po, calendario: c, fechas: f,
+    caracterTxt: CARACTER[po?.caracter ?? 'LOCAL'],
+    concurrenciaTxt: po?.concurrenciaComite === 'CON_CONCURRENCIA' ? 'Con concurrencia del Comité' : 'Sin concurrencia del Comité',
+    proposicionesConjuntasTxt: SI_NO(po?.proposicionesConjuntas),
+    plazosTxt: po?.tipoPlazos === 'RECORTADOS' ? `Tiempos recortados (oficio ${po.oficioPlazos})` : 'Plazos normales',
+    tipoContratoTxt: g?.contrato?.tipo === 'ABIERTO' ? 'Abierto' : 'Cerrado',
+    adjudicacionTxt: g?.contrato?.adjudicacion === 'UN_SOLO_PROVEEDOR' ? 'A un solo proveedor' : 'Por partida',
+    metodoTxt: 'Binario',
+    testigoSocialTxt: po?.testigoSocial ? 'Participa' : 'No participa',
+    visitaTxt: po?.visitaCampo ? 'Sí' : 'No aplica',
+    muestraTxt: po?.muestraFisica ? 'Sí' : 'No aplica',
+    // Plazo calculado, para contrastarlo con el declarado (convención de conteo por confirmar con Derecho).
+    diasNaturales: dias(f?.publicacion, f?.apertura),
+    hayVisita: !!po?.visitaCampo, hayMuestra: !!po?.muestraFisica,
+  };
+}
+
 /**
  * Registro de documentos. Para agregar uno nuevo: escribe la plantilla .hbs,
  * una función construirContexto, regístralo aquí y define su precondición.
  */
 const DEFINICIONES: Record<TipoDocumento, DocumentoDef> = {
+  PORTADA: { plantilla: 'portada', construirContexto: (p, d) => contextoPaquete(p, d) },
+  CALENDARIO: { plantilla: 'calendario', construirContexto: (p, d) => contextoPaquete(p, d) },
+
   ANEXO_TECNICO: {
     plantilla: 'anexo-tecnico',
-    construirContexto: (p, d) => ({
-      folio: p.folio, titulo: p.titulo, generales: d.generales, partidas: d.partidas, fechas: d.fechas,
-      requisitosPorCategoria: filasDeRequisitos(d),
-    }),
+    construirContexto: (p, d) => {
+      const g = d.generales;
+      const esServicio = g?.tipoContratacion === 'SERVICIOS';
+      return {
+        folio: p.folio, titulo: p.titulo, generales: g, fechas: d.fechas, esServicio,
+        // Formato estándar del Anexo 1: bienes (partidas con especificaciones y garantía) o servicios (memorándum).
+        partidas: (d.partidas ?? []).map((x, i) => ({ ...x, n: i + 1, especificaciones: x.especificaciones ?? [], garantia: x.garantia ?? '' })),
+        obligaciones: d.obligaciones ?? [],
+        experiencia: (d.experiencia ?? []).map((x, i) => ({ ...x, n: i + 1 })),
+        servicio: g?.servicio,
+        tipoContratoTxt: g?.contrato?.tipo === 'ABIERTO' ? 'Abierto' : 'Cerrado',
+        adjudicacionTxt: g?.contrato?.adjudicacion === 'UN_SOLO_PROVEEDOR' ? 'A un solo proveedor' : 'Por partida',
+        metodoTxt: 'Binario',
+        metodoDescripcion: 'La proposición se considera solvente únicamente si cumple todos los requisitos obligatorios de este anexo (fundamento por verificar con Derecho).',
+        requisitosPorCategoria: filasDeRequisitos(d),
+      };
+    },
   },
 
   MATRIZ: {
@@ -89,8 +134,9 @@ export const DocumentoService = {
   /** Qué documentos se pueden generar ahora y, si no, por qué. Lo usan el API y la UI. */
   async precondiciones(p: ProcConDocs): Promise<Record<TipoDocumento, Pre>> {
     const datos = p.datos as DatosProcedimiento;
-    const faltan = PASOS.filter((k) => !(datos as Record<string, unknown>)[k]);
-    const cuestionario = si(faltan.length === 0, 'Completa los cuatro pasos del cuestionario');
+    const faltaDe = (pasos: readonly string[]) => pasos.filter((k) => !(datos as Record<string, unknown>)[k]);
+    const cuestionario = si(faltaDe(PASOS_ANEXO).length === 0, 'Completa los cuatro pasos del cuestionario');
+    const completo = si(faltaDe(PASOS).length === 0, 'Completa los cinco pasos de la captura (incluida la portada y el calendario)');
 
     const licitantes = (await MatrizService.snapshot(p)) as MatrizSnapshot;
     const hayLicitantes = licitantes.licitantes.length > 0;
@@ -109,7 +155,7 @@ export const DocumentoService = {
       dictamen = si(false, 'La matriz debe estar validada por el área técnica (generada y aprobada en revisión técnica)');
     else dictamen = { ok: true };
 
-    return { ANEXO_TECNICO: cuestionario, MATRIZ: matriz, DICTAMEN: dictamen };
+    return { PORTADA: completo, CALENDARIO: completo, ANEXO_TECNICO: cuestionario, MATRIZ: matriz, DICTAMEN: dictamen };
   },
 
   async generar(procedimientoId: string, tipo: TipoDocumento, user: AuthUser, conIA = false) {
@@ -123,11 +169,12 @@ export const DocumentoService = {
 
     const datos = p.datos as DatosProcedimiento;
     const m = await MatrizService.snapshot(p);
-    const alertas = [...evaluar(datos), ...(tipo === 'ANEXO_TECNICO' ? [] : m.alertas)];
+    const alertas = [...evaluar(datos), ...(['ANEXO_TECNICO', 'PORTADA', 'CALENDARIO'].includes(tipo) ? [] : m.alertas)];
 
     const extra: Record<string, unknown> = {};
     let usoIA: object | undefined;
-    if (tipo === 'ANEXO_TECNICO' && conIA && env.AI_ENABLED) {
+    // La redacción con IA del anexo solo existe con un proveedor real; el de prueba (mock) escribe texto de relleno.
+    if (tipo === 'ANEXO_TECNICO' && conIA && env.AI_ENABLED && env.LLM_PROVIDER !== 'mock') {
       const r = await getProvider().redactar({
         instruccion: 'Redacta una descripción breve del bien o servicio a contratar',
         hechos: { objeto: datos.generales?.objeto ?? '' },

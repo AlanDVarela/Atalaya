@@ -40,10 +40,24 @@ export const ProcedimientosController = {
     const paso = String(req.params.paso) as Paso;
     if (!PASOS.includes(paso)) throw new HttpError(404, 'Paso desconocido');
     const p = await cargar(req);
+    const previos = p.datos as Record<string, any>;
+    // Borrador: se guarda tal cual, sin exigir que el paso esté completo ni marcarlo como hecho.
+    if (req.query.borrador === '1') {
+      const cuerpo = req.body;
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) throw new HttpError(400, 'Borrador inválido');
+      if (JSON.stringify(cuerpo).length > 200_000) throw new HttpError(413, 'El borrador es demasiado grande');
+      const guardadoEn = new Date().toISOString();
+      await ProcedimientoModel.updateDatos(p.id, { ...previos, _borrador: { ...previos._borrador, [paso]: { datos: cuerpo, guardadoEn } } } as object);
+      res.json({ ok: true, guardadoEn });
+      return;
+    }
     const nuevo: Record<string, unknown> = parse(PASO_SCHEMAS[paso], req.body);
     // Cada requisito conserva un id estable: la matriz se apoya en él.
     if (paso === 'requisitos') nuevo.requisitos = (nuevo.requisitos as { id?: string }[]).map((r) => ({ ...r, id: r.id ?? randomUUID() }));
-    const datos = { ...(p.datos as object), ...nuevo };
+    const { _borrador, ...resto } = previos;
+    const borradores = { ...(_borrador ?? {}) };
+    delete borradores[paso]; // al guardar de verdad, el borrador de ese paso ya no hace falta
+    const datos = { ...resto, ...nuevo, ...(Object.keys(borradores).length ? { _borrador: borradores } : {}) };
     await ProcedimientoModel.updateDatos(p.id, datos as object);
     await BitacoraService.registrar({
       dependenciaId: req.user!.dependenciaId, usuarioId: req.user!.id, accion: 'CUESTIONARIO_GUARDADO',

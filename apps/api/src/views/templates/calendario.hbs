@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Calendario {{numeroProcedimiento}}</title>
+<style>{{> estilos}}</style>
+</head>
+<body>
+{{marcaBorrador estado}}
+<div class="meta">{{dependencia}} · Procedimiento {{numeroProcedimiento}}</div>
+<h1>CALENDARIO</h1>
+<p>{{titulo}}</p>
+
+<h2>1. Publicación de la convocatoria</h2>
+<table>
+  <tr><th>Fecha de publicación</th><td>{{fecha fechas.publicacion}}</td></tr>
+  <tr><th>Plazo para preparar la propuesta</th><td>{{portada.plazoPreparacionDias}} días{{#if diasNaturales}} (entre la publicación y la apertura hay {{diasNaturales}} días naturales){{/if}}</td></tr>
+</table>
+
+<h2>2. Recepción de preguntas</h2>
+<table>
+  <tr><th>Desde</th><td>{{fecha fechas.publicacion}}</td></tr>
+  <tr><th>Hasta</th><td>{{fecha calendario.fechaLimitePreguntas}}, a las {{calendario.horaLimitePreguntas}} horas</td></tr>
+  <tr><th>Medio</th><td>{{calendario.medioPreguntas}}</td></tr>
+  <tr><th>Contacto</th><td>{{portada.contacto.nombre}} · {{portada.contacto.telefono}}{{#if portada.contacto.extension}} ext. {{portada.contacto.extension}}{{/if}} · {{portada.contacto.correo}}</td></tr>
+</table>
+
+<h2>3. Junta aclaratoria</h2>
+<table>
+  <tr><th>Fecha</th><td>{{fecha fechas.aclaraciones}}</td></tr>
+  <tr><th>Registro</th><td>De {{calendario.junta.registroDe}} a {{calendario.junta.registroA}} horas</td></tr>
+  <tr><th>Hora de inicio</th><td>{{calendario.junta.horaInicio}} horas</td></tr>
+  <tr><th>Lugar</th><td>{{calendario.junta.lugar}}</td></tr>
+</table>
+
+<h2>4. Presentación y apertura de proposiciones</h2>
+<table>
+  <tr><th>Fecha</th><td>{{fecha fechas.apertura}}</td></tr>
+  <tr><th>Registro</th><td>De {{calendario.apertura.registroDe}} a {{calendario.apertura.registroA}} horas</td></tr>
+  <tr><th>Hora de inicio</th><td>{{calendario.apertura.horaInicio}} horas</td></tr>
+  <tr><th>Lugar</th><td>{{calendario.apertura.lugar}}</td></tr>
+</table>
+
+<h2>5. Visita de campo y muestra física</h2>
+<table>
+  <tr><th>Visita de campo</th><td>{{#if hayVisita}}{{fecha calendario.visita.fecha}}, {{calendario.visita.hora}} horas · {{calendario.visita.lugar}}{{else}}No aplica{{/if}}</td></tr>
+  <tr><th>Muestra física</th><td>{{#if hayMuestra}}{{fecha calendario.muestra.fecha}}, {{calendario.muestra.hora}} horas · {{calendario.muestra.lugar}}{{else}}No aplica{{/if}}</td></tr>
+</table>
+
+<h2>6. Fallo</h2>
+<table>
+  <tr><th>Fecha prevista</th><td>{{fecha fechas.fallo}}</td></tr>
+  <tr><th>Regla</th><td>El fallo se emitirá dentro de los veinte días naturales siguientes a la apertura, diferibles por otros veinte (POR VERIFICAR con Derecho).</td></tr>
+  <tr><th>Medio</th><td>{{calendario.medioFallo}}</td></tr>
+</table>
+
+{{#if alertas.length}}
+<h2>Observaciones del sistema (no forman parte del calendario)</h2>
+<ul>{{#each alertas}}<li><strong>{{severidad}}</strong> · {{mensaje}}</li>{{/each}}</ul>
+{{/if}}
+
+<div class="pie">
+  Versión {{version}} · Generado el {{fecha generadoEn}} por {{generadoPor}} ·
+  {{#if (eq estado "AUTORIZADO")}}Documento autorizado{{else}}Borrador sujeto a revisión y autorización de la autoridad competente{{/if}}
+  · Texto y fundamento legal: POR VERIFICAR con Derecho.
+</div>
+</body>
+</html>

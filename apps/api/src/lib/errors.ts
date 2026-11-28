@@ -3,6 +3,8 @@ export class HttpError extends Error {
     public status: number,
     message: string,
     public detalle?: unknown,
+    /** Código estable para que el front reaccione sin leer el texto del mensaje. */
+    public codigo?: string,
   ) {
     super(message);
   }

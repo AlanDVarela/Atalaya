@@ -1,34 +1,85 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public detalle?: { campo: string; mensaje: string }[]) {
+  constructor(
+    public status: number,
+    message: string,
+    public detalle?: { campo: string; mensaje: string }[],
+    /** Código estable del servidor (p. ej. DEBE_CAMBIAR_PASSWORD, LOGIN_BLOQUEADO). */
+    public codigo?: string,
+  ) {
     super(message);
   }
 }
 
-export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+/** Defensa CSRF: el servidor exige este encabezado en toda petición que modifica datos. */
+const BASE_HEADERS = { 'X-Requested-With': 'licitaia' };
+export const EVENTO_SESION_EXPIRADA = 'licitaia:sesion-expirada';
+
+type Init = { method?: string; body?: unknown; /** Permite cancelar la petición (p. ej. «Detener» en el chat). */ signal?: AbortSignal };
+
+function enviar(path: string, init: Init) {
+  const esForm = init.body instanceof FormData;
+  return fetch(`/api${path}`, {
     method: init.method ?? (init.body ? 'POST' : 'GET'),
-    headers: init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
-    body: init.body instanceof FormData ? init.body : init.body ? JSON.stringify(init.body) : undefined,
+    headers: { ...BASE_HEADERS, ...(init.body && !esForm ? { 'Content-Type': 'application/json' } : {}) },
+    body: esForm ? (init.body as FormData) : init.body ? JSON.stringify(init.body) : undefined,
     credentials: 'same-origin',
+    signal: init.signal,
   });
+}
+
+// Una sola renovación a la vez: varias peticiones que fallan juntas comparten el mismo refresh.
+let renovando: Promise<boolean> | null = null;
+const renovar = () =>
+  (renovando ??= fetch('/api/auth/refresh', { method: 'POST', headers: BASE_HEADERS, credentials: 'same-origin' })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      renovando = null;
+    }));
+
+export async function api<T = unknown>(path: string, init: Init = {}): Promise<T> {
+  let res = await enviar(path, init);
+  // El access token dura 15 min: ante un 401 se intenta renovar una vez y se repite la petición.
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    if (await renovar()) res = await enviar(path, init);
+    else window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? 'Error inesperado', data.detalle);
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
+    throw new ApiError(res.status, data.error ?? 'Error inesperado', data.detalle, data.codigo);
+  }
   return data as T;
 }
 
-export interface Usuario { id: string; nombre: string; rol: string; email?: string }
+export interface Usuario {
+  id: string;
+  nombre: string;
+  rol: string;
+  email: string;
+  dependenciaId: string;
+  dependenciaNombre?: string;
+  debeCambiarPassword: boolean;
+}
+export interface UsuarioAdmin extends Usuario {
+  activo: boolean;
+  dependenciaNombre: string;
+  ultimoAcceso: string | null;
+  creadoEn: string;
+}
+export interface Dependencia { id: string; nombre: string; municipio: string | null }
 export interface ProcedimientoResumen {
   id: string; folio: string; titulo: string; estado: string; creadoEn: string;
   pasosCompletos: string[]; documentos: { tipo: string; estado: string }[];
 }
-export type TipoDoc = 'ANEXO_TECNICO' | 'MATRIZ' | 'DICTAMEN';
+export type TipoDoc = 'PORTADA' | 'CALENDARIO' | 'ANEXO_TECNICO';
 export interface ProcedimientoDetalle extends ProcedimientoResumen {
   datos: Record<string, any>;
   precondiciones: Record<TipoDoc, { ok: boolean; motivo?: string }>;
   documentos: { id: string; tipo: string; estado: string; versionActual: number }[];
 }
-export interface Alerta { reglaId: string; severidad: 'ERROR' | 'ADVERTENCIA'; mensaje: string; fundamento: string | null }
+export interface Alerta { reglaId: string; severidad: 'ERROR' | 'ADVERTENCIA'; mensaje: string; fundamento: string | null; paso?: string }
 export interface Accion { accion: string; hacia: string; requiereComentario: boolean }
 export interface DocumentoDetalle {
   id: string; tipo: string; estado: string; versionActual: number;
@@ -50,3 +101,28 @@ export interface Matriz {
   bloqueada: boolean;
   progreso: { total: number; confirmadas: number; pendientes: number };
 }
+
+// ───── Archivos (PDF con OCR) y asistente de IA ─────
+export type EstadoArchivo = 'PROCESANDO' | 'LISTO' | 'ERROR';
+export interface ArchivoResumen {
+  id: string; nombre: string; tamano: number; estado: EstadoArchivo; totalPaginas: number | null; error: string | null; creadoEn: string;
+  paginasOcr?: number; paginasNativas?: number;
+}
+export interface PaginaTexto { pagina: number; origen: 'NATIVO' | 'OCR'; confianza: number | null; texto: string }
+export interface PreguntaSugerida { id: string; orden: number; texto: string; orientativa: boolean }
+export interface MensajeIA { id: string; rol: 'user' | 'assistant'; contenido: string; desdeCache: boolean; creadoEn: string; preguntaId?: string }
+export interface ChatRespuesta {
+  mensaje: MensajeIA; desdeCache: boolean; costoUsd: number; aviso: string;
+  citas: { documento: number | null; pagina: number }[]; documentos: { id: string; nombre: string }[];
+}
+export interface UsoIAResumen {
+  modo: 'real' | 'mock'; modelo: string; topeUsd: number; gastadoUsd: number; porcentaje: number;
+  avisoOchentaPorCiento: boolean; topeAlcanzado: boolean;
+  porFuncion: { funcion: string; llamadas: number; desdeCache: number; costoUsd: number }[];
+  porDia: { dia: string; llamadas: number; costoUsd: number }[];
+}
+
+// ───── Asistente general (RAG) ─────
+export interface FuenteRag { n: number; fuente: 'GENERAL' | 'RESUMEN' | 'DATOS' | 'ARCHIVO' | 'HISTORIAL' | 'AYUDA'; titulo: string; procedimientoId: string | null; folio: string | null; archivoId: string | null; pagina: number | null }
+export interface MensajeRag { id: string; rol: 'user' | 'assistant'; contenido: string; creadoEn: string; fuentes: FuenteRag[] }
+export interface RespuestaRag { mensaje: MensajeRag; fuentes: FuenteRag[]; consultados: number; costoUsd: number; aviso: string }

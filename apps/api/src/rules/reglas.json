@@ -4,41 +4,135 @@
     "descripcion": "El objeto de la contratación debe estar capturado",
     "severidad": "ERROR",
     "fundamento": null,
-    "check": { "tipo": "noVacio", "ruta": "generales.objeto" }
+    "paso": "generales",
+    "check": {
+      "tipo": "noVacio",
+      "ruta": "generales.objeto"
+    }
   },
   {
     "id": "REQ-002",
     "descripcion": "Debe existir al menos una partida",
     "severidad": "ERROR",
     "fundamento": null,
-    "check": { "tipo": "minItems", "ruta": "partidas", "min": 1 }
+    "paso": "partidas",
+    "check": {
+      "tipo": "minItems",
+      "ruta": "partidas",
+      "min": 1
+    }
   },
   {
     "id": "REQ-003",
     "descripcion": "Todo requisito obligatorio debe tener criterio de evaluación",
     "severidad": "ERROR",
     "fundamento": null,
-    "check": { "tipo": "cadaItem", "ruta": "requisitos", "si": { "obligatorio": true }, "noVacio": "criterioEvaluacion" }
+    "paso": "requisitos",
+    "check": {
+      "tipo": "cadaItem",
+      "ruta": "requisitos",
+      "si": {
+        "obligatorio": true
+      },
+      "noVacio": "criterioEvaluacion"
+    }
   },
   {
     "id": "REQ-004",
     "descripcion": "Si hay partidas, debe haber al menos un requisito técnico",
     "severidad": "ERROR",
     "fundamento": null,
-    "check": { "tipo": "partidasConRequisitoTecnico" }
+    "paso": "requisitos",
+    "check": {
+      "tipo": "partidasConRequisitoTecnico"
+    }
   },
   {
     "id": "REQ-005",
     "descripcion": "Las fechas deben seguir el orden publicación < aclaraciones < apertura < fallo",
     "severidad": "ERROR",
     "fundamento": null,
-    "check": { "tipo": "ordenFechas", "rutas": ["fechas.publicacion", "fechas.aclaraciones", "fechas.apertura", "fechas.fallo"] }
+    "paso": "fechas",
+    "check": {
+      "tipo": "ordenFechas",
+      "rutas": [
+        "fechas.publicacion",
+        "fechas.aclaraciones",
+        "fechas.apertura",
+        "fechas.fallo"
+      ]
+    }
   },
   {
     "id": "REQ-006",
     "descripcion": "Requisito que menciona marca o modelo sin 'o equivalente': puede ser restrictivo",
     "severidad": "ADVERTENCIA",
     "fundamento": null,
-    "check": { "tipo": "textoRestrictivo", "ruta": "requisitos", "campo": "descripcion" }
+    "paso": "requisitos",
+    "check": {
+      "tipo": "textoRestrictivo",
+      "ruta": "requisitos",
+      "campo": "descripcion"
+    }
+  },
+  {
+    "id": "REQ-007",
+    "descripcion": "Cada partida de bienes debe traer su tabla de especificaciones (concepto / requisito)",
+    "severidad": "ADVERTENCIA",
+    "fundamento": null,
+    "paso": "partidas",
+    "check": {
+      "tipo": "partidasConEspecificaciones"
+    }
+  },
+  {
+    "id": "REQ-008",
+    "descripcion": "Cada partida de bienes debe indicar su garantía",
+    "severidad": "ADVERTENCIA",
+    "fundamento": null,
+    "paso": "partidas",
+    "check": {
+      "tipo": "partidasConGarantia"
+    }
+  },
+  {
+    "id": "REQ-009",
+    "descripcion": "En servicios, captura al menos un requisito de experiencia con los documentos que lo acreditan",
+    "severidad": "ADVERTENCIA",
+    "fundamento": null,
+    "paso": "requisitos",
+    "check": {
+      "tipo": "experienciaEnServicios"
+    }
+  },
+  {
+    "id": "REQ-010",
+    "descripcion": "El registro de cada acto debe terminar 10 minutos antes de su hora de inicio",
+    "severidad": "ADVERTENCIA",
+    "fundamento": null,
+    "paso": "portada",
+    "check": {
+      "tipo": "registroDiezMinutos"
+    }
+  },
+  {
+    "id": "REQ-011",
+    "descripcion": "El plazo declarado para preparar la propuesta no coincide con los días entre la publicación y la apertura",
+    "severidad": "ADVERTENCIA",
+    "fundamento": null,
+    "paso": "portada",
+    "check": {
+      "tipo": "plazoDeclarado"
+    }
+  },
+  {
+    "id": "REQ-012",
+    "descripcion": "La fecha límite de preguntas debe estar entre la publicación y la junta de aclaraciones",
+    "severidad": "ERROR",
+    "fundamento": null,
+    "paso": "portada",
+    "check": {
+      "tipo": "limitePreguntasEnOrden"
+    }
   }
 ]

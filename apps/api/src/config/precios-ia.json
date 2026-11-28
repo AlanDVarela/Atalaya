@@ -1,0 +1,13 @@
+{
+  "_nota": "USD por millón de tokens. Verificar contra la página de precios de Anthropic antes de confiar en ellos. Con prompts de más de umbralLargo tokens se aplica la tarifa larga (multiplicador).",
+  "modelos": {
+    "claude-haiku-5-5": {
+      "entrada": 0.10,
+      "salida": 0.50,
+      "escrituraCache5m": 0.125,
+      "lecturaCache": 0.01,
+      "umbralLargo": 100000,
+      "multiplicadorLargo": 5
+    }
+  }
+}

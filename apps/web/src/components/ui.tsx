@@ -1,31 +1,31 @@
 import { createPortal } from 'react-dom';
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
-import { ChevronRight, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { ChevronRight, MoreHorizontal, X } from 'lucide-react';
 
 type Variante = 'primary' | 'secondary' | 'plain' | 'danger';
 const VARIANTES: Record<Variante, string> = {
-  primary: 'bg-accent text-white hover:brightness-110 active:scale-[.98]',
-  secondary: 'bg-sep text-ink hover:brightness-95 active:scale-[.98]',
-  plain: 'text-accent hover:bg-sep',
-  danger: 'bg-err text-white hover:brightness-110 active:scale-[.98]',
+  primary: 'bg-primary text-white hover:bg-primary-hover',
+  secondary: 'border border-line-strong bg-card text-ink hover:bg-surface-2',
+  plain: 'text-accent hover:bg-surface-2',
+  danger: 'border border-err text-err hover:bg-err/10',
 };
 
 export function Button({ variante = 'primary', className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante }) {
   return (
     <button
       {...p}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${VARIANTES[variante]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-[14px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${VARIANTES[variante]} ${className}`}
     />
   );
 }
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div className={`rounded-2xl bg-card shadow-[0_1px_2px_rgba(0,0,0,.04),0_4px_16px_rgba(0,0,0,.04)] ${className}`}>{children}</div>
+  <div className={`rounded-xl border border-sep bg-card shadow-card ${className}`}>{children}</div>
 );
 
 export const LargeTitle = ({ children, sub }: { children: ReactNode; sub?: ReactNode }) => (
   <div className="mb-6">
-    <h1 className="text-[34px] font-bold leading-tight tracking-tight">{children}</h1>
+    <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">{children}</h1>
     {sub && <div className="mt-1 text-[15px] text-muted">{sub}</div>}
   </div>
 );
@@ -45,16 +45,16 @@ export function ListRow({ label, value, onClick, chevron }: { label: ReactNode; 
     </>
   );
   const cls = 'flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left';
-  return onClick ? <button onClick={onClick} className={`${cls} transition hover:bg-sep`}>{inner}</button> : <div className={cls}>{inner}</div>;
+  return onClick ? <button onClick={onClick} className={`${cls} transition hover:bg-surface-2`}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 
 export function Segmented<T extends string>({ opciones, valor, onChange }: { opciones: { id: T; label: string }[]; valor: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="inline-flex rounded-xl bg-sep p-1">
+    <div role="tablist" className="inline-flex rounded-lg border border-sep bg-surface-2 p-1">
       {opciones.map((o) => (
         <button
           key={o.id} role="tab" aria-selected={valor === o.id} onClick={() => onChange(o.id)}
-          className={`min-h-9 rounded-lg px-4 text-[14px] font-medium transition ${valor === o.id ? 'bg-card shadow-sm' : 'text-muted hover:text-ink'}`}
+          className={`min-h-9 rounded-md px-4 text-[14px] font-medium transition ${valor === o.id ? 'bg-card text-ink shadow-card ring-1 ring-sep' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -64,34 +64,68 @@ export function Segmented<T extends string>({ opciones, valor, onChange }: { opc
 }
 
 const COLORES: Record<string, string> = {
-  BORRADOR: 'bg-sep text-muted', CAPTURA: 'bg-sep text-muted', ERROR: 'bg-err/15 text-err', ADVERTENCIA: 'bg-warn/15 text-warn',
-  EN_REVISION_TECNICA: 'bg-warn/15 text-warn', EN_REVISION_JURIDICA: 'bg-warn/15 text-warn',
-  PENDIENTE_AUTORIZACION: 'bg-accent/15 text-accent', AUTORIZADO: 'bg-ok/15 text-ok',
+  BORRADOR: 'border border-dashed border-line-strong bg-surface-2 text-ink-2',
+  CAPTURA: 'border border-dashed border-line-strong bg-surface-2 text-ink-2',
+  ERROR: 'bg-err/10 text-err', ADVERTENCIA: 'bg-warn/10 text-warn',
+  EN_REVISION: 'bg-accent-soft text-accent',
+  EN_REVISION_TECNICA: 'bg-accent-soft text-accent', EN_REVISION_JURIDICA: 'bg-accent-soft text-accent',
+  PENDIENTE_AUTORIZACION: 'bg-warn/10 text-warn', AUTORIZADO: 'bg-ok/10 text-ok',
+  PROCESANDO: 'bg-accent-soft text-accent', LISTO: 'bg-ok/10 text-ok',
+  ACTIVO: 'bg-ok/10 text-ok', DESACTIVADO: 'bg-surface-2 text-muted border border-sep',
 };
 export const ETIQUETA_ESTADO: Record<string, string> = {
-  BORRADOR: 'Borrador', CAPTURA: 'En captura', EN_REVISION_TECNICA: 'Revisión técnica', EN_REVISION_JURIDICA: 'Revisión jurídica',
-  PENDIENTE_AUTORIZACION: 'Por autorizar', AUTORIZADO: 'Autorizado', ERROR: 'Error', ADVERTENCIA: 'Advertencia',
+  BORRADOR: 'Borrador', CAPTURA: 'En captura', EN_REVISION: 'En revisión', EN_REVISION_TECNICA: 'Revisión técnica',
+  EN_REVISION_JURIDICA: 'Revisión jurídica', PENDIENTE_AUTORIZACION: 'Por autorizar', AUTORIZADO: 'Autorizado',
+  ERROR: 'Error', ADVERTENCIA: 'Advertencia', ACTIVO: 'Activo', DESACTIVADO: 'Desactivado', PROCESANDO: 'Procesando', LISTO: 'Listo',
 };
+/** Texto + punto + color: el estado nunca se comunica solo con color. */
 export const StatusBadge = ({ estado }: { estado: string }) => (
-  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${COLORES[estado] ?? 'bg-sep text-muted'}`}>
+  <span className={`inline-flex h-[22px] items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ${COLORES[estado] ?? 'bg-surface-2 text-muted'}`}>
+    <span className="size-1.5 rounded-full bg-current" aria-hidden />
     {ETIQUETA_ESTADO[estado] ?? estado}
   </span>
 );
 
+const ETAPAS = ['BORRADOR', 'EN_REVISION_TECNICA', 'EN_REVISION_JURIDICA', 'PENDIENTE_AUTORIZACION', 'AUTORIZADO'] as const;
+const ETAPA_CORTA = ['Borrador', 'Revisión técnica', 'Revisión jurídica', 'Por autorizar', 'Autorizado'];
+
+/** Barra de avance del documento por sus etapas: lo hecho se llena, la etapa actual se resalta y el resto queda vacío. */
+export function BarraEstado({ estado }: { estado: string }) {
+  const actual = Math.max(0, ETAPAS.indexOf(estado as (typeof ETAPAS)[number]));
+  const fin = actual === ETAPAS.length - 1;
+  return (
+    <div role="progressbar" aria-valuemin={1} aria-valuemax={ETAPAS.length} aria-valuenow={actual + 1} aria-valuetext={`Etapa ${actual + 1} de ${ETAPAS.length}: ${ETAPA_CORTA[actual]}`}>
+      <div className="flex gap-1.5">
+        {ETAPAS.map((e, i) => (
+          <div key={e} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2 ring-1 ring-inset ring-sep">
+            <div className={`h-full rounded-full transition-all duration-700 ease-out ${fin ? 'bg-ok' : 'bg-primary'} ${i === actual && !fin ? 'opacity-60' : ''}`} style={{ width: i <= actual ? '100%' : '0%' }} />
+          </div>
+        ))}
+      </div>
+      <ol className="mt-2 hidden justify-between gap-1.5 text-[11px] sm:flex">
+        {ETAPAS.map((e, i) => (
+          <li key={e} className={`flex-1 ${i === actual ? 'font-semibold text-ink' : i < actual ? 'text-ink-2' : 'text-muted'}`}>{ETAPA_CORTA[i]}</li>
+        ))}
+      </ol>
+      <p className="mt-2 text-[12px] font-medium text-ink sm:hidden">Etapa {actual + 1} de {ETAPAS.length}: {ETAPA_CORTA[actual]}</p>
+    </div>
+  );
+}
+
 export const EmptyState = ({ titulo, texto, accion }: { titulo: string; texto?: string; accion?: ReactNode }) => (
   <div className="flex flex-col items-center gap-2 py-16 text-center">
-    <div className="text-[20px] font-semibold">{titulo}</div>
-    {texto && <p className="max-w-sm text-[15px] text-muted">{texto}</p>}
+    <div className="text-[16px] font-semibold">{titulo}</div>
+    {texto && <p className="max-w-sm text-[14px] text-muted">{texto}</p>}
     {accion && <div className="mt-3">{accion}</div>}
   </div>
 );
 
-const campo = 'min-h-11 w-full rounded-xl border border-sep bg-card px-3.5 text-[15px] outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/20';
+const campo = 'min-h-10 w-full rounded-lg border border-line-strong bg-card px-3 text-[14px] outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/25';
 
 export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-medium text-muted">{label}</span>
+      <span className="mb-1.5 block text-[12px] font-medium text-ink-2">{label}</span>
       {children}
       {hint && !error && <span className="mt-1 block text-[12px] text-muted">{hint}</span>}
       {error && <span role="alert" className="mt-1 block text-[12px] text-err">{error}</span>}
@@ -103,7 +137,7 @@ export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <tex
 
 export function ErrorMsg({ error }: { error: unknown }) {
   if (!error) return null;
-  return <p role="alert" className="rounded-xl bg-err/10 px-4 py-3 text-[14px] text-err">{(error as Error).message}</p>;
+  return <p role="alert" className="rounded-lg border border-err/30 bg-err/10 px-4 py-3 text-[14px] text-err">{(error as Error).message}</p>;
 }
 
 /** Panel lateral tipo hoja de iOS. Cierra con Escape o tocando el fondo. */
@@ -118,11 +152,11 @@ export function Sheet({ abierto, titulo, onClose, children }: { abierto: boolean
   // Portal al <body>: un ancestro con transform/animación atraparía al panel "fixed".
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={titulo}>
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
+      <div className="absolute inset-0 bg-[rgba(10,10,14,.4)]" onClick={onClose} />
       <div className="fade-in relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-sep bg-card p-6 text-ink shadow-2xl">
         <div className="mb-5 flex items-start justify-between gap-3">
-          <h2 className="text-[20px] font-bold leading-tight tracking-tight">{titulo}</h2>
-          <button onClick={onClose} aria-label="Cerrar" autoFocus className="grid size-9 shrink-0 place-items-center rounded-full bg-sep text-muted"><X size={16} /></button>
+          <h2 className="text-[18px] font-semibold leading-tight tracking-[-0.01em]">{titulo}</h2>
+          <button onClick={onClose} aria-label="Cerrar" autoFocus className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><X size={16} /></button>
         </div>
         {children}
       </div>
@@ -130,3 +164,77 @@ export function Sheet({ abierto, titulo, onClose, children }: { abierto: boolean
     document.body,
   );
 }
+
+const FLECHA = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E\")";
+/** Select con flecha propia: la nativa queda pegada al borde y se ve distinta en cada navegador. */
+export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => (
+  <select {...p} style={{ backgroundImage: FLECHA, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center', ...p.style }} className={`${campo} appearance-none pr-9 ${p.className ?? ''}`} />
+);
+
+/** Logotipo: cuadro con glifo + nombre. */
+export const Logo = ({ claro = false }: { claro?: boolean }) => (
+  <span className="flex"><img src={claro ? '/atalaya-logo-claro.png' : '/atalaya-logo.png'} alt="Atalaya" className="h-8 w-auto max-w-none object-contain" /></span>
+);
+
+/** Diálogo centrado. Foco al abrir, Esc cierra (si `onClose`). */
+export function Modal({ abierto, titulo, onClose, children }: { abierto: boolean; titulo: string; onClose?: () => void; children: ReactNode }) {
+  useEffect(() => {
+    if (!abierto || !onClose) return;
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [abierto, onClose]);
+  if (!abierto) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={titulo}>
+      <div className="absolute inset-0 bg-[rgba(10,10,14,.4)]" onClick={onClose} />
+      <div className="fade-in relative w-full max-w-[440px] rounded-2xl bg-card p-6 text-ink shadow-2xl">
+        <h2 className="mb-4 text-[18px] font-semibold tracking-[-0.01em]">{titulo}</h2>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Menú "⋯" con acciones etiquetadas con texto. Cierra con Esc o al hacer clic fuera. */
+export function Menu({ etiqueta, acciones }: { etiqueta: string; acciones: { label: string; onClick: () => void; peligro?: boolean; deshabilitada?: string }[] }) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setAbierto(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAbierto(false);
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', esc); };
+  }, [abierto]);
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setAbierto((a) => !a)} aria-haspopup="menu" aria-expanded={abierto} aria-label={etiqueta}
+        className="grid size-10 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-ink">
+        <MoreHorizontal size={18} aria-hidden />
+      </button>
+      {abierto && (
+        <div role="menu" className="fade-in absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl border border-sep bg-card py-1 shadow-card-hover">
+          {acciones.map((a) => (
+            <button key={a.label} role="menuitem" disabled={!!a.deshabilitada} title={a.deshabilitada}
+              onClick={() => { setAbierto(false); a.onClick(); }}
+              className={`flex min-h-10 w-full items-center px-3 text-left text-[14px] transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 ${a.peligro ? 'text-err' : ''}`}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Tarjeta KPI sobre el hero oscuro. */
+export const Kpi = ({ etiqueta, valor, nota }: { etiqueta: string; valor: number | string; nota?: string }) => (
+  <div className="cristal rounded-2xl p-4">
+    <div className="text-[12px] text-hero-muted">{etiqueta}</div>
+    <div className="tabular mt-1 text-[32px] font-semibold leading-none tracking-[-0.02em]">{valor}</div>
+    {nota && <div className="mt-2 text-[12px] text-hero-muted">{nota}</div>}
+  </div>
+);

@@ -5,6 +5,9 @@ export interface AuthUser {
   dependenciaId: string;
   rol: Rol;
   nombre: string;
+  email: string;
+  dependenciaNombre: string;
+  debeCambiarPassword: boolean;
 }
 
 declare global {

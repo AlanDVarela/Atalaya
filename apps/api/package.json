@@ -6,12 +6,16 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "db:push": "prisma db push --skip-generate && prisma db execute --schema prisma/schema.prisma --file prisma/triggers.sql",
+    "db:migrate": "prisma migrate deploy && prisma db execute --schema prisma/schema.prisma --file prisma/triggers.sql",
+    "db:migrate:dev": "prisma migrate dev",
+    "demo:reiniciar": "tsx src/demo/reiniciarDemo.ts",
     "db:seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@aws-sdk/client-s3": "^3.1179.0",
     "@licitaia/shared": "*",
     "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "^6.2.0",

@@ -16,7 +16,14 @@ enum Rol {
   ADMIN
 }
 
+enum ProveedorAuth {
+  LOCAL
+  // GOOGLE, MICROSOFT (OIDC): ver docs/PENDIENTES_SEGURIDAD.md
+}
+
 enum TipoDocumento {
+  PORTADA
+  CALENDARIO
   ANEXO_TECNICO
   MATRIZ
   DICTAMEN
@@ -39,15 +46,48 @@ model Dependencia {
 }
 
 model Usuario {
-  id             String      @id @default(uuid())
-  dependenciaId  String
-  dependencia    Dependencia @relation(fields: [dependenciaId], references: [id])
-  nombre         String
-  email          String      @unique
-  passwordHash   String
-  rol            Rol
-  activo         Boolean     @default(true)
-  creadoEn       DateTime    @default(now())
+  id                  String          @id @default(uuid())
+  dependenciaId       String
+  dependencia         Dependencia     @relation(fields: [dependenciaId], references: [id])
+  nombre              String
+  email               String          @unique
+  passwordHash        String
+  rol                 Rol
+  activo              Boolean         @default(true)
+  proveedor           ProveedorAuth   @default(LOCAL)
+  // true tras crear o restablecer: solo puede usar /auth/cambiar-password.
+  debeCambiarPassword Boolean         @default(false)
+  // Se incrementa al cambiar rol, desactivar o restablecer: invalida los access token vigentes.
+  tokenVersion        Int             @default(0)
+  ultimoAcceso        DateTime?
+  creadoPorId         String?
+  creadoEn            DateTime        @default(now())
+  sesiones            SesionRefresh[]
+}
+
+// Refresh token rotatorio. Solo se guarda el hash (SHA-256); el token viaja en cookie httpOnly.
+model SesionRefresh {
+  id               String    @id @default(uuid())
+  usuarioId        String
+  usuario          Usuario   @relation(fields: [usuarioId], references: [id])
+  hash             String    @unique
+  expiraEn         DateTime
+  revocadoEn       DateTime?
+  // Deja listo el rastro para detectar reutilización (pendiente, ver PENDIENTES_SEGURIDAD).
+  reemplazadoPorId String?
+  agente           String?
+  ip               String?
+  creadoEn         DateTime  @default(now())
+
+  @@index([usuarioId])
+}
+
+// Contador de fallos de inicio de sesión por correo + IP (clave = SHA-256 de "correo|ip").
+model IntentoLogin {
+  clave          String    @id
+  fallos         Int       @default(0)
+  ventanaInicio  DateTime
+  bloqueadoHasta DateTime?
 }
 
 model Procedimiento {
@@ -65,6 +105,9 @@ model Procedimiento {
   actualizadoEn DateTime    @updatedAt
   documentos    Documento[]
   licitantes    Licitante[]
+  archivos      ArchivoProcedimiento[]
+  // Huella de lo indexado para el asistente general (RAG): si cambia, se reindexa.
+  indiceHuella  String?
 
   @@unique([dependenciaId, folio])
 }
@@ -164,4 +207,143 @@ model Evaluacion {
 
   @@unique([licitanteId, requisitoId])
   @@index([procedimientoId])
+}
+
+// ───────── Archivos de un procedimiento, texto por página y OCR ─────────
+enum EstadoArchivo {
+  PROCESANDO
+  LISTO
+  ERROR
+}
+
+enum OrigenTexto {
+  NATIVO
+  OCR
+}
+
+model ArchivoProcedimiento {
+  id              String        @id @default(uuid())
+  procedimientoId String
+  procedimiento   Procedimiento  @relation(fields: [procedimientoId], references: [id])
+  dependenciaId   String
+  nombre          String
+  tamano          Int
+  storageKey      String
+  sha256          String
+  estado          EstadoArchivo @default(PROCESANDO)
+  totalPaginas    Int?
+  error           String?
+  subidoPorId     String
+  creadoEn        DateTime      @default(now())
+  paginas         TextoPagina[]
+  trabajos        TrabajoOcr[]
+
+  @@index([procedimientoId])
+  @@index([dependenciaId, sha256])
+}
+
+model TextoPagina {
+  id        String               @id @default(uuid())
+  archivoId String
+  archivo   ArchivoProcedimiento @relation(fields: [archivoId], references: [id], onDelete: Cascade)
+  pagina    Int
+  texto     String               @db.Text
+  origen    OrigenTexto
+  // Confianza media de Tesseract (0-100). Solo para origen OCR.
+  confianza Float?
+
+  @@unique([archivoId, pagina])
+}
+
+// Cola simple en base de datos: un proceso en segundo plano toma los trabajos con SKIP LOCKED.
+model TrabajoOcr {
+  id             String               @id @default(uuid())
+  archivoId      String
+  archivo        ArchivoProcedimiento @relation(fields: [archivoId], references: [id], onDelete: Cascade)
+  // PENDIENTE | EN_CURSO | LISTO | ERROR
+  estado         String               @default("PENDIENTE")
+  intentos       Int                  @default(0)
+  bloqueadoHasta DateTime?
+  error          String?
+  creadoEn       DateTime             @default(now())
+
+  @@index([estado, creadoEn])
+}
+
+// ───────── Asistente de IA: consumo, caché de respuestas y conversación ─────────
+model UsoIA {
+  id                  String   @id @default(uuid())
+  creadoEn            DateTime @default(now())
+  usuarioId           String
+  dependenciaId       String
+  procedimientoId     String?
+  // chat | ocr
+  funcion             String
+  modelo              String
+  inputTokens         Int      @default(0)
+  outputTokens        Int      @default(0)
+  cacheWriteTokens    Int      @default(0)
+  cacheReadTokens     Int      @default(0)
+  costoUsd            Decimal  @default(0) @db.Decimal(12, 6)
+  desdeCacheRespuesta Boolean  @default(false)
+  // RESERVADO (costo máximo estimado, antes de llamar) | OK | FALLIDO (no se cobra)
+  estado              String   @default("OK")
+
+  @@index([creadoEn])
+  @@index([usuarioId, creadoEn])
+}
+
+model RespuestaCache {
+  id            String   @id @default(uuid())
+  dependenciaId String
+  // Hash del conjunto de documentos consultados (sha256 de sus hashes, ordenados).
+  contextoHash  String
+  preguntaId    String
+  modelo        String
+  respuesta     String   @db.Text
+  creadoEn      DateTime @default(now())
+
+  @@unique([dependenciaId, contextoHash, preguntaId, modelo])
+}
+
+model PreguntaSugerida {
+  id          String  @id
+  orden       Int
+  texto       String
+  // Respuestas "orientativas": la regla V-xx es la que valida.
+  orientativa Boolean @default(false)
+}
+
+model MensajeIA {
+  id              String   @id @default(uuid())
+  procedimientoId String
+  usuarioId       String
+  // user | assistant
+  rol             String
+  contenido       String   @db.Text
+  desdeCache      Boolean  @default(false)
+  // Fuentes citadas (asistente general); null en el chat de un procedimiento.
+  fuentes         Json?
+  creadoEn        DateTime @default(now())
+
+  @@index([procedimientoId, usuarioId, creadoEn])
+}
+
+// ───────── Asistente general (RAG): fragmentos de lo que hay en la plataforma ─────────
+// La búsqueda es de texto completo de PostgreSQL (columna generada `tsv`, ver la migración 4_asistente_rag).
+model FragmentoIA {
+  id              String   @id @default(uuid())
+  // null = ayuda general de la plataforma (visible para todos)
+  dependenciaId   String?
+  procedimientoId String?
+  archivoId       String?
+  pagina          Int?
+  // GENERAL | RESUMEN | DATOS | ARCHIVO | HISTORIAL | AYUDA
+  fuente          String
+  titulo          String
+  texto           String   @db.Text
+  actualizadoEn   DateTime @default(now())
+  tsv             Unsupported("tsvector")?
+
+  @@index([dependenciaId, procedimientoId])
 }

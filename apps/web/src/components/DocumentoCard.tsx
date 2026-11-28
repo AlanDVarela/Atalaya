@@ -3,12 +3,12 @@ import { Download, Printer, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, type DocumentoDetalle, type ProcedimientoDetalle, type TipoDoc } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { Button, Card, EmptyState, ErrorMsg, StatusBadge, Textarea } from './ui';
+import { BarraEstado, Button, Card, EmptyState, ErrorMsg, StatusBadge, Textarea } from './ui';
 
 const INFO: Record<TipoDoc, { titulo: string; descripcion: string }> = {
+  PORTADA: { titulo: 'Portada', descripcion: 'Los datos de la solicitud: número, carácter, adjudicación, plazos, recursos y contacto. Se genera con la captura.' },
+  CALENDARIO: { titulo: 'Calendario', descripcion: 'Cada acto con su fecha, registro, hora y lugar: preguntas, junta aclaratoria, apertura y fallo.' },
   ANEXO_TECNICO: { titulo: 'Anexo técnico', descripcion: 'Describe lo que se va a contratar y los requisitos. Se genera con los datos del cuestionario.' },
-  MATRIZ: { titulo: 'Matriz comparativa', descripcion: 'Resumen de cumplimiento de cada licitante, con cada resultado confirmado por el área técnica.' },
-  DICTAMEN: { titulo: 'Dictamen técnico', descripcion: 'Resultado de la evaluación técnica por licitante. Se genera a partir de la matriz ya validada.' },
 };
 const ACCION_ETIQUETA: Record<string, string> = {
   ENVIAR_A_REVISION_TECNICA: 'Enviar a revisión técnica', APROBAR_TECNICA: 'Aprobar y pasar a jurídico',
@@ -16,12 +16,12 @@ const ACCION_ETIQUETA: Record<string, string> = {
 };
 
 export function DocumentoCard({ tipo, p }: { tipo: TipoDoc; p: ProcedimientoDetalle }) {
-  const { usuario, aiEnabled } = useAuth();
+  const { puede: tienePerm, aiEnabled } = useAuth();
   const qc = useQueryClient();
   const doc = p.documentos.find((d) => d.tipo === tipo);
   const pre = p.precondiciones[tipo];
   const [conIA, setConIA] = useState(false);
-  const puedeGenerar = ['REQUIRENTE', 'TECNICO', 'ADMIN'].includes(usuario?.rol ?? '');
+  const puedeGenerar = tienePerm('documento:generar');
   const info = INFO[tipo];
 
   const generar = useMutation({
@@ -91,6 +91,7 @@ function Generado({ tipo, documentoId, procedimientoId, puedeRegenerar, motivoNo
           {puedeRegenerar && doc.estado === 'BORRADOR' && <Button variante="secondary" disabled={regenerando} onClick={onRegenerar}>Regenerar</Button>}
         </div>
       </div>
+      <div className="border-b border-sep px-4 py-3"><BarraEstado estado={doc.estado} /></div>
       {motivoNo && doc.estado === 'BORRADOR' && <p className="border-b border-sep px-4 py-2 text-[13px] text-muted">Para regenerar: {motivoNo}</p>}
       <div className="px-4 pt-3"><ErrorMsg error={errorGen} /></div>
 
