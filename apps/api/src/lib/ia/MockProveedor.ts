@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { estimarTokens } from './costo';
+import { MARCA_EXTRACCION, extraerHeuristico } from './extraccion';
 import type { ProveedorIA, RespuestaIA, SolicitudIA } from './ProveedorIA';
 
 /**
@@ -16,9 +17,12 @@ export class MockProveedor implements ProveedorIA {
 
     const tokensDocs = estimarTokens(s.documentos);
     const tokensResto = estimarTokens(s.sistemaBase + s.mensajes.map((m) => m.contenido).join(' '));
+    const extraccion = s.sistemaBase.startsWith(MARCA_EXTRACCION);
     const marca = /\[(?:D\d+ )?p\. \d+\]/.exec(s.documentos)?.[0] ?? '[p. 1]';
     const pregunta = s.mensajes[s.mensajes.length - 1]?.contenido ?? '';
-    const texto = `[MOCK] Respuesta de prueba a «${pregunta.slice(0, 80)}». Según el documento ${marca}. Respuesta orientativa: POR VERIFICAR con Derecho.`;
+    const texto = extraccion
+      ? JSON.stringify(extraerHeuristico(s.documentos))
+      : `[MOCK] Respuesta de prueba a «${pregunta.slice(0, 80)}». Según el documento ${marca}. Respuesta orientativa: POR VERIFICAR con Derecho.`;
 
     return {
       texto,

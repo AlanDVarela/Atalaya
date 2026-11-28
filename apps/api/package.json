@@ -8,6 +8,7 @@
     "start": "tsx src/server.ts",
     "db:migrate": "prisma migrate deploy && prisma db execute --schema prisma/schema.prisma --file prisma/triggers.sql",
     "db:migrate:dev": "prisma migrate dev",
+    "demo:reiniciar": "tsx src/demo/reiniciarDemo.ts",
     "db:seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

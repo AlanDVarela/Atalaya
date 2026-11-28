@@ -13,6 +13,7 @@ const ITEMS: { to: string; label: string; permiso?: Permiso }[] = [
   { to: '/usuarios', label: 'Usuarios', permiso: 'usuarios:gestionar' },
   { to: '/consumo-ia', label: 'Consumo IA', permiso: 'ia:uso' },
   { to: '/bitacora', label: 'Bitácora', permiso: 'bitacora:ver' },
+  { to: '/guia', label: 'Guía' },
 ];
 
 const pildora = ({ isActive }: { isActive: boolean }) =>

@@ -4,7 +4,7 @@ import { Card, EmptyState, ErrorMsg, LargeTitle } from '../components/ui';
 import { api, type UsoIAResumen } from '../lib/api';
 
 const usd = (n: number) => `$${n.toFixed(n < 0.01 ? 5 : 3)} USD`;
-const FUNCION: Record<string, string> = { chat: 'Asistente (chat)', ocr: 'Lectura OCR' };
+const FUNCION: Record<string, string> = { chat: 'Asistente (chat)', extraccion: 'Importar datos de un PDF', ocr: 'Lectura OCR' };
 
 export function ConsumoIA() {
   const { data, error, isLoading } = useQuery({ queryKey: ['ia-uso'], queryFn: () => api<UsoIAResumen>('/ia/uso'), refetchInterval: 15000 });

@@ -34,6 +34,7 @@ const schema = z.object({
   IA_TOPE_USD: z.coerce.number().positive().default(2),
   IA_MAX_TOKENS_RESPUESTA: z.coerce.number().int().positive().default(700),
   IA_MAX_MENSAJES_DIA_USUARIO: z.coerce.number().int().positive().default(30),
+  IA_MAX_TOKENS_EXTRACCION: z.coerce.number().int().positive().default(3000),
   IA_MAX_TOKENS_DOCUMENTO: z.coerce.number().int().positive().default(80000),
   OCR_MAX_PAGINAS: z.coerce.number().int().positive().default(150),
   OCR_POLL_MS: z.coerce.number().int().positive().default(2000),

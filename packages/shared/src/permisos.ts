@@ -23,6 +23,8 @@ export const PERMISOS = {
   'archivo:subir': ['REQUIRENTE', 'TECNICO'],
   /** Asistente de IA sobre los documentos de un procedimiento. El ADMIN no ve contenido: no lo usa. */
   'ia:usar': ['REQUIRENTE', 'TECNICO', 'JURIDICO', 'AUTORIDAD', 'CONTROL_INTERNO'],
+  /** Importar datos de un PDF a la captura (la IA propone; la persona revisa y guarda). */
+  'ia:importar': ['REQUIRENTE'],
   /** Panel de consumo de IA. */
   'ia:uso': ['ADMIN', 'CONTROL_INTERNO'],
   'bitacora:ver': ['CONTROL_INTERNO', 'ADMIN'],

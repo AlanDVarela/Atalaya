@@ -8,6 +8,7 @@
     "up": "docker compose up --build",
     "down": "docker compose down",
     "reset": "docker compose down -v",
+    "demo:reiniciar": "docker compose exec api npm run demo:reiniciar",
     "logs": "docker compose logs -f api web",
     "typecheck": "npm run typecheck -ws --if-present",
     "test": "npm run test -w @licitaia/api"

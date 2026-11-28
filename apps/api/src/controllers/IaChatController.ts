@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { parse } from '../middlewares/validate';
 import { ChatIaService } from '../services/ChatIaService';
 import { GastoIaService } from '../services/GastoIaService';
+import { ImportacionIaService } from '../services/ImportacionIaService';
 
 const ChatSchema = z.object({
   procedimientoId: z.string().min(1),
@@ -12,7 +13,16 @@ const ChatSchema = z.object({
   regenerar: z.boolean().optional(),
 });
 
+const ImportarSchema = z.object({ archivoId: z.string().min(1) });
+
 export const IaChatController = {
+  async importar(req: Request, res: Response) {
+    res.json(await ImportacionIaService.extraer(req.user!, String(req.params.id), parse(ImportarSchema, req.body).archivoId));
+  },
+  async descartarImportacion(req: Request, res: Response) {
+    await ImportacionIaService.descartar(req.user!, String(req.params.id));
+    res.status(204).end();
+  },
   async preguntas(_req: Request, res: Response) {
     res.json(await ChatIaService.preguntas());
   },

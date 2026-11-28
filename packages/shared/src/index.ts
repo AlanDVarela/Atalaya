@@ -297,3 +297,31 @@ export const CeldaUpdateSchema = z.object({
 
 export * from './permisos';
 export * from './plantillas';
+
+// ───── IA: importar los datos de un PDF a la captura (propuesta; nada se guarda sin que la persona lo revise) ─────
+const sx = z.string().trim().optional();
+const nx = z.coerce.number().optional();
+const ActoImp = z.object({ registroDe: sx, registroA: sx, horaInicio: sx, lugar: sx }).optional();
+export const ImportacionSchema = z.object({
+  generales: z.object({
+    objeto: sx, areaRequirente: sx, justificacion: sx,
+    tipoContratacion: z.enum(TIPOS_CONTRATACION).optional(),
+    contrato: z.object({ tipo: z.enum(TIPOS_CONTRATO).optional(), adjudicacion: z.enum(ADJUDICACIONES).optional() }).optional(),
+    servicio: z.object({ objetivo: sx, modulos: z.array(z.object({ nombre: sx, descripcion: sx })).optional(), formaEntrega: sx, lugarEntrega: sx, fechaFin: sx }).optional(),
+  }).optional(),
+  partidas: z.array(z.object({
+    descripcion: sx, cantidad: nx, unidad: sx, garantia: sx,
+    especificaciones: z.array(z.object({ concepto: sx, requisito: sx })).optional(),
+  })).optional(),
+  obligaciones: z.array(z.string().trim()).optional(),
+  experiencia: z.array(z.object({ requisito: sx, documentos: sx, justificacion: sx })).optional(),
+  fechas: z.object({ publicacion: sx, aclaraciones: sx, apertura: sx, fallo: sx }).optional(),
+  portada: z.object({
+    numeroProcedimiento: sx, dependenciaSolicitante: sx, numeroAprovisionamiento: sx, fuenteRecursos: sx, ejercicio: nx, plazoPreparacionDias: nx,
+    caracter: z.enum(CARACTERES).optional(), concurrenciaComite: z.enum(CONCURRENCIAS).optional(), proposicionesConjuntas: z.boolean().optional(),
+    contacto: z.object({ nombre: sx, telefono: sx, extension: sx, correo: sx }).optional(),
+    firmante: z.object({ nombre: sx, cargo: sx }).optional(),
+  }).optional(),
+  calendario: z.object({ fechaLimitePreguntas: sx, horaLimitePreguntas: sx, medioPreguntas: sx, junta: ActoImp, apertura: ActoImp }).optional(),
+});
+export type Importacion = z.infer<typeof ImportacionSchema>;

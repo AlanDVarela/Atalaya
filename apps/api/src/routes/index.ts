@@ -77,6 +77,8 @@ routes.get('/archivos/:id/paginas', ver, ArchivosController.paginas);
 routes.get('/archivos/:id/paginas/:n/imagen', ver, ArchivosController.imagen);
 routes.get('/archivos/:id/descargar', ver, ArchivosController.descargar);
 routes.post('/archivos/:id/ocr', requierePermiso('archivo:subir'), ArchivosController.reintentar);
+routes.post('/procedimientos/:id/importacion', requierePermiso('ia:importar'), IaChatController.importar);
+routes.delete('/procedimientos/:id/importacion', requierePermiso('ia:importar'), IaChatController.descartarImportacion);
 routes.get('/ia/preguntas', requierePermiso('ia:usar'), IaChatController.preguntas);
 routes.post('/ia/chat', requierePermiso('ia:usar'), IaChatController.chat);
 routes.get('/ia/mensajes', requierePermiso('ia:usar'), IaChatController.historial);

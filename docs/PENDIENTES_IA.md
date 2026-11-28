@@ -3,7 +3,7 @@
 Lo que NO se hizo en la iteración de IA y OCR (ver README → «Asistente de IA y OCR»).
 
 ## Siguientes iteraciones
-- [ ] **Extracción estructurada del Anexo 1 a JSON** validado con Zod (partidas, cantidades, especificaciones), con confirmación humana.
+- [x] ~~Extracción estructurada del Anexo 1 a JSON~~ → hecha como «Importar a la captura» (propuesta validada con Zod; la persona revisa y guarda). Pendiente: probarla con Claude real sobre bases reales (el extractor de prueba solo entiende el formato de los PDF de ejemplo) y medir su exactitud.
 - [ ] **Sugerencia de especificaciones** por tipo de bien.
 - [ ] **Explicaciones en lenguaje sencillo** de las alertas del motor de reglas (el motor produce la alerta; la IA solo la explica).
 - [ ] **Streaming** de respuestas. Evaluar Sonnet (`IA_MODELO`) solo si Haiku se queda corto.

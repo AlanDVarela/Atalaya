@@ -14,4 +14,7 @@ export function estadoPanel(p: Pick<ProcedimientoResumen, 'documentos'>): Estado
   return 'BORRADOR';
 }
 
+/** Estado para mostrar en una tarjeta o fila: el de la etapa más avanzada de sus documentos (o «en captura» si no hay). */
+export const estadoVisible = (p: Pick<ProcedimientoResumen, 'documentos' | 'estado'>): string => (p.documentos.length ? estadoPanel(p) : p.estado);
+
 export const avance = (p: Pick<ProcedimientoResumen, 'pasosCompletos'>) => Math.round((p.pasosCompletos.length / PASOS.length) * 100);

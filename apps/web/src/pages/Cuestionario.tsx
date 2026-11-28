@@ -1,6 +1,6 @@
 import { PASOS, PASO_SCHEMAS, type Paso } from '@licitaia/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PasoFechas } from '../components/captura/PasoFechas';
@@ -35,7 +35,7 @@ function inicial(paso: Paso, datos: Form): Form {
       return { generales: { ...GENERALES, ...g, contrato: { ...GENERALES.contrato, ...g.contrato }, servicio: { ...GENERALES.servicio, ...g.servicio } } };
     }
     case 'partidas':
-      return { partidas: (datos.partidas?.length ? datos.partidas : [{ descripcion: '', cantidad: 1, unidad: 'pieza', montoMaximo: 0 }]).map((p: Form) => ({ ...p, garantia: p.garantia ?? '', especificaciones: p.especificaciones ?? [] })) };
+      return { partidas: (datos.partidas?.length ? datos.partidas : [{ descripcion: '', cantidad: 1, unidad: 'pieza', montoMaximo: 0 }]).map((p: Form) => ({ cantidad: 1, unidad: 'pieza', montoMaximo: 0, ...p, garantia: p.garantia ?? '', especificaciones: (p.especificaciones ?? []).map((e: Form) => ({ obligatorio: true, ...e })) })) };
     case 'requisitos':
       return {
         requisitos: datos.requisitos?.length ? datos.requisitos : [{ categoria: 'TECNICO', descripcion: '', obligatorio: true, criterioEvaluacion: '' }],
@@ -62,6 +62,12 @@ function inicial(paso: Paso, datos: Form): Form {
       };
     }
   }
+}
+
+/** Datos guardados; donde aún no hay nada guardado, se usa lo que la IA propuso desde un PDF (`_importado`). */
+function conSugerencias(datos: Form): Form {
+  const { _importado, ...guardados } = datos;
+  return _importado?.datos ? { ..._importado.datos, ...guardados } : guardados;
 }
 
 const vacia = (o: Form, claves: string[]) => claves.every((k) => !String(o[k] ?? '').trim());
@@ -105,7 +111,7 @@ export function Cuestionario() {
   // escribe se sobrescribe después (ni por conexiones lentas ni por recargas en segundo plano).
   useEffect(() => {
     if (!data) return;
-    const f = inicial(paso, data.datos);
+    const f = inicial(paso, conSugerencias(data.datos));
     // Valores sugeridos de la portada a partir de lo que ya se sabe (se pueden cambiar).
     if (paso === 'portada') {
       f.portada.numeroProcedimiento ||= data.folio.replace('-', ' ');
@@ -116,7 +122,7 @@ export function Cuestionario() {
     setErrores({});
     setListo(paso);
     window.scrollTo({ top: 0 });
-  }, [paso, data?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paso, data?.id, !!data?.datos._importado]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sucio = listo === paso && JSON.stringify(form) !== base.current;
   useEffect(() => {
@@ -126,7 +132,8 @@ export function Cuestionario() {
     return () => window.removeEventListener('beforeunload', h);
   }, [sucio]);
 
-  const tipo: 'BIENES' | 'SERVICIOS' = (paso === 'generales' ? form.generales?.tipoContratacion : data?.datos.generales?.tipoContratacion) === 'SERVICIOS' ? 'SERVICIOS' : 'BIENES';
+  const efectivos = data ? conSugerencias(data.datos) : {};
+  const tipo: 'BIENES' | 'SERVICIOS' = (paso === 'generales' ? form.generales?.tipoContratacion : efectivos.generales?.tipoContratacion) === 'SERVICIOS' ? 'SERVICIOS' : 'BIENES';
   const ir = (destino: string) => {
     if (sucio && !window.confirm('Tienes cambios sin guardar. ¿Salir sin guardarlos?')) return;
     nav(destino);
@@ -176,8 +183,10 @@ export function Cuestionario() {
 
   const idx = PASOS.indexOf(paso);
   const completos = data?.pasosCompletos ?? [];
-  const props = useMemo(() => ({ form, set, err: (k: string) => errores[k], tipo, datos: data?.datos ?? {} }), [form, errores, tipo, data?.datos]); // eslint-disable-line react-hooks/exhaustive-deps
+  const props = useMemo(() => ({ form, set, err: (k: string) => errores[k], tipo, datos: efectivos }), [form, errores, tipo, data?.datos]); // eslint-disable-line react-hooks/exhaustive-deps
   const nErrores = Object.keys(errores).length;
+  const sugerido = data?.datos._importado as { archivoNombre: string } | undefined;
+  const descartar = useMutation({ mutationFn: () => api(`/procedimientos/${id}/importacion`, { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['procedimiento', id] }) });
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
@@ -214,6 +223,13 @@ export function Cuestionario() {
 
         {listo !== paso && <p className="text-muted">Cargando…</p>}
         <div key={paso} className="fade-in" hidden={listo !== paso}>
+          {sugerido && !completos.includes(paso) && (
+            <div role="note" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 text-[13px] text-accent">
+              <Sparkles size={16} aria-hidden />
+              <span className="min-w-0 flex-1"><strong>Sugerido por la IA</strong> a partir de «{sugerido.archivoNombre}». Revisa y corrige lo que haga falta: nada se guarda hasta que pulses «Guardar».</span>
+              <Button variante="secondary" disabled={descartar.isPending} onClick={() => descartar.mutate()}>Descartar sugerencias</Button>
+            </div>
+          )}
           {nErrores > 0 && <p role="alert" className="mb-4 rounded-lg border border-err/30 bg-err/10 px-4 py-3 text-[14px] text-err">Revisa {nErrores} {nErrores === 1 ? 'campo' : 'campos'} marcados en rojo para poder guardar.</p>}
           {/* Los pasos solo se dibujan cuando el formulario ya se inicializó con los datos guardados. */}
           {listo === paso && paso === 'generales' && <PasoGenerales {...props} />}

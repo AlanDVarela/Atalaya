@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, EmptyState, ErrorMsg, Field, GroupedList, Input, LargeTitle, ListRow, StatusBadge } from '../components/ui';
 import { api, type ProcedimientoResumen } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { estadoVisible } from '../lib/estado';
 
 export function Procedimientos() {
   const { puede } = useAuth();
@@ -64,7 +65,7 @@ export function Procedimientos() {
           {data.map((p) => (
             <ListRow key={p.id} onClick={() => nav(`/procedimientos/${p.id}`)}
               label={<span><span className="block font-semibold">{p.titulo}</span><span className="text-[13px] text-muted">{p.folio}</span></span>}
-              value={<StatusBadge estado={p.documentos[0]?.estado ?? p.estado} />} />
+              value={<StatusBadge estado={estadoVisible(p)} />} />
           ))}
         </GroupedList>
       )}

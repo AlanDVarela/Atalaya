@@ -53,6 +53,12 @@ async function demo() {
     await prisma.usuario.upsert({ where: { email: u.email }, update: {}, create: { ...u, passwordHash, dependenciaId: dep.id } });
   }
   console.log(`[seed] dependencia "${dep.nombre}" y ${DEMO.length} usuarios demo listos`);
+  // Procedimientos de demostración (solo si la dependencia aún no tiene ninguno). SEED_DEMO_DATOS=false los omite.
+  if (process.env.SEED_DEMO_DATOS !== 'false') {
+    const { sembrarDemo } = await import('../src/demo/sembrarDemo');
+    const n = await sembrarDemo();
+    console.log(n ? `[seed] ${n} procedimientos de demostración creados` : '[seed] la dependencia demo ya tiene procedimientos: no se crean los de demostración');
+  }
 }
 
 async function main() {

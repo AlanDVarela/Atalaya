@@ -104,6 +104,18 @@ La captura es un asistente de 4 pasos (Datos generales → Partidas → Requisit
 
 El quinto paso, **Portada y calendario**, captura los datos de la portada (número, carácter, Comité, plazos, recursos, contacto, firma) y los horarios de cada acto. Con él se generan los documentos **Portada** y **Calendario**; las reglas REQ-010 a 012 avisan si el registro no termina 10 minutos antes del acto, si el plazo declarado no coincide con las fechas o si la fecha límite de preguntas está fuera de orden. Las bases generales y los anexos 2 a 15 siguen pendientes (necesitan los textos aprobados por Derecho).
 
+## Datos de demostración y guía
+
+Con `SEED_DEMO=true`, el primer arranque crea **seis procedimientos de ejemplo** en distintas etapas (uno en revisión técnica, uno completo sin documentos, uno al que solo le falta la portada, uno a medias y dos vacíos con PDF de ejemplo para probar la importación con IA). La pestaña **Guía** de la aplicación explica el flujo paso a paso y dice qué probar en cada uno.
+
+- Reiniciarlos como al inicio: `npm run demo:reiniciar` (borra los procedimientos de la «Dependencia Demo» y los vuelve a crear; los PDF se leen con OCR en segundo plano).
+- Sin datos de demostración: `SEED_DEMO_DATOS=false`.
+- Unas bases de ejemplo (ficticias, una con página escaneada) para subir tú mismo: [docs/ejemplos-bases/](docs/ejemplos-bases/).
+
+## Importar a la captura (segunda función de IA)
+
+En **Archivos**, el botón **Importar a la captura** hace que la IA lea un PDF ya procesado y **proponga** los datos de los cinco pasos (partidas con especificaciones, fechas, portada, calendario, obligaciones, experiencia). Se muestran precargados con la marca «Sugerido por la IA»; **nada se guarda hasta que la persona lo revisa y pulsa Guardar**, y se pueden descartar. Solo la usa el área requirente; cuenta contra el tope de gasto (`IA_MAX_TOKENS_EXTRACCION`). En modo `mock` usa un extractor de prueba que entiende el formato de los PDF de ejemplo.
+
 ## Más documentación
 
 - [DESIGN.md](DESIGN.md) — guía de diseño de la interfaz.

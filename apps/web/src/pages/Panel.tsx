@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, ErrorMsg, Input, Kpi, Select, StatusBadge } from '../components/ui';
 import { api, type Dependencia, type ProcedimientoResumen, type UsuarioAdmin } from '../lib/api';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
-import { avance, estadoPanel, type EstadoPanel } from '../lib/estado';
+import { avance, estadoPanel, estadoVisible, type EstadoPanel } from '../lib/estado';
 
 function Hero({ children, acciones }: { children: React.ReactNode; acciones?: React.ReactNode }) {
   const { usuario } = useAuth();
@@ -54,6 +54,7 @@ function PanelProcedimientos() {
           <>
             {puede('procedimiento:crear') && <button className={botonClaro} onClick={() => nav('/procedimientos?nuevo=1')}><FilePlus2 size={16} aria-hidden />Nuevo procedimiento</button>}
             <Link to="/procedimientos" className={botonCristal}>Ver todos</Link>
+            <Link to="/guia" className={botonCristal}>Guía</Link>
           </>
         }
       >
@@ -90,7 +91,7 @@ function PanelProcedimientos() {
             className="group rounded-xl border border-sep bg-card p-5 shadow-card transition hover:border-line-strong hover:shadow-card-hover">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[12px] text-muted">{p.folio}</span>
-              <StatusBadge estado={p.documentos[0]?.estado ?? p.estado} />
+              <StatusBadge estado={estadoVisible(p)} />
             </div>
             <h3 className="mt-3 line-clamp-2 text-[16px] font-semibold leading-snug">{p.titulo}</h3>
             <div className="mt-4 h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={avance(p)} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de captura">
