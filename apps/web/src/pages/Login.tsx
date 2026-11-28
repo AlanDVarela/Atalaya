@@ -31,14 +31,14 @@ export function Login() {
   }
 
   return (
-    <div className="grid min-h-screen bg-card lg:grid-cols-2">
-      <section className="flex flex-col px-6 py-6 sm:px-12">
+    <div className="grid min-h-screen bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <section className="flex flex-col px-6 py-7 sm:px-14 lg:px-20">
         <Logo />
-        <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center py-12">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">Inicia sesión</h1>
-          <p className="mb-6 mt-1 text-[14px] text-muted">Acceso para personal de las dependencias</p>
-          <form onSubmit={enviar} className="space-y-4" noValidate>
-            <Field label="Correo"><Input type="email" autoComplete="username" autoFocus placeholder="tu.correo@dependencia.gob.mx" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <div className="flex w-full max-w-[380px] flex-1 flex-col justify-center py-14">
+          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.025em]">Entrar a Atalaya</h1>
+          <p className="mb-8 mt-2 text-[15px] leading-relaxed text-ink-2">Con tu correo institucional y tu contraseña.</p>
+          <form onSubmit={enviar} className="space-y-5" noValidate>
+            <Field label="Correo electrónico"><Input type="email" autoComplete="username" autoFocus placeholder="nombre.apellido@jalisco.gob.mx" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
             <Field label="Contraseña">
               <div className="relative">
                 <Input type={ver ? 'text' : 'password'} autoComplete="current-password" className="pr-11" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -49,22 +49,16 @@ export function Login() {
               </div>
             </Field>
             <ErrorMsg error={error} />
-            <Button type="submit" className="w-full" disabled={enviando} aria-busy={enviando}>{enviando ? 'Entrando…' : 'Iniciar sesión'}</Button>
+            <Button type="submit" className="w-full" disabled={enviando} aria-busy={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
           </form>
-          <p className="mt-6 text-center text-[12px] text-muted">¿Problemas para entrar? Contacta al administrador de tu dependencia.</p>
+          <p className="mt-8 text-[13px] leading-relaxed text-muted">Si no puedes entrar, pide al administrador de tu dependencia que restablezca tu contraseña.</p>
         </div>
       </section>
 
-      <aside className="relative m-4 hidden overflow-hidden rounded-[20px] bg-hero lg:flex lg:items-end" aria-hidden>
-        <img src="/hero.jpg" alt="" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-hero/90 via-hero/30 to-hero/10" />
-        <div className="cristal relative m-8 max-w-md rounded-3xl p-7 text-hero-text">
-          <p className="font-serif text-[32px] italic leading-[1.15]">Bases de licitación claras, revisadas y a tiempo.</p>
-          <div className="mt-6 flex flex-wrap gap-2 text-[12px]">
-            <span className="cristal rounded-xl px-3 py-2">Borrador siempre revisable</span>
-            <span className="cristal rounded-xl px-3 py-2">Reglas deterministas</span>
-          </div>
-        </div>
+      <aside className="relative hidden overflow-hidden bg-hero lg:block" aria-hidden>
+        <img src="/hero.jpg" alt="" className="absolute inset-0 size-full object-cover object-[50%_72%]" />
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
+        <p className="absolute bottom-10 left-12 right-12 max-w-sm text-[17px] leading-snug text-white/95">Anexo técnico, portada y calendario de tu compra, en un solo lugar.</p>
       </aside>
     </div>
   );
