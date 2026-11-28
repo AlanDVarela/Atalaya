@@ -70,10 +70,56 @@ export type ProcedimientoCreateInput = z.infer<typeof ProcedimientoCreateSchema>
 // ───────── Cuestionario guiado (un esquema por paso) ─────────
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha en formato AAAA-MM-DD');
 
-export const GeneralesSchema = z.object({
-  objeto: z.string().trim().min(10, 'Describe el objeto de la contratación (mínimo 10 caracteres)'),
-  areaRequirente: z.string().trim().min(2, 'Indica el área requirente'),
-  justificacion: z.string().trim().min(10, 'Explica brevemente por qué se requiere'),
+// Opciones del formato estándar (docs_mvp/01_FORMATO_ESTANDAR.md)
+export const TIPOS_CONTRATACION = ['BIENES', 'SERVICIOS'] as const;
+export type TipoContratacion = (typeof TIPOS_CONTRATACION)[number];
+export const TIPOS_CONTRATO = ['CERRADO', 'ABIERTO'] as const;
+export const ADJUDICACIONES = ['POR_PARTIDA', 'UN_SOLO_PROVEEDOR'] as const;
+
+export const ModuloServicioSchema = z.object({
+  nombre: z.string().trim().min(2, 'Nombra el módulo'),
+  descripcion: z.string().trim().min(5, 'Describe el módulo (mínimo 5 caracteres)'),
+});
+
+export const GeneralesSchema = z
+  .object({
+    objeto: z.string().trim().min(10, 'Describe el objeto de la contratación (mínimo 10 caracteres)'),
+    areaRequirente: z.string().trim().min(2, 'Indica el área requirente'),
+    justificacion: z.string().trim().min(10, 'Explica brevemente por qué se requiere'),
+    tipoContratacion: z.enum(TIPOS_CONTRATACION).default('BIENES'),
+    /** Anexo 1 §7 y §8: tipo de contrato, adjudicación y método de evaluación. */
+    contrato: z
+      .object({
+        tipo: z.enum(TIPOS_CONTRATO).default('CERRADO'),
+        adjudicacion: z.enum(ADJUDICACIONES).default('POR_PARTIDA'),
+        metodoEvaluacion: z.literal('BINARIO').default('BINARIO'),
+      })
+      .default({}),
+    /** Solo servicios: el memorándum del Anexo 1. */
+    servicio: z
+      .object({
+        objetivo: z.string().trim().default(''),
+        modulos: z.array(ModuloServicioSchema).default([]),
+        formaEntrega: z.string().trim().default(''),
+        lugarEntrega: z.string().trim().default(''),
+        fechaFin: z.string().default(''),
+      })
+      .optional(),
+  })
+  .superRefine((g, ctx) => {
+    if (g.tipoContratacion !== 'SERVICIOS') return;
+    const faltan = (ruta: string, msg: string) => ctx.addIssue({ code: 'custom', path: ['servicio', ruta], message: msg });
+    const sv = g.servicio;
+    if (!sv || sv.objetivo.trim().length < 10) faltan('objetivo', 'Escribe el objetivo del servicio (mínimo 10 caracteres)');
+    if (!sv || !sv.formaEntrega.trim()) faltan('formaEntrega', 'Indica la forma de entrega');
+    if (!sv || !sv.lugarEntrega.trim()) faltan('lugarEntrega', 'Indica el lugar de entrega');
+    if (!sv || !/^\d{4}-\d{2}-\d{2}$/.test(sv.fechaFin)) faltan('fechaFin', 'Indica la fecha final del contrato');
+  });
+
+export const EspecificacionSchema = z.object({
+  concepto: z.string().trim().min(2, 'Escribe el concepto (por ejemplo: Memoria RAM)'),
+  requisito: z.string().trim().min(1, 'Escribe el requisito (por ejemplo: 16 GB DDR4)'),
+  obligatorio: z.boolean().default(true),
 });
 
 export const PartidaSchema = z.object({
@@ -81,6 +127,9 @@ export const PartidaSchema = z.object({
   cantidad: z.coerce.number().positive('Debe ser mayor a 0'),
   unidad: z.string().trim().min(1, 'Indica la unidad'),
   montoMaximo: z.coerce.number().nonnegative('No puede ser negativo'),
+  /** Anexo 1 (bienes): garantía por partida y tabla de especificaciones concepto / requisito. */
+  garantia: z.string().trim().default(''),
+  especificaciones: z.array(EspecificacionSchema).default([]),
 });
 export const PartidasSchema = z.object({
   partidas: z.array(PartidaSchema).min(1, 'Agrega al menos una partida'),
@@ -95,18 +144,29 @@ export const RequisitoSchema = z.object({
   obligatorio: z.boolean(),
   criterioEvaluacion: z.string().trim(),
 });
+/** Servicios: tabla de requisitos de experiencia (número, requisito, documentos que lo acreditan, justificación). */
+export const ExperienciaSchema = z.object({
+  requisito: z.string().trim().min(3, 'Describe el requisito de experiencia'),
+  documentos: z.string().trim().min(3, 'Indica los documentos que lo acreditan'),
+  justificacion: z.string().trim().min(3, 'Escribe la justificación'),
+});
 export const RequisitosSchema = z.object({
   requisitos: z.array(RequisitoSchema).min(1, 'Agrega al menos un requisito'),
+  /** Obligaciones de los participantes (cartas, fichas técnicas, certificados…). */
+  obligaciones: z.array(z.string().trim().min(3, 'Escribe la obligación')).default([]),
+  experiencia: z.array(ExperienciaSchema).default([]),
 });
 
+// El orden de las fechas NO bloquea el guardado: lo revisa la regla REQ-005 y la captura lo avisa en vivo.
 export const FechasSchema = z.object({
-  fechas: z.object({
-    publicacion: fecha,
-    aclaraciones: fecha,
-    apertura: fecha,
-    fallo: fecha,
-  }),
+  fechas: z.object({ publicacion: fecha, aclaraciones: fecha, apertura: fecha, fallo: fecha }),
 });
+export const ETIQUETA_FECHA = {
+  publicacion: 'la publicación de la convocatoria',
+  aclaraciones: 'la junta de aclaraciones',
+  apertura: 'la presentación y apertura',
+  fallo: 'el fallo',
+} as const;
 
 export const PASOS = ['generales', 'partidas', 'requisitos', 'fechas'] as const;
 export type Paso = (typeof PASOS)[number];
@@ -120,11 +180,12 @@ export const PASO_SCHEMAS = {
 
 export type Partida = z.infer<typeof PartidaSchema>;
 export type Requisito = z.infer<typeof RequisitoSchema>;
+/** Los datos guardados pueden ser anteriores a un campo nuevo: por eso se usa el tipo de ENTRADA (con opcionales). */
 export type DatosProcedimiento = Partial<
-  z.infer<(typeof PASO_SCHEMAS)['generales']> &
-    z.infer<typeof PartidasSchema> &
-    z.infer<typeof RequisitosSchema> &
-    z.infer<typeof FechasSchema>
+  z.input<(typeof PASO_SCHEMAS)['generales']> &
+    z.input<typeof PartidasSchema> &
+    z.input<typeof RequisitosSchema> &
+    z.input<typeof FechasSchema>
 >;
 
 // ───────── Alertas ─────────
@@ -170,3 +231,4 @@ export const CeldaUpdateSchema = z.object({
 });
 
 export * from './permisos';
+export * from './plantillas';

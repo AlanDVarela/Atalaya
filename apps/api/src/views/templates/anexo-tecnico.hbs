@@ -2,56 +2,138 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Anexo técnico {{folio}}</title>
+<title>Anexo 1 · Anexo técnico {{folio}}</title>
 <style>{{> estilos}}</style>
 </head>
 <body>
 {{marcaBorrador estado}}
-<h1>Anexo técnico</h1>
-<div class="meta">{{dependencia}} · Procedimiento {{folio}} · Licitación pública de bienes y servicios generales</div>
+<div class="meta">{{dependencia}} · Procedimiento {{folio}} · Licitación pública de {{#if esServicio}}servicios{{else}}bienes{{/if}}</div>
+<h1>ANEXO 1 · ANEXO TÉCNICO</h1>
+<div class="meta">{{titulo}}</div>
 
-<h2>1. Datos generales</h2>
-<p><strong>Título:</strong> {{titulo}}</p>
-<p><strong>Objeto de la contratación:</strong> {{generales.objeto}}</p>
+{{#if esServicio}}
+{{!-- ═════════ SERVICIOS: memorándum ═════════ --}}
+<h2>Memorándum</h2>
+<table>
+  <tr><th style="width:22%">De</th><td>{{generales.areaRequirente}} ({{dependencia}})</td></tr>
+  <tr><th>Asunto</th><td>Especificaciones técnicas del servicio · {{titulo}}</td></tr>
+  <tr><th>Fecha de elaboración</th><td>{{fecha generadoEn}}</td></tr>
+</table>
+
+<h2>1. Objetivo</h2>
+<p>{{servicio.objetivo}}</p>
+
+<h2>2. Objeto de la contratación</h2>
+<p>{{generales.objeto}}</p>
+<p><strong>Justificación:</strong> {{generales.justificacion}}</p>
+{{#if descripcionIA}}{{seccionIA descripcionIA}}{{/if}}
+
+<h2>3. Especificaciones del servicio</h2>
+{{#if servicio.modulos.length}}
+<table>
+  <tr><th style="width:6%">#</th><th style="width:28%">Módulo</th><th>Descripción</th></tr>
+  {{#each servicio.modulos}}<tr><td>{{inc @index}}</td><td>{{nombre}}</td><td>{{descripcion}}</td></tr>{{/each}}
+</table>
+{{else}}<p class="vacio">No se capturaron módulos.</p>{{/if}}
+{{#each partidas}}
+<p><strong>Partida {{n}}:</strong> {{descripcion}} — {{cantidad}} ({{numeroLetra cantidad}}) {{unidad}} · Monto máximo {{moneda montoMaximo}}</p>
+{{/each}}
+
+<h2>4. Requisitos de experiencia del licitante</h2>
+{{#if experiencia.length}}
+<table>
+  <tr><th style="width:6%">#</th><th style="width:30%">Requisito</th><th style="width:34%">Documentos que lo acreditan</th><th>Justificación</th></tr>
+  {{#each experiencia}}<tr><td>{{n}}</td><td>{{requisito}}</td><td>{{documentos}}</td><td>{{justificacion}}</td></tr>{{/each}}
+</table>
+{{else}}<p class="vacio">No se capturaron requisitos de experiencia.</p>{{/if}}
+
+<h2>5. Especificaciones del contrato</h2>
+<table>
+  <tr><th style="width:34%">Fecha final del contrato</th><td>{{fecha servicio.fechaFin}}</td></tr>
+  <tr><th>Tipo de contrato</th><td>{{tipoContratoTxt}}</td></tr>
+  <tr><th>Forma de entrega</th><td>{{servicio.formaEntrega}}</td></tr>
+  <tr><th>Lugar de entrega</th><td>{{servicio.lugarEntrega}}</td></tr>
+  <tr><th>Adjudicación</th><td>{{adjudicacionTxt}}</td></tr>
+</table>
+
+<h2>6. Criterios de evaluación</h2>
+<p>Método de evaluación: <strong>{{metodoTxt}}</strong>. {{metodoDescripcion}}</p>
+
+{{else}}
+{{!-- ═════════ BIENES ═════════ --}}
+<h2>1. Objeto de la contratación</h2>
+<p>{{generales.objeto}}</p>
 <p><strong>Área requirente:</strong> {{generales.areaRequirente}}</p>
 <p><strong>Justificación:</strong> {{generales.justificacion}}</p>
 {{#if descripcionIA}}{{seccionIA descripcionIA}}{{/if}}
 
-<h2>2. Partidas</h2>
+<h2>2. Partidas y especificaciones técnicas</h2>
+{{#each partidas}}
+<h3>Partida {{n}} · {{descripcion}}</h3>
 <table>
-  <tr><th>#</th><th>Descripción</th><th>Cantidad</th><th>Unidad</th><th>Monto máximo</th></tr>
-  {{#each partidas}}
-  <tr><td>{{inc @index}}</td><td>{{descripcion}}</td><td>{{cantidad}} ({{numeroLetra cantidad}})</td><td>{{unidad}}</td><td>{{moneda montoMaximo}}</td></tr>
-  {{/each}}
+  <tr><th style="width:26%">Cantidad</th><td>{{cantidad}} ({{numeroLetra cantidad}}) {{unidad}}</td></tr>
+  <tr><th>Monto máximo</th><td>{{moneda montoMaximo}}</td></tr>
+  <tr><th>Garantía</th><td>{{#if garantia}}{{garantia}}{{else}}<span class="vacio">Sin capturar</span>{{/if}}</td></tr>
+</table>
+{{#if especificaciones.length}}
+<table style="margin-top:8px">
+  <tr><th style="width:6%">#</th><th style="width:30%">Concepto</th><th>Requisito</th><th style="width:14%">Carácter</th></tr>
+  {{#each especificaciones}}<tr><td>{{inc @index}}</td><td>{{concepto}}</td><td>{{requisito}}</td><td>{{#if obligatorio}}Obligatorio{{else}}Opcional{{/if}}</td></tr>{{/each}}
+</table>
+{{else}}<p class="vacio">Sin tabla de especificaciones.</p>{{/if}}
+{{/each}}
+
+<h2>3. Obligaciones de los participantes</h2>
+{{#if obligaciones.length}}
+<ol>{{#each obligaciones}}<li>{{this}}</li>{{/each}}</ol>
+{{else}}<p class="vacio">No se capturaron obligaciones.</p>{{/if}}
+
+<h2>4. Tipo de contrato y adjudicación</h2>
+<table>
+  <tr><th style="width:34%">Tipo de contrato</th><td>{{tipoContratoTxt}}</td></tr>
+  <tr><th>Adjudicación</th><td>{{adjudicacionTxt}}</td></tr>
 </table>
 
-<h2>3. Requisitos</h2>
+<h2>5. Método de evaluación</h2>
+<p>Método de evaluación: <strong>{{metodoTxt}}</strong>. {{metodoDescripcion}}</p>
+{{/if}}
+
+{{#if requisitosPorCategoria.length}}
+<h2>{{#if esServicio}}7{{else}}6{{/if}}. Requisitos de las proposiciones</h2>
 {{#each requisitosPorCategoria}}
-<h3 style="font-size:13px;margin:14px 0 4px">{{etiqueta}}</h3>
+<h3>{{etiqueta}}</h3>
 <table>
-  <tr><th>#</th><th>Requisito</th><th>Carácter</th><th>Criterio de evaluación</th></tr>
+  <tr><th style="width:6%">#</th><th>Requisito</th><th style="width:14%">Carácter</th><th style="width:30%">Criterio de evaluación</th></tr>
   {{#each items}}
   <tr><td>{{inc @index}}</td><td>{{descripcion}}</td><td>{{#if obligatorio}}Obligatorio{{else}}Opcional{{/if}}</td><td>{{#if criterioEvaluacion}}{{criterioEvaluacion}}{{else}}—{{/if}}</td></tr>
   {{/each}}
 </table>
 {{/each}}
+{{/if}}
 
-<h2>4. Calendario</h2>
+<h2>Fechas del procedimiento</h2>
 <table>
-  <tr><th>Publicación de la convocatoria</th><td>{{fecha fechas.publicacion}}</td></tr>
+  <tr><th style="width:44%">Publicación de la convocatoria</th><td>{{fecha fechas.publicacion}}</td></tr>
   <tr><th>Junta de aclaraciones</th><td>{{fecha fechas.aclaraciones}}</td></tr>
   <tr><th>Presentación y apertura de propuestas</th><td>{{fecha fechas.apertura}}</td></tr>
   <tr><th>Fallo</th><td>{{fecha fechas.fallo}}</td></tr>
 </table>
 
 {{#if alertas.length}}
-<h2>5. Observaciones del sistema</h2>
+<h2>Observaciones del sistema (no forman parte del anexo)</h2>
 <ul>{{#each alertas}}<li><strong>{{severidad}}</strong> · {{mensaje}}</li>{{/each}}</ul>
 {{/if}}
+
+<div class="firmas">
+  <div class="firma">{{generales.areaRequirente}}<br>Elabora</div>
+  <div class="firma">Revisión técnica</div>
+  <div class="firma">Autoriza</div>
+</div>
 
 <div class="pie">
   Versión {{version}} · Generado el {{fecha generadoEn}} por {{generadoPor}} ·
   {{#if (eq estado "AUTORIZADO")}}Documento autorizado{{else}}Borrador sujeto a revisión y autorización de la autoridad competente{{/if}}
+  · Fundamento legal de cada apartado: POR VERIFICAR con Derecho.
 </div>
 </body>
 </html>

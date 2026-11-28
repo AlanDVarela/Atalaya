@@ -6,7 +6,7 @@ import { WorkflowService } from '../src/services/WorkflowService';
 
 const completo = {
   generales: { objeto: 'Equipo de cómputo para oficinas', areaRequirente: 'TI', justificacion: 'Renovación de equipo' },
-  partidas: [{ descripcion: 'Laptop', cantidad: 10, unidad: 'pieza', montoMaximo: 250000 }],
+  partidas: [{ descripcion: 'Laptop', cantidad: 10, unidad: 'pieza', montoMaximo: 250000, garantia: '3 años en sitio', especificaciones: [{ concepto: 'Memoria RAM', requisito: '16 GB', obligatorio: true }] }],
   requisitos: [{ categoria: 'TECNICO' as const, descripcion: '16 GB de RAM', obligatorio: true, criterioEvaluacion: 'Ficha técnica' }],
   fechas: { publicacion: '2026-11-01', aclaraciones: '2026-11-05', apertura: '2026-11-10', fallo: '2026-11-15' },
 };

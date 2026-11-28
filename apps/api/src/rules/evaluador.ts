@@ -7,7 +7,10 @@ type Check =
   | { tipo: 'cadaItem'; ruta: string; si: Record<string, unknown>; noVacio: string }
   | { tipo: 'partidasConRequisitoTecnico' }
   | { tipo: 'ordenFechas'; rutas: string[] }
-  | { tipo: 'textoRestrictivo'; ruta: string; campo: string };
+  | { tipo: 'textoRestrictivo'; ruta: string; campo: string }
+  | { tipo: 'partidasConEspecificaciones' }
+  | { tipo: 'partidasConGarantia' }
+  | { tipo: 'experienciaEnServicios' };
 
 export interface Regla {
   id: string;
@@ -22,6 +25,8 @@ const get = (obj: unknown, ruta: string): unknown =>
 
 const vacio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
 const lista = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+
+const esServicio = (d: DatosProcedimiento) => d.generales?.tipoContratacion === 'SERVICIOS';
 
 /** Devuelve true si la regla se cumple. */
 function cumple(c: Check, d: DatosProcedimiento): boolean {
@@ -41,6 +46,12 @@ function cumple(c: Check, d: DatosProcedimiento): boolean {
       if (fechas.length < c.rutas.length) return true; // faltantes: lo cubre la captura, no el orden
       return fechas.every((f, i) => i === 0 || fechas[i - 1]! < f);
     }
+    case 'partidasConEspecificaciones':
+      return esServicio(d) || lista(d.partidas).every((p) => lista(p.especificaciones).length > 0);
+    case 'partidasConGarantia':
+      return esServicio(d) || lista(d.partidas).every((p) => !vacio(p.garantia));
+    case 'experienciaEnServicios':
+      return !esServicio(d) || lista(d.experiencia).length > 0;
     case 'textoRestrictivo':
       return !lista(get(d, c.ruta)).some((it) => {
         const t = String(it[c.campo] ?? '');

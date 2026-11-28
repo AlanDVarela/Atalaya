@@ -36,10 +36,23 @@ const filasDeRequisitos = (d: DatosProcedimiento) =>
 const DEFINICIONES: Record<TipoDocumento, DocumentoDef> = {
   ANEXO_TECNICO: {
     plantilla: 'anexo-tecnico',
-    construirContexto: (p, d) => ({
-      folio: p.folio, titulo: p.titulo, generales: d.generales, partidas: d.partidas, fechas: d.fechas,
-      requisitosPorCategoria: filasDeRequisitos(d),
-    }),
+    construirContexto: (p, d) => {
+      const g = d.generales;
+      const esServicio = g?.tipoContratacion === 'SERVICIOS';
+      return {
+        folio: p.folio, titulo: p.titulo, generales: g, fechas: d.fechas, esServicio,
+        // Formato estándar del Anexo 1: bienes (partidas con especificaciones y garantía) o servicios (memorándum).
+        partidas: (d.partidas ?? []).map((x, i) => ({ ...x, n: i + 1, especificaciones: x.especificaciones ?? [], garantia: x.garantia ?? '' })),
+        obligaciones: d.obligaciones ?? [],
+        experiencia: (d.experiencia ?? []).map((x, i) => ({ ...x, n: i + 1 })),
+        servicio: g?.servicio,
+        tipoContratoTxt: g?.contrato?.tipo === 'ABIERTO' ? 'Abierto' : 'Cerrado',
+        adjudicacionTxt: g?.contrato?.adjudicacion === 'UN_SOLO_PROVEEDOR' ? 'A un solo proveedor' : 'Por partida',
+        metodoTxt: 'Binario',
+        metodoDescripcion: 'La proposición se considera solvente únicamente si cumple todos los requisitos obligatorios de este anexo (fundamento por verificar con Derecho).',
+        requisitosPorCategoria: filasDeRequisitos(d),
+      };
+    },
   },
 
   MATRIZ: {
