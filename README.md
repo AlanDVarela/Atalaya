@@ -15,7 +15,13 @@ npm run up               # = docker compose up --build
 
 La IA corre en modo **mock** (`LLM_PROVIDER=mock`): no sale ninguna llamada a internet.
 
-## Usuarios demo (contraseña: valor de `SEED_PASSWORD`, por defecto `Licita2026!`)
+## Acceso y usuarios
+
+No hay registro público: **los usuarios los crea un ADMIN**.
+
+**Primer ADMIN.** El seed lo crea desde `ADMIN_EMAIL` y `ADMIN_PASSWORD_INICIAL` (en `.env`) solo si no existe ningún ADMIN. Su contraseña es temporal: al entrar el sistema le obliga a cambiarla (mínimo 12 caracteres).
+
+**Usuarios de demostración** (solo desarrollo; se crean con `SEED_DEMO=true`). Contraseña: valor de `SEED_PASSWORD`, por defecto `Licita2026!Dev`.
 
 | Rol | Correo |
 | --- | --- |
@@ -24,7 +30,12 @@ La IA corre en modo **mock** (`LLM_PROVIDER=mock`): no sale ninguna llamada a in
 | Área jurídica | juridico@demo.local |
 | Autoridad | autoridad@demo.local |
 | Control interno | control@demo.local |
-| Administrador | admin@demo.local |
+
+> Si ya tenías un `.env` de antes, agrega `ADMIN_EMAIL`, `ADMIN_PASSWORD_INICIAL` y `SEED_DEMO=true` (ver `.env.example`). Los usuarios que ya existen en tu base conservan su contraseña anterior.
+
+**Roles y permisos.** Están como datos en [packages/shared/src/permisos.ts](packages/shared/src/permisos.ts). El ADMIN gestiona usuarios y dependencias pero **no ve ni edita procedimientos**. Cada consulta de procedimientos se filtra por la dependencia del usuario en el servidor.
+
+**Sesión.** Access token de 15 min y refresh de 7 días rotatorio, en cookies `httpOnly` (sin `localStorage`). 5 fallos de inicio de sesión por correo + IP bloquean 15 min. Desactivar a un usuario o cambiarle el rol cierra sus sesiones de inmediato.
 
 ## Flujo completo para probar
 
@@ -46,7 +57,7 @@ Entra como **requirente** → *Nuevo* procedimiento → asistente de 4 pasos. Pa
 3. **Dictamen técnico**: se habilita cuando el técnico aprobó la matriz. Solvente = cumple *todos* los requisitos obligatorios.
 4. Descarga en **Word**, o *Imprimir / PDF* desde el navegador.
 
-**4. Auditoría**: entra como **control interno** → *Bitácora* → verifica la cadena de hashes.
+**4. Auditoría**: entra como **control interno** (o **ADMIN**) → *Bitácora* → verifica la cadena de hashes. Los eventos de seguridad (inicio de sesión, cambios de rol, restablecimientos…) quedan registrados; nunca se guardan contraseñas ni tokens.
 
 > Qué hace y qué NO hace el sistema: lee PDF/Word y propone coincidencias de palabras; **no entiende negaciones ni decide**. Cada resultado lo confirma una persona.
 
@@ -54,8 +65,34 @@ Entra como **requirente** → *Nuevo* procedimiento → asistente de 4 pasos. Pa
 
 ```bash
 npm run logs     # logs de api y web
-npm run reset    # baja todo y borra los volúmenes (BD limpia)
-npm test         # pruebas unitarias (reglas, workflow, hash, numeroLetra)
+npm run reset    # baja todo y borra los volúmenes (BD limpia; el seed vuelve a crear el ADMIN)
+npm test         # pruebas de la API (ver abajo)
 ```
 
-Estructura y plan completo: [docs/PLAN_MVP.md](docs/PLAN_MVP.md).
+### Pruebas
+
+Las pruebas de la API usan una base **aparte** (`licitaia_test`) del Postgres de Docker, que se crea y migra sola. Con `docker compose up` corriendo:
+
+```bash
+npm test
+```
+
+Cubren: inicio de sesión (mensaje genérico, bloqueo a los 5 fallos), rotación del refresh, invalidación inmediata de sesiones, roles y aislamiento por dependencia, administración de usuarios (candados del ADMIN), cambio obligatorio de contraseña y que ninguna respuesta incluya hashes ni tokens. Las pruebas de S3 se omiten si s3mock no está levantado.
+
+### Base de datos
+
+El esquema se versiona con migraciones de Prisma (`apps/api/prisma/migrations`); el contenedor las aplica al arrancar (`prisma migrate deploy`). Para cambiar el esquema: `npm run db:migrate:dev -w @licitaia/api -- --name lo_que_cambia`.
+
+> Si tu base local es anterior a las migraciones: `npm run reset`.
+
+### Almacenamiento de archivos
+
+Detrás de `StorageService`. `STORAGE_DRIVER=disk` guarda en un volumen; `STORAGE_DRIVER=s3` usa s3mock en local (`S3_ENDPOINT`) o AWS S3 (sin `S3_ENDPOINT`). El mismo código sirve para ambos.
+
+## Más documentación
+
+- [DESIGN.md](DESIGN.md) — guía de diseño de la interfaz.
+- [docs/PLAN_MVP.md](docs/PLAN_MVP.md) — estructura y plan completo.
+- [docs/ARQUITECTURA_AWS.md](docs/ARQUITECTURA_AWS.md) — arquitectura propuesta en AWS (no implementada).
+- [docs/PENDIENTES_SEGURIDAD.md](docs/PENDIENTES_SEGURIDAD.md) — lo que falta en seguridad.
+- [apps/api/src/rules/README.md](apps/api/src/rules/README.md) — el motor de reglas.
