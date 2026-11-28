@@ -102,6 +102,8 @@ En un procedimiento, la pestaña **Archivos** recibe PDF: cada página se lee co
 
 La captura es un asistente de 4 pasos (Datos generales → Partidas → Requisitos → Calendario). Al elegir **Bienes** se capturan partidas con tabla de especificaciones, garantía y obligaciones de los participantes (con plantillas de cómputo y vehículos); al elegir **Servicios**, el memorándum, los módulos y la tabla de experiencia. El **Anexo 1** se genera en el formato estándar de cada caso (Word o imprimir a PDF).
 
+El quinto paso, **Portada y calendario**, captura los datos de la portada (número, carácter, Comité, plazos, recursos, contacto, firma) y los horarios de cada acto. Con él se generan los documentos **Portada** y **Calendario**; las reglas REQ-010 a 012 avisan si el registro no termina 10 minutos antes del acto, si el plazo declarado no coincide con las fechas o si la fecha límite de preguntas está fuera de orden. Las bases generales y los anexos 2 a 15 siguen pendientes (necesitan los textos aprobados por Derecho).
+
 ## Más documentación
 
 - [DESIGN.md](DESIGN.md) — guía de diseño de la interfaz.

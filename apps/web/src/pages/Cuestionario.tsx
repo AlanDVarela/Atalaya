@@ -6,15 +6,18 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { PasoFechas } from '../components/captura/PasoFechas';
 import { PasoGenerales } from '../components/captura/PasoGenerales';
 import { PasoPartidas } from '../components/captura/PasoPartidas';
+import { PasoPortada } from '../components/captura/PasoPortada';
 import { PasoRequisitos } from '../components/captura/PasoRequisitos';
 import { Button, ErrorMsg } from '../components/ui';
 import { ApiError, api, type ProcedimientoDetalle } from '../lib/api';
+import { useAuth } from '../lib/auth';
 
 const TITULOS: Record<Paso, { t: string; s: string; corto: string }> = {
   generales: { t: 'Datos generales', s: '¿Qué se va a contratar, por qué y bajo qué condiciones?', corto: 'Qué se contrata' },
   partidas: { t: 'Partidas', s: 'Los bienes o servicios, con sus cantidades y especificaciones.', corto: 'Bienes y servicios' },
   requisitos: { t: 'Requisitos', s: 'Lo que deben cumplir los licitantes y cómo se evaluará.', corto: 'Cómo se evalúa' },
-  fechas: { t: 'Calendario', s: 'Las fechas del procedimiento, en orden.', corto: 'Fechas' },
+  fechas: { t: 'Fechas', s: 'Las fechas del procedimiento, en orden.', corto: 'Fechas clave' },
+  portada: { t: 'Portada y calendario', s: 'Los datos de la portada y el horario de cada acto.', corto: 'Datos y horarios' },
 };
 
 type Form = Record<string, any>;
@@ -40,6 +43,24 @@ function inicial(paso: Paso, datos: Form): Form {
       };
     case 'fechas':
       return { fechas: { publicacion: '', aclaraciones: '', apertura: '', fallo: '', ...datos.fechas } };
+    case 'portada': {
+      const po = datos.portada ?? {};
+      const ca = datos.calendario ?? {};
+      const acto = (a: Form = {}) => ({ registroDe: '', registroA: '', horaInicio: '', lugar: '', ...a });
+      return {
+        portada: {
+          numeroProcedimiento: '', caracter: 'LOCAL', concurrenciaComite: 'SIN_CONCURRENCIA', dependenciaSolicitante: '', proposicionesConjuntas: false, tipoPlazos: 'NORMALES',
+          oficioPlazos: '', tipoAnexo: 'Público', numeroAprovisionamiento: '', testigoSocial: false, visitaCampo: false, muestraFisica: false, fuenteRecursos: '',
+          ejercicio: new Date().getFullYear(), plazoPreparacionDias: '', ...po,
+          contacto: { nombre: '', telefono: '', extension: '', correo: '', ...po.contacto }, firmante: { nombre: '', cargo: '', ...po.firmante },
+        },
+        calendario: {
+          fechaLimitePreguntas: '', horaLimitePreguntas: '', medioPreguntas: '', medioFallo: 'Publicación digital', ...ca,
+          junta: acto(ca.junta), apertura: acto(ca.apertura),
+          visita: { fecha: '', hora: '', lugar: '', ...ca.visita }, muestra: { fecha: '', hora: '', lugar: '', ...ca.muestra },
+        },
+      };
+    }
   }
 }
 
@@ -53,6 +74,11 @@ function limpiar(paso: Paso, f: Form): Form {
     else c.generales.servicio.modulos = (c.generales.servicio.modulos ?? []).filter((m: Form) => !vacia(m, ['nombre', 'descripcion']));
   }
   if (paso === 'partidas') c.partidas.forEach((p: Form) => (p.especificaciones = (p.especificaciones ?? []).filter((e: Form) => !vacia(e, ['concepto', 'requisito']))));
+  if (paso === 'portada') {
+    if (!c.portada.visitaCampo) delete c.calendario.visita;
+    if (!c.portada.muestraFisica) delete c.calendario.muestra;
+    if (c.portada.tipoPlazos !== 'RECORTADOS') c.portada.oficioPlazos = '';
+  }
   if (paso === 'requisitos') {
     const llenos = c.requisitos.filter((r: Form) => !vacia(r, ['descripcion', 'criterioEvaluacion']));
     if (llenos.length) c.requisitos = llenos;
@@ -67,6 +93,7 @@ export function Cuestionario() {
   const paso = (PASOS as readonly string[]).includes(pasoParam ?? '') ? (pasoParam as Paso) : 'generales';
   const nav = useNavigate();
   const qc = useQueryClient();
+  const { usuario } = useAuth();
   const { data } = useQuery({ queryKey: ['procedimiento', id], queryFn: () => api<ProcedimientoDetalle>(`/procedimientos/${id}`) });
   const [form, setForm] = useState<Form>({});
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -79,6 +106,11 @@ export function Cuestionario() {
   useEffect(() => {
     if (!data) return;
     const f = inicial(paso, data.datos);
+    // Valores sugeridos de la portada a partir de lo que ya se sabe (se pueden cambiar).
+    if (paso === 'portada') {
+      f.portada.numeroProcedimiento ||= data.folio.replace('-', ' ');
+      f.portada.dependenciaSolicitante ||= usuario?.dependenciaNombre ?? '';
+    }
     setForm(f);
     base.current = JSON.stringify(f);
     setErrores({});
@@ -183,10 +215,12 @@ export function Cuestionario() {
         {listo !== paso && <p className="text-muted">Cargando…</p>}
         <div key={paso} className="fade-in" hidden={listo !== paso}>
           {nErrores > 0 && <p role="alert" className="mb-4 rounded-lg border border-err/30 bg-err/10 px-4 py-3 text-[14px] text-err">Revisa {nErrores} {nErrores === 1 ? 'campo' : 'campos'} marcados en rojo para poder guardar.</p>}
-          {paso === 'generales' && <PasoGenerales {...props} />}
-          {paso === 'partidas' && <PasoPartidas {...props} />}
-          {paso === 'requisitos' && <PasoRequisitos {...props} />}
-          {paso === 'fechas' && <PasoFechas {...props} />}
+          {/* Los pasos solo se dibujan cuando el formulario ya se inicializó con los datos guardados. */}
+          {listo === paso && paso === 'generales' && <PasoGenerales {...props} />}
+          {listo === paso && paso === 'partidas' && <PasoPartidas {...props} />}
+          {listo === paso && paso === 'requisitos' && <PasoRequisitos {...props} />}
+          {listo === paso && paso === 'fechas' && <PasoFechas {...props} />}
+          {listo === paso && paso === 'portada' && <PasoPortada {...props} />}
         </div>
 
         <div className="mt-4"><ErrorMsg error={guardar.error && !(guardar.error instanceof ApiError && Array.isArray(guardar.error.detalle)) ? guardar.error : null} /></div>

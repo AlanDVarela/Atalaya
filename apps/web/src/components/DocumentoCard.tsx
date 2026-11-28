@@ -6,6 +6,8 @@ import { useAuth } from '../lib/auth';
 import { Button, Card, EmptyState, ErrorMsg, StatusBadge, Textarea } from './ui';
 
 const INFO: Record<TipoDoc, { titulo: string; descripcion: string }> = {
+  PORTADA: { titulo: 'Portada', descripcion: 'Los datos del procedimiento: número, carácter, adjudicación, plazos, recursos y contacto. Se genera con la captura.' },
+  CALENDARIO: { titulo: 'Calendario', descripcion: 'Cada acto con su fecha, registro, hora y lugar: preguntas, junta aclaratoria, apertura y fallo.' },
   ANEXO_TECNICO: { titulo: 'Anexo técnico', descripcion: 'Describe lo que se va a contratar y los requisitos. Se genera con los datos del cuestionario.' },
   MATRIZ: { titulo: 'Matriz comparativa', descripcion: 'Resumen de cumplimiento de cada licitante, con cada resultado confirmado por el área técnica.' },
   DICTAMEN: { titulo: 'Dictamen técnico', descripcion: 'Resultado de la evaluación técnica por licitante. Se genera a partir de la matriz ya validada.' },

@@ -10,7 +10,10 @@ type Check =
   | { tipo: 'textoRestrictivo'; ruta: string; campo: string }
   | { tipo: 'partidasConEspecificaciones' }
   | { tipo: 'partidasConGarantia' }
-  | { tipo: 'experienciaEnServicios' };
+  | { tipo: 'experienciaEnServicios' }
+  | { tipo: 'registroDiezMinutos' }
+  | { tipo: 'plazoDeclarado' }
+  | { tipo: 'limitePreguntasEnOrden' };
 
 export interface Regla {
   id: string;
@@ -52,6 +55,26 @@ function cumple(c: Check, d: DatosProcedimiento): boolean {
       return esServicio(d) || lista(d.partidas).every((p) => !vacio(p.garantia));
     case 'experienciaEnServicios':
       return !esServicio(d) || lista(d.experiencia).length > 0;
+    case 'registroDiezMinutos': {
+      // V-04: el registro termina 10 min antes del inicio. Solo se juzga si ya se capturó el calendario.
+      const actos = [d.calendario?.junta, d.calendario?.apertura].filter((a): a is NonNullable<typeof a> => !!a);
+      const min = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+      return actos.every((a) => min(a.horaInicio) - min(a.registroA) === 10);
+    }
+    case 'plazoDeclarado': {
+      // V-01: la convención de conteo es POR CONFIRMAR con Derecho; se aceptan días naturales y contando ambos extremos.
+      const dec = d.portada?.plazoPreparacionDias;
+      const { publicacion: pub, apertura: ape } = d.fechas ?? {};
+      if (!dec || !pub || !ape) return true;
+      const dias = Math.round((Date.parse(ape) - Date.parse(pub)) / 86_400_000);
+      return dec === dias || dec === dias + 1;
+    }
+    case 'limitePreguntasEnOrden': {
+      const lim = d.calendario?.fechaLimitePreguntas;
+      const { publicacion: pub, aclaraciones: jun } = d.fechas ?? {};
+      if (!lim || !pub || !jun) return true;
+      return pub <= lim && lim < jun;
+    }
     case 'textoRestrictivo':
       return !lista(get(d, c.ruta)).some((it) => {
         const t = String(it[c.campo] ?? '');

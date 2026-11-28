@@ -12,7 +12,7 @@ import { useAuth } from '../lib/auth';
 import { Button, Card, ErrorMsg, GroupedList, LargeTitle, ListRow, Segmented, StatusBadge } from '../components/ui';
 import { api, type Alerta, type ProcedimientoDetalle } from '../lib/api';
 
-const PASO_ETIQUETA: Record<string, string> = { generales: 'Datos generales', partidas: 'Partidas', requisitos: 'Requisitos', fechas: 'Calendario' };
+const PASO_ETIQUETA: Record<string, string> = { generales: 'Datos generales', partidas: 'Partidas', requisitos: 'Requisitos', fechas: 'Fechas', portada: 'Portada y calendario' };
 const TABS = [
   { id: 'resumen', label: 'Resumen' },
   { id: 'archivos', label: 'Archivos' },
@@ -77,7 +77,7 @@ export function Expediente() {
       {tab === 'matriz' && <TabMatriz procedimientoId={p.id} />}
       {tab === 'documentos' && (
         <div className="fade-in space-y-6">
-          {(['ANEXO_TECNICO', 'MATRIZ', 'DICTAMEN'] as const).map((tipo) => <DocumentoCard key={tipo} tipo={tipo} p={p} />)}
+          {(['PORTADA', 'CALENDARIO', 'ANEXO_TECNICO', 'MATRIZ', 'DICTAMEN'] as const).map((tipo) => <DocumentoCard key={tipo} tipo={tipo} p={p} />)}
         </div>
       )}
       <AsistenteIA procedimientoId={p.id} abierto={asistente} onClose={() => setAsistente(false)} onIrAArchivos={() => setSp({ tab: 'archivos' })} />

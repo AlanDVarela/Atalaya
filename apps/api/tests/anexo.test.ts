@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { PASOS } from '@licitaia/shared';
+import { PASOS_ANEXO as PASOS } from '@licitaia/shared';
 import { prisma } from '../src/config/prisma';
 import { CSRF, crearDependencia, crearUsuario, entrar, type Navegador } from './helpers';
 

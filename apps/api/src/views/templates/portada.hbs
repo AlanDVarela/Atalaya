@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Portada {{numeroProcedimiento}}</title>
+<style>{{> estilos}}</style>
+</head>
+<body>
+{{marcaBorrador estado}}
+<div class="meta">{{dependencia}}</div>
+<h1>PORTADA</h1>
+<p><strong>Procedimiento de licitación pública {{numeroProcedimiento}}</strong></p>
+<p>{{titulo}}</p>
+
+<h2>Datos del procedimiento</h2>
+<table>
+  <tr><th>Número de procedimiento</th><td>{{numeroProcedimiento}}</td></tr>
+  <tr><th>Título u objeto</th><td>{{titulo}}</td></tr>
+  <tr><th>Carácter</th><td>{{caracterTxt}}</td></tr>
+  <tr><th>Concurrencia del Comité</th><td>{{concurrenciaTxt}}</td></tr>
+  <tr><th>Dependencia solicitante</th><td>{{portada.dependenciaSolicitante}}</td></tr>
+  <tr><th>Proposiciones conjuntas</th><td>{{proposicionesConjuntasTxt}}</td></tr>
+  <tr><th>Tipo de contrato</th><td>{{tipoContratoTxt}}</td></tr>
+  <tr><th>Tipo de plazos</th><td>{{plazosTxt}}</td></tr>
+  <tr><th>Adjudicación</th><td>{{adjudicacionTxt}}</td></tr>
+  <tr><th>Método de evaluación</th><td>{{metodoTxt}}</td></tr>
+  <tr><th>Tipo de anexo</th><td>{{portada.tipoAnexo}}</td></tr>
+  <tr><th>Número de aprovisionamiento</th><td>{{portada.numeroAprovisionamiento}}</td></tr>
+  <tr><th>Testigo social</th><td>{{testigoSocialTxt}}</td></tr>
+  <tr><th>Visita de campo</th><td>{{visitaTxt}}</td></tr>
+  <tr><th>Muestra física</th><td>{{muestraTxt}}</td></tr>
+  <tr><th>Fuente de recursos</th><td>{{portada.fuenteRecursos}} · Ejercicio {{portada.ejercicio}}</td></tr>
+  <tr><th>Plazo para preparar la propuesta</th><td>{{portada.plazoPreparacionDias}} días</td></tr>
+</table>
+
+<h2>Contacto para dudas</h2>
+<table>
+  <tr><th>Nombre</th><td>{{portada.contacto.nombre}}</td></tr>
+  <tr><th>Teléfono</th><td>{{portada.contacto.telefono}}{{#if portada.contacto.extension}} ext. {{portada.contacto.extension}}{{/if}}</td></tr>
+  <tr><th>Correo electrónico</th><td>{{portada.contacto.correo}}</td></tr>
+</table>
+
+<div class="firmas">
+  <div class="firma">{{portada.firmante.nombre}}<br>{{portada.firmante.cargo}}</div>
+</div>
+
+{{#if alertas.length}}
+<h2>Observaciones del sistema (no forman parte de la portada)</h2>
+<ul>{{#each alertas}}<li><strong>{{severidad}}</strong> · {{mensaje}}</li>{{/each}}</ul>
+{{/if}}
+
+<div class="pie">
+  Versión {{version}} · Generado el {{fecha generadoEn}} por {{generadoPor}} ·
+  {{#if (eq estado "AUTORIZADO")}}Documento autorizado{{else}}Borrador sujeto a revisión y autorización de la autoridad competente{{/if}}
+  · Texto y fundamento legal: POR VERIFICAR con Derecho.
+</div>
+</body>
+</html>

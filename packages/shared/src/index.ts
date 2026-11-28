@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const ROLES = ['REQUIRENTE', 'TECNICO', 'JURIDICO', 'AUTORIDAD', 'CONTROL_INTERNO', 'ADMIN'] as const;
 export type Rol = (typeof ROLES)[number];
 
-export const TIPOS_DOCUMENTO = ['ANEXO_TECNICO', 'MATRIZ', 'DICTAMEN'] as const;
+export const TIPOS_DOCUMENTO = ['PORTADA', 'CALENDARIO', 'ANEXO_TECNICO', 'MATRIZ', 'DICTAMEN'] as const;
 export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
 
 export const ESTADOS_DOCUMENTO = [
@@ -168,14 +168,78 @@ export const ETIQUETA_FECHA = {
   fallo: 'el fallo',
 } as const;
 
-export const PASOS = ['generales', 'partidas', 'requisitos', 'fechas'] as const;
+// ───────── Portada y calendario (docs_mvp/01_FORMATO_ESTANDAR.md §2) ─────────
+const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora en formato HH:MM');
+const texto = (min: number, msg: string) => z.string().trim().min(min, msg);
+
+export const CARACTERES = ['LOCAL', 'NACIONAL', 'INTERNACIONAL'] as const;
+export const CONCURRENCIAS = ['SIN_CONCURRENCIA', 'CON_CONCURRENCIA'] as const;
+export const TIPOS_PLAZOS = ['NORMALES', 'RECORTADOS'] as const;
+
+/** Un acto del calendario con registro y hora de inicio. */
+export const ActoSchema = z.object({
+  registroDe: hora,
+  registroA: hora,
+  horaInicio: hora,
+  lugar: texto(3, 'Indica el lugar o el medio'),
+});
+const ActoConFechaSchema = z.object({ fecha: fecha, hora, lugar: texto(3, 'Indica el lugar') });
+
+export const PortadaSchema = z
+  .object({
+    portada: z.object({
+      numeroProcedimiento: texto(3, 'Escribe el número del procedimiento (por ejemplo: LPL 777/2026)'),
+      caracter: z.enum(CARACTERES).default('LOCAL'),
+      concurrenciaComite: z.enum(CONCURRENCIAS).default('SIN_CONCURRENCIA'),
+      dependenciaSolicitante: texto(2, 'Indica la dependencia solicitante'),
+      proposicionesConjuntas: z.boolean().default(false),
+      tipoPlazos: z.enum(TIPOS_PLAZOS).default('NORMALES'),
+      oficioPlazos: z.string().trim().default(''),
+      tipoAnexo: texto(2, 'Indica el tipo de anexo').default('Público'),
+      numeroAprovisionamiento: texto(1, 'Escribe el número de aprovisionamiento'),
+      testigoSocial: z.boolean().default(false),
+      visitaCampo: z.boolean().default(false),
+      muestraFisica: z.boolean().default(false),
+      fuenteRecursos: texto(3, 'Indica la fuente de los recursos (por ejemplo: Recursos propios)'),
+      ejercicio: z.coerce.number().int().min(2000, 'Año no válido').max(2100, 'Año no válido'),
+      plazoPreparacionDias: z.coerce.number().int().positive('Debe ser mayor a 0'),
+      contacto: z.object({
+        nombre: texto(3, 'Escribe el nombre de la persona de contacto'),
+        telefono: texto(7, 'Escribe el teléfono'),
+        extension: z.string().trim().default(''),
+        correo: z.string().trim().email('Correo no válido'),
+      }),
+      firmante: z.object({ nombre: texto(3, 'Escribe el nombre de quien firma'), cargo: texto(3, 'Escribe el cargo') }),
+    }),
+    calendario: z.object({
+      fechaLimitePreguntas: fecha,
+      horaLimitePreguntas: hora,
+      medioPreguntas: texto(3, 'Indica el medio para enviar preguntas'),
+      junta: ActoSchema,
+      apertura: ActoSchema,
+      visita: ActoConFechaSchema.optional(),
+      muestra: ActoConFechaSchema.optional(),
+      medioFallo: z.string().trim().default('Publicación digital'),
+    }),
+  })
+  .superRefine((d, ctx) => {
+    const add = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
+    if (d.portada.tipoPlazos === 'RECORTADOS' && !d.portada.oficioPlazos.trim()) add(['portada', 'oficioPlazos'], 'Escribe el oficio que autoriza los tiempos recortados');
+    if (d.portada.visitaCampo && !d.calendario.visita) add(['calendario', 'visita', 'fecha'], 'Indica fecha, hora y lugar de la visita de campo');
+    if (d.portada.muestraFisica && !d.calendario.muestra) add(['calendario', 'muestra', 'fecha'], 'Indica fecha, hora y lugar de entrega de la muestra');
+  });
+
+export const PASOS = ['generales', 'partidas', 'requisitos', 'fechas', 'portada'] as const;
 export type Paso = (typeof PASOS)[number];
+/** Los cuatro pasos que bastan para generar el Anexo 1; la portada y el calendario necesitan los cinco. */
+export const PASOS_ANEXO = ['generales', 'partidas', 'requisitos', 'fechas'] as const;
 
 export const PASO_SCHEMAS = {
   generales: z.object({ generales: GeneralesSchema }),
   partidas: PartidasSchema,
   requisitos: RequisitosSchema,
   fechas: FechasSchema,
+  portada: PortadaSchema,
 } as const;
 
 export type Partida = z.infer<typeof PartidaSchema>;
@@ -185,7 +249,8 @@ export type DatosProcedimiento = Partial<
   z.input<(typeof PASO_SCHEMAS)['generales']> &
     z.input<typeof PartidasSchema> &
     z.input<typeof RequisitosSchema> &
-    z.input<typeof FechasSchema>
+    z.input<typeof FechasSchema> &
+    z.input<typeof PortadaSchema>
 >;
 
 // ───────── Alertas ─────────

@@ -95,5 +95,32 @@
     "check": {
       "tipo": "experienciaEnServicios"
     }
+  },
+  {
+    "id": "REQ-010",
+    "descripcion": "El registro de cada acto debe terminar 10 minutos antes de su hora de inicio",
+    "severidad": "ADVERTENCIA",
+    "fundamento": null,
+    "check": {
+      "tipo": "registroDiezMinutos"
+    }
+  },
+  {
+    "id": "REQ-011",
+    "descripcion": "El plazo declarado para preparar la propuesta no coincide con los días entre la publicación y la apertura",
+    "severidad": "ADVERTENCIA",
+    "fundamento": null,
+    "check": {
+      "tipo": "plazoDeclarado"
+    }
+  },
+  {
+    "id": "REQ-012",
+    "descripcion": "La fecha límite de preguntas debe estar entre la publicación y la junta de aclaraciones",
+    "severidad": "ERROR",
+    "fundamento": null,
+    "check": {
+      "tipo": "limitePreguntasEnOrden"
+    }
   }
 ]

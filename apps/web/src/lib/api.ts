@@ -72,7 +72,7 @@ export interface ProcedimientoResumen {
   id: string; folio: string; titulo: string; estado: string; creadoEn: string;
   pasosCompletos: string[]; documentos: { tipo: string; estado: string }[];
 }
-export type TipoDoc = 'ANEXO_TECNICO' | 'MATRIZ' | 'DICTAMEN';
+export type TipoDoc = 'PORTADA' | 'CALENDARIO' | 'ANEXO_TECNICO' | 'MATRIZ' | 'DICTAMEN';
 export interface ProcedimientoDetalle extends ProcedimientoResumen {
   datos: Record<string, any>;
   precondiciones: Record<TipoDoc, { ok: boolean; motivo?: string }>;

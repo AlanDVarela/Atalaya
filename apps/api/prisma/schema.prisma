@@ -22,6 +22,8 @@ enum ProveedorAuth {
 }
 
 enum TipoDocumento {
+  PORTADA
+  CALENDARIO
   ANEXO_TECNICO
   MATRIZ
   DICTAMEN
