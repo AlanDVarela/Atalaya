@@ -1,6 +1,6 @@
 import type { Permiso } from '@licitaia/shared';
 import type { ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Card, EmptyState } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { AsistenteGeneral } from '../pages/AsistenteGeneral';
@@ -12,7 +12,6 @@ import { Expediente } from '../pages/Expediente';
 import { Guia } from '../pages/Guia';
 import { Login } from '../pages/Login';
 import { Panel } from '../pages/Panel';
-import { Pendiente } from '../pages/Pendiente';
 import { Procedimientos } from '../pages/Procedimientos';
 import { Usuarios } from '../pages/Usuarios';
 import { Layout } from './Layout';
@@ -35,6 +34,12 @@ function Requiere({ permiso, children }: { permiso: Permiso; children: ReactNode
   return <>{children}</>;
 }
 
+/** Las URL viejas (/procedimientos/…) siguen funcionando: se redirigen a /solicitudes/…. */
+function RedirigirSolicitudes() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={pathname.replace(/^\/procedimientos/, '/solicitudes') + search} replace />;
+}
+
 function PasswordPendiente() {
   const { usuario, cargando } = useAuth();
   if (cargando) return <Cargando />;
@@ -52,11 +57,10 @@ export function App() {
         <Route path="/panel" element={<Panel />} />
         <Route path="/guia" element={<Guia />} />
         <Route path="/asistente" element={<Requiere permiso="ia:usar"><AsistenteGeneral /></Requiere>} />
-        <Route path="/procedimientos" element={<Requiere permiso="procedimiento:ver"><Procedimientos /></Requiere>} />
-        <Route path="/procedimientos/:id" element={<Requiere permiso="procedimiento:ver"><Expediente /></Requiere>} />
-        <Route path="/procedimientos/:id/cuestionario/:paso" element={<Requiere permiso="procedimiento:editar"><Cuestionario /></Requiere>} />
-        <Route path="/alertas" element={<Requiere permiso="procedimiento:ver"><Pendiente titulo="Alertas" sub="Avisos de las reglas de validación de tus procedimientos" /></Requiere>} />
-        <Route path="/cambios" element={<Requiere permiso="procedimiento:ver"><Pendiente titulo="Cambios" sub="Qué cambió entre versiones y qué documentos afecta" /></Requiere>} />
+        <Route path="/procedimientos/*" element={<RedirigirSolicitudes />} />
+        <Route path="/solicitudes" element={<Requiere permiso="procedimiento:ver"><Procedimientos /></Requiere>} />
+        <Route path="/solicitudes/:id" element={<Requiere permiso="procedimiento:ver"><Expediente /></Requiere>} />
+        <Route path="/solicitudes/:id/cuestionario/:paso" element={<Requiere permiso="procedimiento:editar"><Cuestionario /></Requiere>} />
         <Route path="/usuarios" element={<Requiere permiso="usuarios:gestionar"><Usuarios /></Requiere>} />
         <Route path="/consumo-ia" element={<Requiere permiso="ia:uso"><ConsumoIA /></Requiere>} />
         <Route path="/bitacora" element={<Requiere permiso="bitacora:ver"><Bitacora /></Requiere>} />

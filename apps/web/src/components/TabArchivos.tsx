@@ -9,7 +9,7 @@ import { Button, Card, EmptyState, ErrorMsg, StatusBadge } from './ui';
 
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
-/** Archivos PDF del procedimiento: texto nativo por página y OCR (Tesseract) para páginas escaneadas. */
+/** Bases de referencia de la solicitud: texto nativo por página y OCR (Tesseract) para páginas escaneadas. */
 export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
   const { puede } = useAuth();
   const qc = useQueryClient();
@@ -54,12 +54,18 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
 
   return (
     <div className="fade-in space-y-5">
-      <details className="rounded-xl border border-sep bg-card p-4 text-[13px] text-ink-2 shadow-card">
-        <summary className="cursor-pointer text-[14px] font-medium text-ink">¿Para qué sirve esta pestaña?</summary>
-        <p className="mt-2">Aquí guardas los <strong>PDF del procedimiento</strong> (por ejemplo las bases publicadas, un oficio o un anexo escaneado). Atalaya lee cada página y guarda su texto; si la página es una imagen, la lee con <strong>OCR</strong>.</p>
-        <p className="mt-2">Con eso puedes <strong>ver cada página junto a su texto</strong> y usar el <strong>Asistente</strong> para preguntar «¿cuál es el calendario?» o «¿qué partidas se licitan?» y obtener la respuesta con la página donde aparece.</p>
-        <p className="mt-2">Con <strong>Importar a la captura</strong>, la IA lee el PDF y <strong>precarga los datos</strong> (partidas, fechas, portada…) para que no los teclees; tú los revisas y guardas. La IA solo propone: <strong>no genera, valida ni aprueba</strong> las bases.</p>
-      </details>
+      <ol className="grid gap-3 sm:grid-cols-3" aria-label="Cómo funciona">
+        {[
+          ['1', 'Sube las bases', 'Un PDF de bases, oficio o anexo (aunque esté escaneado: se lee con OCR).'],
+          ['2', 'Importa a la captura', 'La IA propone partidas, fechas y datos de la portada.'],
+          ['3', 'Revisa y guarda', 'Tú corriges en cada paso. La IA solo propone: no genera ni aprueba nada.'],
+        ].map(([n, t, d], i) => (
+          <li key={n} className="fade-in flex gap-3 rounded-xl border border-sep bg-card p-4 shadow-card" style={{ animationDelay: `${i * 80}ms` }}>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-semibold text-white">{n}</span>
+            <span><span className="block text-[14px] font-semibold">{t}</span><span className="text-[13px] text-ink-2">{d}</span></span>
+          </li>
+        ))}
+      </ol>
       {puedeSubir && (
         <div
           onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }} onDragLeave={() => setArrastrando(false)} onDrop={soltar}
@@ -82,7 +88,7 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
           <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 text-[13px] text-accent">
             <Sparkles size={16} aria-hidden />
             <span className="min-w-0 flex-1"><strong>La IA encontró:</strong> {partes.join(', ') || 'pocos datos'}. Son <strong>sugerencias</strong>: aparecerán precargadas en la captura y no se guarda nada hasta que las revises.</span>
-            <Button onClick={() => nav(`/procedimientos/${procedimientoId}/cuestionario/generales`)}>Revisar en la captura</Button>
+            <Button onClick={() => nav(`/solicitudes/${procedimientoId}/cuestionario/generales`)}>Revisar en la captura</Button>
           </div>
         );
       })()}
@@ -90,7 +96,7 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
 
       {isLoading && <p className="text-muted">Cargando…</p>}
       {data && data.length === 0 && (
-        <Card><EmptyState titulo="Aún no hay archivos" texto={puedeSubir ? 'Sube el PDF de las bases para poder revisarlo y consultarlo con el asistente.' : 'El área requirente o la técnica subirá los documentos.'} /></Card>
+        <Card><EmptyState titulo="Aún no hay archivos" texto={puedeSubir ? 'Sube unas bases en PDF y la captura se llena sola; tú solo revisas.' : 'El área requirente o la técnica subirá los documentos.'} /></Card>
       )}
       {data && data.length > 0 && (
         <Card className="divide-y divide-sep overflow-hidden">

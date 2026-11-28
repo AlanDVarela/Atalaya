@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { tienePermiso, type Permiso, type Rol } from '@licitaia/shared';
 import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
 import { EVENTO_SESION_EXPIRADA, api, type Usuario } from './api';
@@ -18,6 +18,16 @@ const AuthCtx = createContext<Ctx>({
   entrar: async () => {}, salir: async () => {}, recargar: async () => {},
 });
 
+/**
+ * Deja la app sin sesión. No se usa `qc.clear()`: eliminaría la consulta `me` a la que está suscrito el
+ * AuthProvider y la interfaz seguiría «con sesión» hasta recargar la página.
+ */
+function limpiarSesion(qc: QueryClient) {
+  void qc.cancelQueries();
+  qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+  qc.setQueryData(['me'], null);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({
@@ -29,8 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Si el servidor dice que la sesión ya no sirve (renovación fallida), se vuelve al login.
   useEffect(() => {
     const h = () => {
-      qc.clear();
-      qc.setQueryData(['me'], null);
+      limpiarSesion(qc);
     };
     window.addEventListener(EVENTO_SESION_EXPIRADA, h);
     return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, h);
@@ -45,8 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const salir = async () => {
     await api('/auth/logout', { method: 'POST', body: {} }).catch(() => undefined);
-    qc.clear();
-    qc.setQueryData(['me'], null);
+    limpiarSesion(qc);
   };
 
   return (

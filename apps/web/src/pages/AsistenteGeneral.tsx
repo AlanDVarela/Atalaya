@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, FlaskConical, RotateCw, Square, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Markdown } from '../components/chat/Markdown';
 import { ModalNuevoChat } from '../components/chat/ModalNuevoChat';
 import { BurbujaAsistente, BurbujaUsuario, Escribiendo } from '../components/chat/piezas';
@@ -11,11 +11,11 @@ import { ApiError, api, type FuenteRag, type MensajeRag, type ProcedimientoResum
 import { useAuth } from '../lib/auth';
 
 const SUGERENCIAS = [
-  '¿Qué procedimientos hay y en qué estado están?',
+  '¿Qué solicitudes hay y en qué estado están?',
   '¿Qué documentos están en revisión y en qué etapa?',
-  '¿Qué alertas tienen mis procedimientos?',
+  '¿Qué alertas tienen mis solicitudes?',
   '¿Quién aprobó el anexo técnico y cuándo?',
-  '¿Cuál es el calendario del procedimiento de cómputo?',
+  '¿Cuál es el calendario de la solicitud de cómputo?',
   '¿Qué garantías se piden en las partidas?',
   '¿Cómo genero la portada y el calendario?',
   '¿Cómo importo los datos de un PDF a la captura?',
@@ -41,7 +41,9 @@ export function AsistenteGeneral() {
   const { puede } = useAuth();
   // El borrador sobrevive a una recarga o a cambiar de pantalla.
   const [texto, setTexto] = useState(() => sessionStorage.getItem(BORRADOR) ?? '');
-  const [alcance, setAlcance] = useState('');
+  const [sp] = useSearchParams();
+  // Desde una solicitud se llega con ?solicitud=<id>: la búsqueda queda limitada a ella.
+  const [alcance, setAlcance] = useState(sp.get('solicitud') ?? '');
   const [pendiente, setPendiente] = useState<string | null>(null);
   /** Pregunta que no se pudo contestar: se queda a la vista con su error y un botón para reintentar. */
   const [fallida, setFallida] = useState<{ texto: string; error: unknown } | null>(null);
@@ -151,7 +153,7 @@ export function AsistenteGeneral() {
   const abrir = (f: FuenteRag) => {
     if (f.fuente === 'ARCHIVO' && f.archivoId) setVisor({ archivoId: f.archivoId, pagina: f.pagina ?? 1 });
     else if (f.fuente === 'AYUDA') nav('/guia');
-    else if (f.procedimientoId) nav(`/procedimientos/${f.procedimientoId}`);
+    else if (f.procedimientoId) nav(`/solicitudes/${f.procedimientoId}`);
   };
 
   const topeAlcanzado = fallida?.error instanceof ApiError && fallida.error.codigo === 'IA_TOPE';
@@ -169,8 +171,8 @@ export function AsistenteGeneral() {
         </LargeTitle>
         <div className="flex items-center gap-2 pt-1">
           {(procs.data?.length ?? 0) > 0 && (
-            <Select aria-label="Limitar la búsqueda a un procedimiento" className="!w-48 !min-h-9 text-[13px]" value={alcance} onChange={(e) => setAlcance(e.target.value)}>
-              <option value="">Todos los procedimientos</option>
+            <Select aria-label="Limitar la búsqueda a una solicitud" className="!w-48 !min-h-9 text-[13px]" value={alcance} onChange={(e) => setAlcance(e.target.value)}>
+              <option value="">Todas las solicitudes</option>
               {procs.data!.map((p) => <option key={p.id} value={p.id}>{p.folio}</option>)}
             </Select>
           )}

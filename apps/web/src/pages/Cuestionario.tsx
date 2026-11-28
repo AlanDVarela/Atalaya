@@ -1,7 +1,7 @@
 import { PASOS, PASO_SCHEMAS, type Paso } from '@licitaia/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Sparkles } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, ArrowLeft, Check, Cloud, Loader2, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PasoFechas } from '../components/captura/PasoFechas';
 import { PasoGenerales } from '../components/captura/PasoGenerales';
@@ -105,13 +105,19 @@ export function Cuestionario() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [listo, setListo] = useState<Paso | null>(null);
   const base = useRef('');
+  const [tocados, setTocados] = useState<string[]>([]); // campos que la persona ya editó: solo esos muestran el error en vivo
+  const [vivos, setVivos] = useState<Record<string, string>>({}); // resultado de validar el formulario completo, en tiempo real
+  const [persistida, setPersistida] = useState(''); // última versión del formulario que ya está en el servidor (borrador o guardado)
+  const [borrador, setBorrador] = useState<{ guardadoEn: string } | null>(null);
+  const [guardandoBorrador, setGuardandoBorrador] = useState(false);
   const contenido = useRef<HTMLDivElement>(null);
 
   // El formulario se inicializa una vez por paso, cuando ya llegaron los datos. Así nada de lo que la persona
   // escribe se sobrescribe después (ni por conexiones lentas ni por recargas en segundo plano).
   useEffect(() => {
     if (!data) return;
-    const f = inicial(paso, conSugerencias(data.datos));
+    const hay = (data.datos._borrador?.[paso] ?? null) as { datos: Form; guardadoEn: string } | null;
+    const f = inicial(paso, hay ? { ...conSugerencias(data.datos), ...hay.datos } : conSugerencias(data.datos));
     // Valores sugeridos de la portada a partir de lo que ya se sabe (se pueden cambiar).
     if (paso === 'portada') {
       f.portada.numeroProcedimiento ||= data.folio.replace('-', ' ');
@@ -119,34 +125,74 @@ export function Cuestionario() {
     }
     setForm(f);
     base.current = JSON.stringify(f);
+    setPersistida(base.current);
+    setBorrador(hay ? { guardadoEn: hay.guardadoEn } : null);
+    setTocados([]);
+    setVivos({});
     setErrores({});
     setListo(paso);
     window.scrollTo({ top: 0 });
   }, [paso, data?.id, !!data?.datos._importado]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sucio = listo === paso && JSON.stringify(form) !== base.current;
+  const huellaForm = useMemo(() => JSON.stringify(form), [form]);
+  const sucio = listo === paso && huellaForm !== base.current;
+  const sinPersistir = listo === paso && huellaForm !== persistida;
   useEffect(() => {
-    if (!sucio) return;
+    if (!sinPersistir) return;
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [sucio]);
+  }, [sinPersistir]);
 
   const efectivos = data ? conSugerencias(data.datos) : {};
   const tipo: 'BIENES' | 'SERVICIOS' = (paso === 'generales' ? form.generales?.tipoContratacion : efectivos.generales?.tipoContratacion) === 'SERVICIOS' ? 'SERVICIOS' : 'BIENES';
+  // Al cambiar de paso lo escrito se conserva como borrador: ya no hace falta preguntar si se quiere salir.
+  const guardarBorrador = useCallback(async (f: Form, pasoActual: Paso) => {
+    const huella = JSON.stringify(f);
+    const guardadoEn = new Date().toISOString();
+    // La caché se actualiza de inmediato: si la persona cambia de paso, el borrador ya está al volver.
+    qc.setQueryData<ProcedimientoDetalle>(['procedimiento', id], (d) => (d ? { ...d, datos: { ...d.datos, _borrador: { ...d.datos._borrador, [pasoActual]: { datos: f, guardadoEn } } } } : d));
+    setGuardandoBorrador(true);
+    try {
+      await api(`/procedimientos/${id}/cuestionario/${pasoActual}?borrador=1`, { method: 'PUT', body: f });
+      setPersistida(huella);
+      setBorrador({ guardadoEn });
+    } catch { /* se reintenta con el siguiente cambio; el indicador sigue en «Cambios sin guardar» */ } finally {
+      setGuardandoBorrador(false);
+    }
+  }, [id, qc]);
   const ir = (destino: string) => {
-    if (sucio && !window.confirm('Tienes cambios sin guardar. ¿Salir sin guardarlos?')) return;
+    if (sinPersistir) void guardarBorrador(form, paso);
     nav(destino);
   };
+
+  // Autoguardado: poco después de dejar de escribir, el formulario se guarda como borrador (aunque esté incompleto).
+  useEffect(() => {
+    if (listo !== paso || !sinPersistir || guardar.isPending) return;
+    const t = setTimeout(() => void guardarBorrador(form, paso), 1500);
+    return () => clearTimeout(t);
+  }, [huellaForm, listo, paso]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Validación en tiempo real: con la misma regla que usa el servidor, poco después de cada cambio.
+  useEffect(() => {
+    if (listo !== paso) return;
+    const t = setTimeout(() => {
+      const r = PASO_SCHEMAS[paso].safeParse(limpiar(paso, form));
+      setVivos(r.success ? {} : Object.fromEntries(r.error.issues.map((i) => [i.path.join('.'), i.message])));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [huellaForm, listo, paso]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const guardar = useMutation({
     mutationFn: ({ body }: { body: unknown; siguiente: boolean; huella: string }) => api(`/procedimientos/${id}/cuestionario/${paso}`, { method: 'PUT', body }),
     onSuccess: async (_r, { siguiente, huella }) => {
       await qc.invalidateQueries({ queryKey: ['procedimiento', id] }); // datos frescos antes de cambiar de paso
       qc.invalidateQueries({ queryKey: ['procedimientos'] });
+      setPersistida(huella);
+      setBorrador(null);
       base.current = huella; // lo guardado (ya sin filas vacías) es la nueva base: «Todo guardado»
       const sig = PASOS[PASOS.indexOf(paso) + 1];
-      if (siguiente) nav(sig ? `/procedimientos/${id}/cuestionario/${sig}` : `/procedimientos/${id}?tab=documentos`);
+      if (siguiente) nav(sig ? `/solicitudes/${id}/cuestionario/${sig}` : `/solicitudes/${id}?tab=documentos`);
       else setForm((f) => ({ ...f })); // refresca el indicador «Todo guardado»
     },
     onError: (e) => {
@@ -171,6 +217,7 @@ export function Cuestionario() {
   const set = (path: (string | number)[], valor: unknown) => {
     // El error de un campo desaparece en cuanto se edita (y los de sus filas hijas, si se reemplaza una lista).
     const clave = path.join('.');
+    setTocados((t) => (t.includes(clave) ? t : [...t, clave]));
     setErrores((e) => (Object.keys(e).some((k) => k === clave || k.startsWith(`${clave}.`)) ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== clave && !k.startsWith(`${clave}.`))) : e));
     setForm((f) => {
       const c = structuredClone(f);
@@ -183,15 +230,19 @@ export function Cuestionario() {
 
   const idx = PASOS.indexOf(paso);
   const completos = data?.pasosCompletos ?? [];
-  const props = useMemo(() => ({ form, set, err: (k: string) => errores[k], tipo, datos: efectivos }), [form, errores, tipo, data?.datos]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Un campo muestra su error en vivo solo después de que la persona lo toca (o toca una lista que lo contiene).
+  const errorVivo = (k: string) => (tocados.some((t) => t === k || k.startsWith(`${t}.`) || t.startsWith(`${k}.`)) ? vivos[k] : undefined);
+  const props = useMemo(() => ({ form, set, err: (k: string) => errores[k] ?? errorVivo(k), tipo, datos: efectivos }), [form, errores, vivos, tocados, tipo, data?.datos]); // eslint-disable-line react-hooks/exhaustive-deps
   const nErrores = Object.keys(errores).length;
+  const faltan = Object.keys(vivos).length; // campos que aún impiden completar el paso
+  const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
   const sugerido = data?.datos._importado as { archivoNombre: string } | undefined;
   const descartar = useMutation({ mutationFn: () => api(`/procedimientos/${id}/importacion`, { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['procedimiento', id] }) });
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
       <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <button onClick={() => ir(`/procedimientos/${id}`)} className="mb-4 flex min-h-9 items-center gap-1 text-[14px] text-accent hover:underline"><ArrowLeft size={16} aria-hidden />{data?.folio ?? 'Procedimiento'}</button>
+        <button onClick={() => ir(`/solicitudes/${id}`)} className="mb-4 flex min-h-9 items-center gap-1 text-[14px] text-accent hover:underline"><ArrowLeft size={16} aria-hidden />{data?.folio ?? 'Solicitudento'}</button>
         <nav aria-label="Pasos de la captura">
           <ol className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
             {PASOS.map((k, i) => {
@@ -199,7 +250,7 @@ export function Cuestionario() {
               const actual = k === paso;
               return (
                 <li key={k} className="shrink-0">
-                  <button onClick={() => ir(`/procedimientos/${id}/cuestionario/${k}`)} aria-current={actual ? 'step' : undefined}
+                  <button onClick={() => ir(`/solicitudes/${id}/cuestionario/${k}`)} aria-current={actual ? 'step' : undefined}
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition lg:gap-3 lg:py-2.5 ${actual ? 'bg-card shadow-card ring-1 ring-sep' : 'hover:bg-card/60'}`}>
                     <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold ${hecho ? 'bg-ok text-white' : actual ? 'bg-primary text-white' : 'border border-line-strong text-muted'}`}>
                       {hecho ? <Check size={14} strokeWidth={3} aria-label="Completo" /> : i + 1}
@@ -214,7 +265,17 @@ export function Cuestionario() {
             })}
           </ol>
         </nav>
-        <p className="mt-2 px-3 text-[12px] text-muted lg:mt-4" role="status">{listo !== paso ? '' : sucio ? 'Cambios sin guardar' : 'Todo guardado'}</p>
+        <p className="mt-2 flex items-center gap-1.5 px-3 text-[12px] text-muted lg:mt-4" role="status">
+          {listo !== paso ? '' : guardandoBorrador ? <><Loader2 size={12} className="animate-spin" aria-hidden />Guardando borrador…</>
+            : sinPersistir ? 'Cambios sin guardar'
+            : borrador ? <><Cloud size={12} aria-hidden />Borrador guardado · {hora(borrador.guardadoEn)}</>
+            : <><Check size={12} aria-hidden />Todo guardado</>}
+        </p>
+        {listo === paso && (
+          <p className={`mt-1 flex items-center gap-1.5 px-3 text-[12px] ${faltan ? 'text-warn' : 'text-ok'}`}>
+            {faltan ? <><AlertCircle size={12} aria-hidden />{faltan === 1 ? 'Falta 1 dato' : `Faltan ${faltan} datos`} para completar este paso</> : <><Check size={12} aria-hidden />Paso listo para guardar</>}
+          </p>
+        )}
       </aside>
 
       <div ref={contenido} className="min-w-0 pb-24">
@@ -243,9 +304,9 @@ export function Cuestionario() {
 
         <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-sep bg-bg/90 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border">
           <div className="flex items-center justify-end gap-2 sm:gap-3">
-            {idx > 0 && <Button variante="secondary" onClick={() => ir(`/procedimientos/${id}/cuestionario/${PASOS[idx - 1]}`)}>Atrás</Button>}
+            {idx > 0 && <Button variante="secondary" onClick={() => ir(`/solicitudes/${id}/cuestionario/${PASOS[idx - 1]}`)}>Atrás</Button>}
             <span className="tabular mr-auto hidden text-[12px] text-muted sm:inline">Paso {idx + 1} de {PASOS.length}</span>
-            <Button variante="secondary" onClick={() => enviar(false)} disabled={guardar.isPending || !sucio}>Guardar</Button>
+            <Button variante="secondary" onClick={() => enviar(false)} disabled={guardar.isPending || (!sucio && !borrador)}>Guardar</Button>
             <Button onClick={() => enviar(true)} disabled={guardar.isPending}>{idx === PASOS.length - 1 ? 'Guardar y terminar' : 'Guardar y continuar'}</Button>
           </div>
         </div>

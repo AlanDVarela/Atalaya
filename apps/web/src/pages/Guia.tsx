@@ -1,102 +1,177 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Bot, ClipboardList, FileText, FolderOpen, ScrollText, Scale, Sparkles, Users } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ArrowRight, Bot, Check, ClipboardList, FileText, Pause, Play, ShieldCheck } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, LargeTitle } from '../components/ui';
 import { api, type ProcedimientoResumen } from '../lib/api';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 
-const Paso = ({ n, icono, titulo, quien, children }: { n: number; icono: ReactNode; titulo: string; quien: string; children: ReactNode }) => (
-  <li className="relative flex gap-4">
-    <div className="flex flex-col items-center">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-[14px] font-semibold text-white">{n}</span>
-      <span className="mt-1 w-px flex-1 bg-sep" aria-hidden />
+/* ---------- Mini-pantallas animadas (una por paso). Se vuelven a montar al cambiar de paso, así la animación reinicia. ---------- */
+
+const Ventana = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
+  <div className="overflow-hidden rounded-xl border border-sep bg-card shadow-card-hover">
+    <div className="flex items-center gap-1.5 border-b border-sep bg-surface-2 px-3 py-2">
+      <span className="size-2.5 rounded-full bg-line-strong" /><span className="size-2.5 rounded-full bg-line-strong" /><span className="size-2.5 rounded-full bg-line-strong" />
+      <span className="ml-2 text-[11px] text-muted">{titulo}</span>
     </div>
-    <div className="min-w-0 flex-1 pb-8">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-ink-2" aria-hidden>{icono}</span>
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{titulo}</h2>
-        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-ink-2">{quien}</span>
-      </div>
-      <div className="mt-2 space-y-2 text-[14px] leading-relaxed text-ink-2">{children}</div>
-    </div>
-  </li>
+    <div className="space-y-3 p-5">{children}</div>
+  </div>
+);
+const Campo = ({ etiqueta, valor, d, w = '100%' }: { etiqueta: string; valor: string; d: string; w?: string }) => (
+  <div>
+    <div className="mb-1 text-[11px] font-medium text-muted">{etiqueta}</div>
+    <div className="rounded-lg border border-line-strong bg-bg px-3 py-2 text-[13px]"><div className="g-escribe" style={{ ['--d' as string]: d, ['--w' as string]: w }}>{valor}</div></div>
+  </div>
 );
 
-const ESCENARIOS: { folio: string; que: string }[] = [
-  { folio: 'LPL-001', que: 'Ya está capturado y sus documentos están generados; el Anexo técnico espera la revisión técnica. Entra como Área técnica y apruébalo, luego como jurídica y como autoridad.' },
-  { folio: 'LPL-002', que: 'Servicio completamente capturado, sin documentos. Entra a «Documentos» y genera la portada, el calendario y el anexo (memorándum).' },
-  { folio: 'LPL-003', que: 'Le falta solo el paso 5. Entra a la captura, completa «Portada y calendario» y genera los documentos.' },
-  { folio: 'LPL-004', que: 'Captura a medias: solo tiene los datos generales. Continúa con «Partidas» y usa las plantillas de especificaciones.' },
-  { folio: 'LPL-005', que: 'Vacío, con unas bases de ejemplo ya cargadas. En «Archivos» pulsa «Importar a la captura»: la IA precarga todo. También prueba el Asistente.' },
-  { folio: 'LPL-006', que: 'Igual que el anterior, pero con unas bases de servicios (memorándum y experiencia).' },
+function MaquetaSolicitud() {
+  return (
+    <Ventana titulo="Solicitudes de compra">
+      <div className="g-sube flex items-center justify-between" style={{ ['--d' as string]: '0s' }}>
+        <span className="text-[15px] font-semibold">Solicitudes de compra</span>
+        <span className="g-pulso rounded-lg bg-primary px-3 py-1.5 text-[12px] font-medium text-white">Nueva solicitud</span>
+      </div>
+      <Campo etiqueta="Título de la solicitud" valor="Adquisición de equipo de cómputo 2026" d="0.5s" />
+      <div className="g-sube flex items-center justify-between rounded-lg border border-sep px-3 py-2.5" style={{ ['--d' as string]: '1.8s' }}>
+        <span><span className="block text-[13px] font-semibold">Adquisición de equipo de cómputo 2026</span><span className="text-[11px] text-muted">LPL-007/2026</span></span>
+        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-ink-2">Borrador</span>
+      </div>
+    </Ventana>
+  );
+}
+function MaquetaCaptura() {
+  return (
+    <Ventana titulo="Captura · Partidas">
+      <Campo etiqueta="Descripción" valor="Laptop de 16 GB de RAM" d="0.2s" w="80%" />
+      <div className="g-sube" style={{ ['--d' as string]: '1.4s' }}>
+        <div className="mb-1 text-[11px] font-medium text-muted">Cantidad</div>
+        <div className="rounded-lg border border-err bg-err/5 px-3 py-2 text-[13px]">0</div>
+        <div className="mt-1 text-[12px] text-err">La cantidad debe ser mayor a 0</div>
+      </div>
+      <div className="g-sube flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-ink-2" style={{ ['--d' as string]: '2.4s' }}>
+        <span>Borrador guardado · 11:42</span><span className="text-warn">Falta 1 dato para completar este paso</span>
+      </div>
+    </Ventana>
+  );
+}
+function MaquetaDocumentos() {
+  const docs = ['Portada', 'Calendario', 'Anexo técnico'];
+  return (
+    <Ventana titulo="Documentos">
+      {docs.map((n, i) => (
+        <div key={n} className="g-sube flex items-center gap-3 rounded-lg border border-sep px-3 py-2.5" style={{ ['--d' as string]: `${i * 0.7}s` }}>
+          <span className="grid size-8 place-items-center rounded-lg bg-surface-2 text-muted"><FileText size={16} aria-hidden /></span>
+          <span className="flex-1"><span className="block text-[13px] font-semibold">{n}</span><span className="text-[11px] text-muted">Marca BORRADOR · Word y PDF</span></span>
+          <span className="g-sube grid size-6 place-items-center rounded-full bg-ok text-white" style={{ ['--d' as string]: `${i * 0.7 + 0.5}s` }}><Check size={13} strokeWidth={3} aria-label="Generado" /></span>
+        </div>
+      ))}
+    </Ventana>
+  );
+}
+function MaquetaAsistente() {
+  return (
+    <Ventana titulo="Asistente">
+      <div className="g-sube ml-auto w-fit max-w-[85%] rounded-2xl bg-primary px-3.5 py-2 text-[13px] text-white" style={{ ['--d' as string]: '0.1s' }}>¿Cuál es el calendario de la compra de cómputo?</div>
+      <div className="g-sube w-fit max-w-[90%] rounded-2xl bg-surface-2 px-3.5 py-2.5 text-[13px] leading-relaxed" style={{ ['--d' as string]: '1.1s' }}>
+        La junta de aclaraciones es el <strong>23 de noviembre</strong> y la apertura el <strong>25 de noviembre</strong>. <span className="rounded bg-accent-soft px-1 text-[11px] font-medium text-accent">LPL-007 · Calendario</span>
+      </div>
+    </Ventana>
+  );
+}
+
+const PASOS: { icono: ReactNode; titulo: string; texto: ReactNode; maqueta: ReactNode }[] = [
+  { icono: <ClipboardList size={18} />, titulo: 'Crea la solicitud de compra', maqueta: <MaquetaSolicitud />,
+    texto: <>En <Link to="/solicitudes" className="text-accent underline">Solicitudes de compra</Link> pulsa <strong>Nueva solicitud</strong> y ponle un título. Si ya tienes unas bases en PDF, súbelas en <strong>Bases de referencia</strong> y la IA precarga la captura.</> },
+  { icono: <ShieldCheck size={18} />, titulo: 'Captura con revisión en tiempo real', maqueta: <MaquetaCaptura />,
+    texto: <>Son 5 pasos. Cada campo te avisa <strong>al instante</strong> si algo está mal, y lo que escribes se guarda solo como <strong>borrador</strong>: puedes dejarlo a medias y seguir otro día.</> },
+  { icono: <FileText size={18} />, titulo: 'Genera Portada, Calendario y Anexo técnico', maqueta: <MaquetaDocumentos />,
+    texto: <>Con los datos capturados una sola vez, Atalaya arma los tres documentos en el formato estándar, con marca BORRADOR. Descárgalos en Word o PDF.</> },
+  { icono: <Bot size={18} />, titulo: 'Pregunta al asistente', maqueta: <MaquetaAsistente />,
+    texto: <>El <Link to="/asistente" className="text-accent underline">Asistente</Link> responde sobre tus solicitudes y documentos, y <strong>cita de dónde sale cada dato</strong>. Desde una solicitud, «Preguntar al asistente» limita la búsqueda a ella.</> },
 ];
+
+const ESCENARIOS: { folio: string; que: string }[] = [
+  { folio: 'LPL-001', que: 'Ya capturada, con Portada, Calendario y Anexo generados. Ábrela y mira los documentos.' },
+  { folio: 'LPL-002', que: 'Servicio completamente capturado, sin documentos. Entra a «Documentos» y genera los tres.' },
+  { folio: 'LPL-003', que: 'Le falta solo el paso 5. Completa «Portada y calendario» y genera los documentos.' },
+  { folio: 'LPL-004', que: 'Captura a medias. Continúa con «Partidas» y prueba las plantillas de especificaciones.' },
+  { folio: 'LPL-005', que: 'Vacía, con unas bases de ejemplo cargadas. En «Bases de referencia» pulsa «Importar a la captura».' },
+  { folio: 'LPL-006', que: 'Igual que la anterior, con unas bases de servicios (memorándum y experiencia).' },
+];
+
+const DURACION = 5000;
 
 export function Guia() {
   const { usuario } = useAuth();
+  const [activo, setActivo] = useState(0);
+  const [pausa, setPausa] = useState(false);
   const { data: procs } = useQuery({ queryKey: ['procedimientos'], queryFn: () => api<ProcedimientoResumen[]>('/procedimientos'), retry: false });
   const por = (folio: string) => procs?.find((p) => p.folio.startsWith(folio));
 
+  // El recorrido avanza solo cada 5 s; se detiene al pausarlo o al elegir un paso.
+  useEffect(() => {
+    if (pausa) return;
+    const t = setTimeout(() => setActivo((a) => (a + 1) % PASOS.length), DURACION);
+    return () => clearTimeout(t);
+  }, [activo, pausa]);
+
+  const paso = PASOS[activo]!;
   return (
     <>
-      <LargeTitle sub="Qué hace Atalaya, paso a paso, y cómo probarla con los datos de demostración">Cómo funciona Atalaya</LargeTitle>
+      <LargeTitle sub="Cómo preparar el Anexo técnico, la Portada y el Calendario de una compra">Cómo funciona Atalaya</LargeTitle>
 
-      <Card className="mb-8 p-6">
-        <h2 className="text-[16px] font-semibold">¿Para qué sirve?</h2>
-        <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-ink-2">
-          Una dependencia que quiere comprar algo debe publicar unas <strong>bases de licitación</strong>: documentos con reglas estrictas, fechas y formatos. Hacerlos a mano es lento y se cometen errores.
-          Atalaya <strong>arma esos documentos con los datos que capturas una sola vez</strong>, <strong>revisa errores con reglas fijas</strong> y <strong>lleva el trámite de aprobación</strong> con una bitácora que no se puede alterar.
+      <section className="hero mb-8 rounded-[20px] p-6 md:p-8">
+        <p className="max-w-2xl text-[15px] leading-relaxed text-hero-muted">
+          Una dependencia que quiere comprar algo debe publicar unas bases con reglas, fechas y formatos estrictos. Atalaya <strong className="text-hero-text">arma esos documentos con datos que capturas una sola vez</strong> y te avisa de errores mientras escribes.
+          Todo sale como <em>borrador</em>: lo aprueban personas, y la IA solo ayuda a leer y a precargar.
+          {usuario && <> Hoy entraste como <strong className="text-hero-text">{ROL_ETIQUETA[usuario.rol] ?? usuario.rol}</strong>.</>}
         </p>
-        <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-ink-2">
-          Es un <strong>apoyo, no un sustituto</strong>: todo sale como <em>borrador</em>, lo aprueban personas y la IA solo ayuda a leer documentos y a precargar datos.
-          {usuario && <> Hoy entraste como <strong>{ROL_ETIQUETA[usuario.rol] ?? usuario.rol}</strong>.</>}
-        </p>
-      </Card>
+      </section>
 
-      <ol>
-        <Paso n={1} icono={<ClipboardList size={18} />} titulo="Capturar qué se va a comprar" quien="Área requirente">
-          <p>En <Link to="/procedimientos" className="text-accent underline">Procedimientos</Link> creas uno nuevo y lo llenas en <strong>5 pasos</strong>: datos generales, partidas (con su tabla de especificaciones y garantía), requisitos, fechas clave y <strong>portada y calendario</strong>. Hay plantillas (equipo de cómputo, vehículos) para no empezar de cero.</p>
-          <p>Si ya tienes unas bases en PDF, el paso 2 de abajo te ahorra el tecleo.</p>
-        </Paso>
-        <Paso n={2} icono={<Sparkles size={18} />} titulo="Subir unas bases y dejar que la IA precargue la captura" quien="Con IA · Área requirente">
-          <p>En la pestaña <strong>Archivos</strong> subes el PDF (aunque esté escaneado: se lee con OCR). Con <strong>«Importar a la captura»</strong> la IA propone las partidas, fechas y datos de la portada, y los ves precargados en cada paso con la marca «Sugerido por la IA». <strong>Tú revisas y guardas</strong>; nada se da por bueno solo.</p>
-        </Paso>
-        <Paso n={3} icono={<FileText size={18} />} titulo="Generar los documentos" quien="Área requirente o técnica">
-          <p>En la pestaña <strong>Documentos</strong> se generan la <strong>Portada</strong>, el <strong>Calendario</strong> y el <strong>Anexo 1 (anexo técnico)</strong> en el formato estándar, con la marca BORRADOR. Se descargan en Word o se imprimen a PDF.</p>
-          <p>Antes, las <strong>reglas de validación</strong> te avisan de errores (fechas en desorden, partidas sin garantía, registro que no termina 10 minutos antes del acto…).</p>
-        </Paso>
-        <Paso n={4} icono={<Scale size={18} />} titulo="Revisar y autorizar" quien="Técnica → Jurídica → Autoridad">
-          <p>Cada documento pasa por tres revisiones. Quien revisa puede <strong>aprobar</strong> o <strong>rechazar con un motivo</strong> (vuelve a borrador). Cuando la autoridad autoriza, desaparece la marca BORRADOR y queda listo para publicarse (la publicación oficial se hace fuera de Atalaya).</p>
-        </Paso>
-        <Paso n={5} icono={<Bot size={18} />} titulo="Consultar documentos con el Asistente" quien="Con IA · todos los roles">
-          <p>Dentro de un procedimiento, el botón <strong>Asistente</strong> responde preguntas sobre sus PDF («¿qué partidas se licitan?») y <strong>cita la página</strong>; al hacer clic ves la página original junto al texto leído.</p>
-          <p>El menú <strong>Asistente</strong> es un chat general que busca en <strong>todo lo que hay en Atalaya de tu dependencia</strong> —procedimientos, documentos, archivos, historial— y en la ayuda de la plataforma, y responde citando de dónde sale cada dato («¿qué alertas tiene LPL-001?», «¿quién aprobó el anexo?», «¿cómo genero la portada?»). Si no lo encuentra, lo dice. Nunca dice si algo «cumple»: describe lo que dicen los datos.</p>
-        </Paso>
-        <Paso n={6} icono={<FolderOpen size={18} />} titulo="Evaluar las propuestas de los licitantes" quien="Área técnica">
-          <p>Se registran los licitantes y se suben sus propuestas (PDF o Word). El sistema <em>sugiere</em> si cada requisito aparece, con la cita; <strong>la persona confirma cada celda</strong>. Con eso se genera la <strong>Matriz comparativa</strong> y el <strong>Dictamen técnico</strong> (binario: solvente si cumple todos los obligatorios).</p>
-        </Paso>
-        <Paso n={7} icono={<ScrollText size={18} />} titulo="Auditar" quien="Control interno · Administrador">
-          <p>La <strong>Bitácora</strong> registra cada acción con una cadena de hashes que no se puede alterar. El <strong>Consumo IA</strong> muestra cuánto se ha gastado contra el tope. El Administrador crea usuarios y asigna roles en <strong>Usuarios</strong>.</p>
-        </Paso>
-      </ol>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-10" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
+        <ol className="space-y-2" aria-label="Pasos">
+          {PASOS.map((p, i) => {
+            const on = i === activo;
+            return (
+              <li key={p.titulo}>
+                <button onClick={() => setActivo(i)} aria-current={on ? 'step' : undefined}
+                  className={`relative w-full overflow-hidden rounded-xl border p-4 text-left transition ${on ? 'border-line-strong bg-card shadow-card' : 'border-transparent hover:bg-card/60'}`}>
+                  <span className="flex items-center gap-3">
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold transition ${on ? 'bg-primary text-white' : 'border border-line-strong text-ink-2'}`}>{i < activo ? <Check size={16} aria-label="Visto" /> : i + 1}</span>
+                    <span className="flex items-center gap-2 text-[16px] font-semibold tracking-[-0.01em]"><span className="text-ink-2" aria-hidden>{p.icono}</span>{p.titulo}</span>
+                  </span>
+                  {on && <span className="fade-in mt-2 block pl-12 text-[14px] leading-relaxed text-ink-2">{p.texto}</span>}
+                  {on && !pausa && <span key={`${activo}-b`} className="g-barra absolute inset-x-0 bottom-0 h-0.5 bg-primary" aria-hidden />}
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <button onClick={() => setPausa((x) => !x)} className="ml-1 mt-1 inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink">
+              {pausa ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}{pausa ? 'Reanudar recorrido' : 'Pausar recorrido'}
+            </button>
+          </li>
+        </ol>
+        <div key={activo} className="lg:sticky lg:top-24 lg:self-start" aria-live="polite">{paso.maqueta}</div>
+      </div>
 
-      <h2 className="mb-3 mt-2 text-[18px] font-semibold tracking-[-0.01em]">Pruébala con los datos de demostración</h2>
-      <p className="mb-4 max-w-3xl text-[14px] text-ink-2">Hay seis procedimientos listos, cada uno en una etapa distinta. Contraseña de los usuarios demo: <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px]">Licita2026!Dev</code> (o la de tu <code className="font-mono text-[12px]">.env</code>); correos: <code className="font-mono text-[12px]">requirente@</code>, <code className="font-mono text-[12px]">tecnico@</code>, <code className="font-mono text-[12px]">juridico@</code>, <code className="font-mono text-[12px]">autoridad@</code>, <code className="font-mono text-[12px]">control@</code> y <code className="font-mono text-[12px]">admin@demo.local</code>.</p>
+      <h2 className="mb-3 mt-12 text-[18px] font-semibold tracking-[-0.01em]">Pruébala con los datos de demostración</h2>
+      <p className="mb-4 max-w-3xl text-[14px] text-ink-2">Hay seis solicitudes listas, cada una en una etapa distinta. Contraseña de los usuarios demo: <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px]">Licita2026!Dev</code> (o la de tu <code className="font-mono text-[12px]">.env</code>); correos: <code className="font-mono text-[12px]">requirente@</code>, <code className="font-mono text-[12px]">tecnico@</code> y <code className="font-mono text-[12px]">admin@demo.local</code>.</p>
       <div className="grid gap-3 md:grid-cols-2">
-        {ESCENARIOS.map((e) => {
+        {ESCENARIOS.map((e, i) => {
           const p = por(e.folio);
           return (
-            <Card key={e.folio} className="flex flex-col gap-2 p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div><div className="font-mono text-[12px] text-muted">{e.folio}/2026</div><div className="text-[15px] font-semibold leading-snug">{p?.titulo ?? '—'}</div></div>
-              </div>
+            <div key={e.folio} className="fade-in" style={{ animationDelay: `${i * 60}ms` }}>
+            <Card className="flex h-full flex-col gap-2 p-5">
+              <div><div className="font-mono text-[12px] text-muted">{e.folio}/2026</div><div className="text-[15px] font-semibold leading-snug">{p?.titulo ?? '—'}</div></div>
               <p className="flex-1 text-[13px] leading-relaxed text-ink-2">{e.que}</p>
-              {p && <Link to={`/procedimientos/${p.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline">Abrir <ArrowRight size={14} aria-hidden /></Link>}
+              {p && <Link to={`/solicitudes/${p.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline">Abrir <ArrowRight size={14} aria-hidden /></Link>}
             </Card>
+            </div>
           );
         })}
       </div>
-      <p className="mt-4 flex items-start gap-2 text-[12px] text-muted"><Users size={14} className="mt-0.5 shrink-0" aria-hidden />Si no ves un procedimiento, tu rol no tiene acceso a ellos (por ejemplo el Administrador). Para volver a dejar la demostración como al inicio: <code className="font-mono">npm run demo:reiniciar</code>.</p>
+      <p className="mt-4 text-[12px] text-muted">Si no ves una solicitud, tu rol no tiene acceso a ellas (por ejemplo el Administrador). Para dejar la demostración como al inicio: <code className="font-mono">npm run demo:reiniciar</code>.</p>
     </>
   );
 }

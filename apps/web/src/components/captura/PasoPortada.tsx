@@ -57,9 +57,9 @@ export function PasoPortada({ form, set, err, datos }: PasoProps) {
 
   return (
     <div className="space-y-5">
-      <Seccion titulo="Identificación del procedimiento" descripcion="Se imprimen en la portada. El número y la dependencia vienen de la captura anterior cuando se pueden.">
+      <Seccion titulo="Identificación de la solicitud" descripcion="Se imprimen en la portada. El número y la dependencia vienen de la captura anterior cuando se pueden.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Número de procedimiento" error={err('portada.numeroProcedimiento')} hint="Ejemplo: LPL 777/2026"><Input value={p.numeroProcedimiento} onChange={(e) => set(['portada', 'numeroProcedimiento'], e.target.value)} /></Field>
+          <Field label="Número de procedimiento (se imprime en la portada)" error={err('portada.numeroProcedimiento')} hint="Ejemplo: LPL 777/2026"><Input value={p.numeroProcedimiento} onChange={(e) => set(['portada', 'numeroProcedimiento'], e.target.value)} /></Field>
           <Field label="Dependencia solicitante" error={err('portada.dependenciaSolicitante')}><Input value={p.dependenciaSolicitante} onChange={(e) => set(['portada', 'dependenciaSolicitante'], e.target.value)} /></Field>
           <Field label="Número de aprovisionamiento" error={err('portada.numeroAprovisionamiento')}><Input value={p.numeroAprovisionamiento} onChange={(e) => set(['portada', 'numeroAprovisionamiento'], e.target.value)} /></Field>
           <Field label="Tipo de anexo" error={err('portada.tipoAnexo')}><Input value={p.tipoAnexo} onChange={(e) => set(['portada', 'tipoAnexo'], e.target.value)} /></Field>

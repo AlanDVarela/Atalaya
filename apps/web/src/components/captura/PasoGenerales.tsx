@@ -36,7 +36,7 @@ export function PasoGenerales({ form, set, err }: PasoProps) {
         </Grupo>
         <Grupo etiqueta="Adjudicación">
           <OpcionCard titulo="Por partida" texto="Cada partida puede asignarse a un proveedor distinto." activa={(g.contrato?.adjudicacion ?? 'POR_PARTIDA') === 'POR_PARTIDA'} onClick={() => set(['generales', 'contrato', 'adjudicacion'], 'POR_PARTIDA')} />
-          <OpcionCard titulo="A un solo proveedor" texto="Todo el procedimiento se adjudica a un único licitante." activa={g.contrato?.adjudicacion === 'UN_SOLO_PROVEEDOR'} onClick={() => set(['generales', 'contrato', 'adjudicacion'], 'UN_SOLO_PROVEEDOR')} />
+          <OpcionCard titulo="A un solo proveedor" texto="Toda la compra se adjudica a un único licitante." activa={g.contrato?.adjudicacion === 'UN_SOLO_PROVEEDOR'} onClick={() => set(['generales', 'contrato', 'adjudicacion'], 'UN_SOLO_PROVEEDOR')} />
         </Grupo>
         <div className="rounded-lg bg-surface-2 p-3 text-[13px] text-ink-2">
           <strong>Método de evaluación: binario.</strong> La proposición es solvente solo si cumple todos los requisitos obligatorios. (Fundamento por verificar con Derecho.)

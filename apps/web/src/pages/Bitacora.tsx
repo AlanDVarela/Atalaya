@@ -9,7 +9,7 @@ interface Registro { id: number; accion: string; entidad: string; creadoEn: stri
 const ETIQUETA: Record<string, string> = {
   LOGIN: 'Inicio de sesión', LOGIN_FALLIDO: 'Inicio de sesión fallido', LOGOUT: 'Cierre de sesión', REFRESH_REVOCADO: 'Sesión reutilizada (revocada)',
   PASSWORD_CAMBIADA: 'Contraseña cambiada', PASSWORD_RESTABLECIDA: 'Contraseña restablecida', USUARIO_CREADO: 'Usuario creado', ROL_CAMBIADO: 'Rol cambiado',
-  USUARIO_DESACTIVADO: 'Usuario desactivado', USUARIO_REACTIVADO: 'Usuario reactivado', PROCEDIMIENTO_CREADO: 'Procedimiento creado',
+  USUARIO_DESACTIVADO: 'Usuario desactivado', USUARIO_REACTIVADO: 'Usuario reactivado', PROCEDIMIENTO_CREADO: 'Solicitud de compra creada',
   CUESTIONARIO_GUARDADO: 'Captura guardada', DOCUMENTO_GENERADO: 'Documento generado', DOCUMENTO_EXPORTADO: 'Documento exportado',
   DOCUMENTO_ENVIAR_A_REVISION_TECNICA: 'Enviado a revisión técnica', DOCUMENTO_APROBAR_TECNICA: 'Aprobado por el área técnica', DOCUMENTO_APROBAR_JURIDICA: 'Aprobado por jurídico',
   DOCUMENTO_AUTORIZAR: 'Documento autorizado', DOCUMENTO_RECHAZAR: 'Documento rechazado', LICITANTE_REGISTRADO: 'Licitante registrado', PROPUESTA_CARGADA: 'Propuesta cargada',

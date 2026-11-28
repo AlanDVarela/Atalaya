@@ -1,5 +1,4 @@
 import type { Permiso } from '@licitaia/shared';
-import { LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Logo, Menu } from '../components/ui';
@@ -7,10 +6,8 @@ import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 
 const ITEMS: { to: string; label: string; permiso?: Permiso }[] = [
   { to: '/panel', label: 'Panel' },
-  { to: '/procedimientos', label: 'Procedimientos', permiso: 'procedimiento:ver' },
+  { to: '/solicitudes', label: 'Solicitudes de compra', permiso: 'procedimiento:ver' },
   { to: '/asistente', label: 'Asistente', permiso: 'ia:usar' },
-  { to: '/alertas', label: 'Alertas', permiso: 'procedimiento:ver' },
-  { to: '/cambios', label: 'Cambios', permiso: 'procedimiento:ver' },
   { to: '/usuarios', label: 'Usuarios', permiso: 'usuarios:gestionar' },
   { to: '/consumo-ia', label: 'Consumo IA', permiso: 'ia:uso' },
   { to: '/bitacora', label: 'Bitácora', permiso: 'bitacora:ver' },
@@ -41,7 +38,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className="text-[11px] text-muted">{ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol}</div>
             </div>
             <div className="grid size-8 place-items-center rounded-full bg-primary text-[13px] font-semibold text-white" aria-hidden>{inicial}</div>
-            <Menu etiqueta="Cuenta" acciones={[{ label: 'Cerrar sesión', onClick: () => void salir() }]} />
+            <Menu etiqueta="Cuenta" acciones={[{ label: 'Cerrar sesión', onClick: () => void salir(), peligro: true }]} />
           </div>
         </div>
         {/* En pantallas chicas la navegación pasa a una fila desplazable. */}

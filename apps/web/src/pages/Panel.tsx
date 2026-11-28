@@ -21,7 +21,7 @@ function Hero({ children, acciones }: { children: React.ReactNode; acciones?: Re
         </div>
         {acciones && <div className="flex gap-2">{acciones}</div>}
       </div>
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -45,28 +45,27 @@ function PanelProcedimientos() {
   const visibles = (data ?? []).filter(
     (p) => (filtro === 'TODOS' || estadoPanel(p) === filtro) && `${p.titulo} ${p.folio}`.toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const sinDatos = (n: number) => (data && data.length === 0 ? 'Sin procedimientos todavía' : n === 1 ? 'procedimiento' : 'procedimientos');
+  const sinDatos = (n: number) => (data && data.length === 0 ? 'Sin solicitudes todavía' : n === 1 ? 'solicitud' : 'solicitudes');
 
   return (
     <>
       <Hero
         acciones={
           <>
-            {puede('procedimiento:crear') && <button className={botonClaro} onClick={() => nav('/procedimientos?nuevo=1')}><FilePlus2 size={16} aria-hidden />Nuevo procedimiento</button>}
-            <Link to="/procedimientos" className={botonCristal}>Ver todos</Link>
+            {puede('procedimiento:crear') && <button className={botonClaro} onClick={() => nav('/solicitudes?nuevo=1')}><FilePlus2 size={16} aria-hidden />Nueva solicitud</button>}
+            <Link to="/solicitudes" className={botonCristal}>Ver todos</Link>
             <Link to="/guia" className={botonCristal}>Guía</Link>
           </>
         }
       >
         <Kpi etiqueta="En borrador" valor={conteo.BORRADOR} nota={sinDatos(conteo.BORRADOR)} />
         <Kpi etiqueta="En revisión" valor={conteo.EN_REVISION} nota={sinDatos(conteo.EN_REVISION)} />
-        <Kpi etiqueta="Con observaciones" valor={0} nota="Disponible en la siguiente iteración" />
-        <Kpi etiqueta="Autorizados" valor={conteo.AUTORIZADO} nota={sinDatos(conteo.AUTORIZADO)} />
+                <Kpi etiqueta="Autorizados" valor={conteo.AUTORIZADO} nota={sinDatos(conteo.AUTORIZADO)} />
       </Hero>
 
       <div className="mb-4 mt-8 flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-[20px] font-semibold tracking-[-0.01em]">Procedimientos</h2>
-        <Input className="!w-56" placeholder="Buscar por título o folio" aria-label="Buscar procedimientos" value={q} onChange={(e) => setQ(e.target.value)} />
+        <h2 className="mr-auto text-[20px] font-semibold tracking-[-0.01em]">Solicitudes de compra</h2>
+        <Input className="!w-56" placeholder="Buscar por título o folio" aria-label="Buscar solicitudes" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select className="!w-44" aria-label="Filtrar por estado" value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)}>
           <option value="TODOS">Todos los estados</option>
           <option value="BORRADOR">Borrador</option>
@@ -79,15 +78,15 @@ function PanelProcedimientos() {
       {isLoading && <p className="text-muted">Cargando…</p>}
       {data && data.length === 0 && (
         <Card>
-          <EmptyState titulo="Aún no hay procedimientos en tu dependencia"
+          <EmptyState titulo="Aún no hay solicitudes de compra en tu dependencia"
             texto={puede('procedimiento:crear') ? 'Crea el primero y el asistente te guiará paso a paso.' : 'El área requirente creará el primero.'}
-            accion={puede('procedimiento:crear') ? <Button onClick={() => nav('/procedimientos?nuevo=1')}>Crear el primero</Button> : undefined} />
+            accion={puede('procedimiento:crear') ? <Button onClick={() => nav('/solicitudes?nuevo=1')}>Crear el primero</Button> : undefined} />
         </Card>
       )}
       {data && data.length > 0 && visibles.length === 0 && <Card><EmptyState titulo="Sin resultados" texto="Prueba con otra búsqueda o con otro estado." /></Card>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibles.map((p) => (
-          <Link key={p.id} to={`/procedimientos/${p.id}`}
+          <Link key={p.id} to={`/solicitudes/${p.id}`}
             className="group rounded-xl border border-sep bg-card p-5 shadow-card transition hover:border-line-strong hover:shadow-card-hover">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[12px] text-muted">{p.folio}</span>

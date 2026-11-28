@@ -52,8 +52,8 @@ export const IndiceRagService = {
       for (const p of cambiados) {
         const ref = `${p.folio} · ${p.titulo}`;
         const datos = p.datos as Record<string, unknown>;
-        const { _importado, ...guardados } = datos;
-        void _importado; // la propuesta de la IA sin revisar no es un dato de la plataforma
+        const { _importado, _borrador, ...guardados } = datos;
+        void _borrador; void _importado; // la propuesta de la IA sin revisar no es un dato de la plataforma
         const fs: Frag[] = [
           fragmentoResumen(ref, {
             estado: p.documentos.length ? estadoMasAvanzado(p.documentos.map((d) => d.estado)) : p.estado,

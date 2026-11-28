@@ -16,7 +16,7 @@ export function PasoFechas({ form, set, err }: PasoProps) {
   // Aviso en vivo (no bloquea): el orden también lo revisa la regla REQ-005.
   const desordenadas = ORDEN.filter((k, i) => i > 0 && f[k] && f[ORDEN[i - 1]!] && f[k] <= f[ORDEN[i - 1]!]);
   return (
-    <Seccion titulo="Calendario del procedimiento" descripcion="Las fechas, en orden. Debe haber tiempo entre una y otra.">
+    <Seccion titulo="Calendario de la solicitud" descripcion="Las fechas, en orden. Debe haber tiempo entre una y otra.">
       {desordenadas.length > 0 && (
         <p role="alert" className="flex items-start gap-2 rounded-lg bg-warn/10 px-3 py-2 text-[13px] text-warn">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />

@@ -20,7 +20,7 @@ export function Procedimientos() {
   const { data, isLoading, error } = useQuery({ queryKey: ['procedimientos'], queryFn: () => api<ProcedimientoResumen[]>('/procedimientos') });
   const crear = useMutation({
     mutationFn: (t: string) => api<ProcedimientoResumen>('/procedimientos', { body: { titulo: t } }),
-    onSuccess: (p) => { qc.invalidateQueries({ queryKey: ['procedimientos'] }); nav(`/procedimientos/${p.id}`); },
+    onSuccess: (p) => { qc.invalidateQueries({ queryKey: ['procedimientos'] }); nav(`/solicitudes/${p.id}`); },
   });
 
   function enviar(e: FormEvent) {
@@ -36,14 +36,14 @@ export function Procedimientos() {
   return (
     <>
       <div className="flex items-start justify-between gap-4">
-        <LargeTitle sub="Licitaciones públicas de bienes y servicios generales">Procedimientos</LargeTitle>
-        {puedeCrear && <Button onClick={() => setAbierto((a) => !a)}><Plus size={18} aria-hidden />Nuevo</Button>}
+        <LargeTitle sub="Lo que se necesita comprar, con su anexo técnico, portada y calendario">Solicitudes de compra</LargeTitle>
+        {puedeCrear && <Button onClick={() => setAbierto((a) => !a)}><Plus size={18} aria-hidden />Nueva solicitud</Button>}
       </div>
 
       {abierto && (
         <Card className="fade-in mb-6 p-5">
           <form onSubmit={enviar} className="space-y-4" noValidate>
-            <Field label="Título del procedimiento" error={errorLocal ?? undefined} hint="Ejemplo: Adquisición de equipo de cómputo 2026">
+            <Field label="Título de la solicitud" error={errorLocal ?? undefined} hint="Ejemplo: Adquisición de equipo de cómputo 2026">
               <Input autoFocus value={titulo} onChange={(e) => setTitulo(e.target.value)} />
             </Field>
             <ErrorMsg error={crear.error} />
@@ -58,12 +58,12 @@ export function Procedimientos() {
       <ErrorMsg error={error} />
       {isLoading && <p className="text-muted">Cargando…</p>}
       {data && data.length === 0 && (
-        <Card><EmptyState titulo="Aún no hay procedimientos" texto={puedeCrear ? 'Crea el primero y el asistente te guiará paso a paso.' : 'El área requirente creará el primero.'} /></Card>
+        <Card><EmptyState titulo="Aún no hay solicitudes de compra" texto={puedeCrear ? 'Crea el primero y el asistente te guiará paso a paso.' : 'El área requirente creará el primero.'} /></Card>
       )}
       {data && data.length > 0 && (
         <GroupedList>
           {data.map((p) => (
-            <ListRow key={p.id} onClick={() => nav(`/procedimientos/${p.id}`)}
+            <ListRow key={p.id} onClick={() => nav(`/solicitudes/${p.id}`)}
               label={<span><span className="block font-semibold">{p.titulo}</span><span className="text-[13px] text-muted">{p.folio}</span></span>}
               value={<StatusBadge estado={estadoVisible(p)} />} />
           ))}
