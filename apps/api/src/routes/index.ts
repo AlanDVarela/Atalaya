@@ -4,6 +4,7 @@ import multer from 'multer';
 import { AuthController } from '../controllers/AuthController';
 import { BitacoraController } from '../controllers/BitacoraController';
 import { DocumentosController } from '../controllers/DocumentosController';
+import { UsuariosController } from '../controllers/UsuariosController';
 import { MatrizController } from '../controllers/MatrizController';
 import { IaController } from '../controllers/IaController';
 import { ProcedimientosController } from '../controllers/ProcedimientosController';
@@ -30,6 +31,17 @@ routes.post('/auth/cambiar-password', requireAuthPermisivo, AuthController.cambi
 routes.use(requireAuth);
 
 const ver = requierePermiso('procedimiento:ver');
+
+// Administración (solo ADMIN)
+const admin = requierePermiso('usuarios:gestionar');
+routes.get('/usuarios', admin, UsuariosController.listar);
+routes.post('/usuarios', admin, UsuariosController.crear);
+routes.patch('/usuarios/:id/rol', admin, UsuariosController.cambiarRol);
+routes.post('/usuarios/:id/desactivar', admin, UsuariosController.desactivar);
+routes.post('/usuarios/:id/reactivar', admin, UsuariosController.reactivar);
+routes.post('/usuarios/:id/restablecer-password', admin, UsuariosController.restablecerPassword);
+routes.get('/dependencias', requierePermiso('dependencias:gestionar'), UsuariosController.listarDependencias);
+routes.post('/dependencias', requierePermiso('dependencias:gestionar'), UsuariosController.crearDependencia);
 
 routes.get('/procedimientos', ver, ProcedimientosController.list);
 routes.post('/procedimientos', requierePermiso('procedimiento:crear'), ProcedimientosController.create);

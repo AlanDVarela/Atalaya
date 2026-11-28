@@ -45,6 +45,22 @@ export const CambiarPasswordSchema = z.object({
 });
 export type CambiarPasswordInput = z.infer<typeof CambiarPasswordSchema>;
 
+// ───────── Administración de usuarios ─────────
+export const UsuarioCrearSchema = z.object({
+  email: z.string().trim().email('Correo no válido'),
+  nombre: z.string().trim().min(2, 'Escribe el nombre').max(120),
+  rol: z.enum(ROLES, { errorMap: () => ({ message: 'Elige un rol' }) }),
+  dependenciaId: z.string().min(1, 'Elige una dependencia'),
+});
+export type UsuarioCrearInput = z.infer<typeof UsuarioCrearSchema>;
+
+export const CambiarRolSchema = z.object({ rol: z.enum(ROLES, { errorMap: () => ({ message: 'Elige un rol' }) }) });
+
+export const DependenciaCrearSchema = z.object({
+  nombre: z.string().trim().min(3, 'Escribe el nombre de la dependencia').max(160),
+  municipio: z.string().trim().max(80).optional(),
+});
+
 // ───────── Procedimiento ─────────
 export const ProcedimientoCreateSchema = z.object({
   titulo: z.string().trim().min(5, 'Mínimo 5 caracteres').max(200),
