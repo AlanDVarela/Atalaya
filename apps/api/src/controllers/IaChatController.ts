@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { parse } from '../middlewares/validate';
 import { ChatIaService } from '../services/ChatIaService';
 import { GastoIaService } from '../services/GastoIaService';
+import { env } from '../config/env';
 import { AsistenteGeneralService } from '../services/AsistenteGeneralService';
 import { ImportacionIaService } from '../services/ImportacionIaService';
 
@@ -19,6 +20,9 @@ const ImportarSchema = z.object({ archivoId: z.string().min(1) });
 const AsistenteSchema = z.object({ mensaje: z.string().min(1, 'Escribe tu pregunta').max(1000, 'La pregunta no puede pasar de 1000 caracteres'), procedimientoId: z.string().optional() });
 
 export const IaChatController = {
+  estado(_req: Request, res: Response) {
+    res.json({ modo: env.IA_MODO, modelo: env.IA_MODELO });
+  },
   async asistente(req: Request, res: Response) {
     res.json(await AsistenteGeneralService.preguntar(req.user!, parse(AsistenteSchema, req.body)));
   },

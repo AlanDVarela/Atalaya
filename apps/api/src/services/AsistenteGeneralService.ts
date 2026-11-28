@@ -4,6 +4,7 @@ import { HttpError, notFound } from '../lib/errors';
 import { costoMaximoEstimado, costoUsd, estimarTokens } from '../lib/ia/costo';
 import { proveedorIA } from '../lib/ia';
 import { SISTEMA_RAG } from '../lib/ia/rag';
+import { sinInicioAsistente } from '../lib/ia/prompt';
 import { ProcedimientoModel } from '../models/ProcedimientoModel';
 import type { AuthUser } from '../types';
 import { BitacoraService } from './BitacoraService';
@@ -57,7 +58,7 @@ export const AsistenteGeneralService = {
 
     // 2. Generar: con los fragmentos y los últimos 6 mensajes de la conversación.
     const previos = (await prisma.mensajeIA.findMany({ where: { procedimientoId: GENERAL, usuarioId: user.id }, orderBy: { creadoEn: 'desc' }, take: HISTORIAL })).reverse();
-    const mensajes = [...previos.map((m) => ({ rol: m.rol as 'user' | 'assistant', contenido: m.contenido })), { rol: 'user' as const, contenido: pregunta }];
+    const mensajes = sinInicioAsistente([...previos.map((m) => ({ rol: m.rol as 'user' | 'assistant', contenido: m.contenido })), { rol: 'user' as const, contenido: pregunta }]);
     const modelo = env.IA_MODELO;
     const reservaId = await GastoIaService.reservar({
       usuarioId: user.id, dependenciaId: user.dependenciaId, procedimientoId: entrada.procedimientoId ?? GENERAL, modelo, funcion: 'rag',

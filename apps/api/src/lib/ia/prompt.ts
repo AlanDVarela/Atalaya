@@ -52,6 +52,13 @@ export function armarDocumentos(docs: DocumentoTexto[]): { texto: string; tokens
   return { texto, tokens: estimarTokens(texto) };
 }
 
+/** Quita los mensajes del asistente que quedan al principio del historial (la API exige empezar con el usuario). */
+export function sinInicioAsistente<T extends { rol: string }>(ms: T[]): T[] {
+  const out = [...ms];
+  while (out[0]?.rol === 'assistant') out.shift();
+  return out;
+}
+
 /** Citas [p. N] o [Dk p. N] encontradas en una respuesta. */
 export function extraerCitas(texto: string): { documento: number | null; pagina: number }[] {
   const out: { documento: number | null; pagina: number }[] = [];

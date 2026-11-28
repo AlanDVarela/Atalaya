@@ -19,7 +19,8 @@ export class ClaudeProveedor implements ProveedorIA {
       thinking: { type: 'disabled' },
       output_config: { effort: 'low' },
       system: [
-        { type: 'text', text: s.sistemaBase },
+        // La marca MODO_* es solo para elegir la respuesta de prueba; no se envía a Claude.
+        { type: 'text', text: s.sistemaBase.replace(/^MODO_[A-Z]+\n/, '') },
         // Bloque grande y estable: se cachea. Una pregunta repetida en 5 min lee de caché.
         { type: 'text', text: s.documentos, cache_control: { type: 'ephemeral' } },
       ],

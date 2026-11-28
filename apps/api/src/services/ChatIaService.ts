@@ -4,7 +4,7 @@ import { prisma } from '../config/prisma';
 import { HttpError, notFound } from '../lib/errors';
 import { costoMaximoEstimado, costoUsd, estimarTokens } from '../lib/ia/costo';
 import { proveedorIA } from '../lib/ia';
-import { CONTEXTO_FORMATO, SISTEMA_BASE, armarDocumentos, extraerCitas } from '../lib/ia/prompt';
+import { CONTEXTO_FORMATO, SISTEMA_BASE, armarDocumentos, extraerCitas, sinInicioAsistente } from '../lib/ia/prompt';
 import { ProcedimientoModel } from '../models/ProcedimientoModel';
 import type { AuthUser } from '../types';
 import { BitacoraService } from './BitacoraService';
@@ -117,7 +117,7 @@ export const ChatIaService = {
     const previos = (
       await prisma.mensajeIA.findMany({ where: { procedimientoId: proc.id, usuarioId: user.id }, orderBy: { creadoEn: 'desc' }, take: HISTORIAL })
     ).reverse();
-    const mensajes = [...previos.map((m) => ({ rol: m.rol as 'user' | 'assistant', contenido: m.contenido })), { rol: 'user' as const, contenido: pregunta }];
+    const mensajes = sinInicioAsistente([...previos.map((m) => ({ rol: m.rol as 'user' | 'assistant', contenido: m.contenido })), { rol: 'user' as const, contenido: pregunta }]);
     const sistemaBase = `${SISTEMA_BASE}\n\n${CONTEXTO_FORMATO}`;
 
     const tokensEntrada = estimarTokens(sistemaBase) + docs.tokens + estimarTokens(mensajes.map((m) => m.contenido).join(' '));

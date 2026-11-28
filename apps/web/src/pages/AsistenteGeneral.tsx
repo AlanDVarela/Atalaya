@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Bot, CornerDownLeft, FileText, History, Loader2, ScanText, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { BookOpen, Bot, CornerDownLeft, FileText, FlaskConical, History, Loader2, ScanText, Trash2 } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { VisorPaginas } from '../components/VisorPaginas';
 import { Button, Card, ErrorMsg, LargeTitle, Select } from '../components/ui';
@@ -22,6 +22,8 @@ const CITA = /(\[F\d+\])/g;
 const ES_CITA = /^\[F(\d+)\]$/;
 const ETIQUETA: Record<string, string> = { GENERAL: 'Resumen general', RESUMEN: 'Estado del procedimiento', DATOS: 'Datos capturados', ARCHIVO: 'Archivo PDF', HISTORIAL: 'Historial', AYUDA: 'Ayuda de Atalaya' };
 const ICONO = { GENERAL: FileText, RESUMEN: FileText, DATOS: FileText, ARCHIVO: ScanText, HISTORIAL: History, AYUDA: BookOpen } as const;
+/** Píxeles de tolerancia para considerar que la persona está «al final» del chat. */
+const UMBRAL_FINAL = 120;
 
 export function AsistenteGeneral() {
   const nav = useNavigate();
@@ -33,23 +35,38 @@ export function AsistenteGeneral() {
   const [error, setError] = useState<ApiError | null>(null);
   const [visor, setVisor] = useState<{ archivoId: string; pagina: number } | null>(null);
   const [ultimaConsulta, setUltimaConsulta] = useState<number | null>(null);
-  const fin = useRef<HTMLDivElement>(null);
+  const listaRef = useRef<HTMLDivElement>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  /** true mientras la persona está al final del chat: solo entonces las respuestas nuevas lo llevan abajo. */
+  const alFinal = useRef(true);
 
   const historial = useQuery({ queryKey: ['rag-mensajes'], queryFn: () => api<MensajeRag[]>('/ia/asistente/mensajes') });
+  const estado = useQuery({ queryKey: ['ia-estado'], queryFn: () => api<{ modo: 'real' | 'mock'; modelo: string }>('/ia/estado'), staleTime: 60_000 });
   const procs = useQuery({ queryKey: ['procedimientos'], queryFn: () => api<ProcedimientoResumen[]>('/procedimientos'), enabled: puede('procedimiento:ver') });
-  useEffect(() => { fin.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [historial.data?.length, pendiente, error]);
+
+  // Solo dentro del chat: nunca se mueve la página entera. Si la persona está leyendo arriba, no se le interrumpe.
+  useLayoutEffect(() => {
+    const el = listaRef.current;
+    if (el && alFinal.current) el.scrollTop = el.scrollHeight;
+  }, [historial.data?.length, pendiente, error]);
+  const alDesplazar = () => {
+    const el = listaRef.current;
+    if (el) alFinal.current = el.scrollHeight - el.scrollTop - el.clientHeight < UMBRAL_FINAL;
+  };
 
   const preguntar = useMutation({
     mutationFn: (mensaje: string) => api<RespuestaRag>('/ia/asistente', { body: { mensaje, procedimientoId: alcance || undefined } }),
-    onMutate: (m) => { setError(null); setPendiente(m); },
-    onSuccess: async (r) => { setUltimaConsulta(r.consultados); await qc.invalidateQueries({ queryKey: ['rag-mensajes'] }); setPendiente(null); },
-    onError: (e) => { setPendiente(null); setError(e as ApiError); },
+    onMutate: (m) => { alFinal.current = true; setError(null); setPendiente(m); },
+    onSuccess: async (r) => { setUltimaConsulta(r.consultados); await qc.invalidateQueries({ queryKey: ['rag-mensajes'] }); },
+    onError: (e) => setError(e as ApiError),
+    onSettled: () => { setPendiente(null); areaRef.current?.focus({ preventScroll: true }); },
   });
   const limpiar = useMutation({ mutationFn: () => api('/ia/asistente/mensajes', { method: 'DELETE' }), onSuccess: () => { setUltimaConsulta(null); return qc.invalidateQueries({ queryKey: ['rag-mensajes'] }); } });
 
   function enviar(e?: FormEvent) {
     e?.preventDefault();
     const t = texto.trim();
+    // Se puede seguir escribiendo mientras responde; solo se espera una pregunta a la vez.
     if (!t || preguntar.isPending) return;
     setTexto('');
     preguntar.mutate(t);
@@ -58,11 +75,12 @@ export function AsistenteGeneral() {
   const abrir = (f: FuenteRag) => {
     if (f.fuente === 'ARCHIVO' && f.archivoId) setVisor({ archivoId: f.archivoId, pagina: f.pagina ?? 1 });
     else if (f.fuente === 'AYUDA') nav('/guia');
-    else if (f.procedimientoId) nav(`/procedimientos/${f.procedimientoId}${f.fuente === 'DATOS' ? '' : ''}`);
+    else if (f.procedimientoId) nav(`/procedimientos/${f.procedimientoId}`);
   };
 
   const mensajes = historial.data ?? [];
   const topeAlcanzado = error?.codigo === 'IA_TOPE';
+  const enPrueba = estado.data?.modo === 'mock';
 
   return (
     <>
@@ -79,8 +97,15 @@ export function AsistenteGeneral() {
         </div>
       </div>
 
-      <Card className="flex min-h-[520px] flex-col">
-        <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
+      {/* Altura fija dentro de la pantalla: la caja de texto siempre queda visible y la página no se mueve. */}
+      <Card className="flex h-[calc(100dvh-215px)] min-h-[460px] flex-col overflow-hidden">
+        {enPrueba && (
+          <div role="note" className="flex items-start gap-2 border-b border-sep bg-warn/10 px-5 py-2.5 text-[12px] text-warn">
+            <FlaskConical size={14} className="mt-0.5 shrink-0" aria-hidden />
+            <span>Modo de prueba: las respuestas son de ejemplo y no las redacta Claude. Para respuestas reales, el servidor debe correr con <code className="font-mono">IA_MODO=real</code>.</span>
+          </div>
+        )}
+        <div ref={listaRef} onScroll={alDesplazar} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-5" aria-live="polite">
           {mensajes.length === 0 && !pendiente && (
             <div className="mx-auto max-w-xl py-6 text-center">
               <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary text-white"><Bot size={22} aria-hidden /></span>
@@ -92,14 +117,13 @@ export function AsistenteGeneral() {
           {pendiente && (
             <>
               <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[14px] text-white">{pendiente}</div>
-              <div className="flex items-center gap-2 text-[13px] text-muted"><Loader2 size={14} className="animate-spin" aria-hidden />Buscando en Atalaya…</div>
+              <div className="flex items-center gap-2 text-[13px] text-muted"><Loader2 size={14} className="animate-spin" aria-hidden />Buscando en Atalaya… puedes seguir escribiendo mientras tanto.</div>
             </>
           )}
           {error && <p role="alert" className="rounded-xl border border-err/30 bg-err/10 p-4 text-[13px] text-err">{error.message}</p>}
-          <div ref={fin} />
         </div>
 
-        <div className="border-t border-sep p-4">
+        <div className="shrink-0 border-t border-sep p-4">
           <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Preguntas sugeridas">
             {SUGERENCIAS.map((s) => (
               <button key={s} disabled={preguntar.isPending || topeAlcanzado} onClick={() => preguntar.mutate(s)}
@@ -108,9 +132,9 @@ export function AsistenteGeneral() {
           </div>
           <form onSubmit={enviar} className="flex items-end gap-2">
             <label className="sr-only" htmlFor="pregunta-general">Tu pregunta</label>
-            <textarea id="pregunta-general" rows={2} maxLength={1000} value={texto} disabled={topeAlcanzado} onChange={(e) => setTexto(e.target.value)}
-              placeholder={topeAlcanzado ? 'Límite de uso alcanzado' : 'Escribe tu pregunta…'}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } }}
+            <textarea id="pregunta-general" ref={areaRef} rows={2} maxLength={1000} value={texto} disabled={topeAlcanzado} onChange={(e) => setTexto(e.target.value)}
+              placeholder={topeAlcanzado ? 'Límite de uso alcanzado' : 'Escribe tu pregunta… (Enter envía, Shift+Enter agrega una línea)'}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }}
               className="min-h-10 flex-1 resize-none rounded-lg border border-line-strong bg-card px-3 py-2 text-[14px] outline-none focus:border-accent focus:ring-4 focus:ring-accent/25 disabled:opacity-50" />
             <Button type="submit" disabled={!texto.trim() || preguntar.isPending || topeAlcanzado} aria-label="Enviar pregunta"><CornerDownLeft size={16} aria-hidden /></Button>
           </form>
