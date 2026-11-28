@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "db:push": "prisma db push --skip-generate && prisma db execute --schema prisma/schema.prisma --file prisma/triggers.sql",
+    "db:migrate": "prisma migrate deploy && prisma db execute --schema prisma/schema.prisma --file prisma/triggers.sql",
+    "db:migrate:dev": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
