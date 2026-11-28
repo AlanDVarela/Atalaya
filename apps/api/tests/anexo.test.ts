@@ -10,9 +10,9 @@ const bienes = {
     tipoContratacion: 'BIENES', contrato: { tipo: 'CERRADO', adjudicacion: 'POR_PARTIDA', metodoEvaluacion: 'BINARIO' },
   } },
   partidas: { partidas: [
-    { descripcion: 'Laptop de oficina', cantidad: 38, unidad: 'pieza', montoMaximo: 950000, garantia: 'Tres años en sitio',
+    { descripcion: 'Laptop de oficina', cantidad: 38, unidad: 'pieza', garantia: 'Tres años en sitio',
       especificaciones: [{ concepto: 'Memoria RAM', requisito: '16 GB DDR4', obligatorio: true }, { concepto: 'Almacenamiento', requisito: 'SSD de 512 GB', obligatorio: true }] },
-    { descripcion: 'Monitor', cantidad: 15, unidad: 'pieza', montoMaximo: 120000, garantia: 'Un año', especificaciones: [{ concepto: 'Tamaño', requisito: '24 pulgadas', obligatorio: false }] },
+    { descripcion: 'Monitor', cantidad: 15, unidad: 'pieza', garantia: 'Un año', especificaciones: [{ concepto: 'Tamaño', requisito: '24 pulgadas', obligatorio: false }] },
   ] },
   requisitos: { requisitos: [{ categoria: 'TECNICO', descripcion: 'Memoria RAM de 16 GB', obligatorio: true, criterioEvaluacion: 'Ficha técnica' }], obligaciones: ['Presentar fichas técnicas de cada partida.'], experiencia: [] },
   fechas,
@@ -24,7 +24,7 @@ const servicios = {
     servicio: { objetivo: 'Brindar contención socioemocional al personal operativo', modulos: [{ nombre: 'Sesiones individuales', descripcion: 'Sesiones de 50 minutos con psicólogo certificado' }],
       formaEntrega: 'Mensual, con informe de resultados', lugarEntrega: 'Instalaciones de la dependencia', fechaFin: '2026-12-31' },
   } },
-  partidas: { partidas: [{ descripcion: 'Servicio de contención socioemocional', cantidad: 1, unidad: 'servicio', montoMaximo: 400000 }] },
+  partidas: { partidas: [{ descripcion: 'Servicio de contención socioemocional', cantidad: 1, unidad: 'servicio', }] },
   requisitos: { requisitos: [{ categoria: 'TECNICO', descripcion: 'Personal certificado', obligatorio: true, criterioEvaluacion: 'Cédulas' }],
     obligaciones: [], experiencia: [{ requisito: 'Dos años de experiencia en servicios similares', documentos: 'Contratos o facturas', justificacion: 'Acreditar experiencia previa' }] },
   fechas,
@@ -87,7 +87,7 @@ describe('Anexo 1 en el formato estándar', () => {
   });
 
   it('los procedimientos capturados con el formato anterior siguen generando el anexo', async () => {
-    const viejo = { ...bienes, partidas: { partidas: [{ descripcion: 'Laptop', cantidad: 10, unidad: 'pieza', montoMaximo: 250000 }] } };
+    const viejo = { ...bienes, partidas: { partidas: [{ descripcion: 'Laptop', cantidad: 10, unidad: 'pieza', }] } };
     const pid = (await n.post('/api/procedimientos').set(CSRF).send({ titulo: 'Procedimiento anterior al formato' })).body.id as string;
     const u = await prisma.procedimiento.findUniqueOrThrow({ where: { id: pid } });
     await prisma.procedimiento.update({ where: { id: u.id }, data: { datos: { generales: { objeto: 'Compra de equipo de cómputo antiguo', areaRequirente: 'TI', justificacion: 'Renovación' }, partidas: viejo.partidas.partidas, requisitos: viejo.requisitos.requisitos, fechas: fechas.fechas } } });
@@ -98,7 +98,7 @@ describe('Anexo 1 en el formato estándar', () => {
 
   it('las reglas nuevas avisan de partidas sin especificaciones ni garantía', async () => {
     const pid = (await n.post('/api/procedimientos').set(CSRF).send({ titulo: 'Procedimiento sin especificaciones' })).body.id as string;
-    const sinSpec = { ...bienes, partidas: { partidas: [{ descripcion: 'Laptop', cantidad: 10, unidad: 'pieza', montoMaximo: 250000 }] } };
+    const sinSpec = { ...bienes, partidas: { partidas: [{ descripcion: 'Laptop', cantidad: 10, unidad: 'pieza', }] } };
     for (const paso of PASOS) await n.put(`/api/procedimientos/${pid}/cuestionario/${paso}`).set(CSRF).send(sinSpec[paso]);
     const ids = (await n.get(`/api/procedimientos/${pid}/alertas`)).body.map((a: { reglaId: string }) => a.reglaId);
     expect(ids).toEqual(expect.arrayContaining(['REQ-007', 'REQ-008']));

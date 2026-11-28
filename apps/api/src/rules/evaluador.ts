@@ -1,4 +1,4 @@
-import type { Alerta, DatosProcedimiento, Severidad } from '@licitaia/shared';
+import type { Alerta, DatosProcedimiento, Paso, Severidad } from '@licitaia/shared';
 import reglasJson from './reglas.json';
 
 type Check =
@@ -20,6 +20,8 @@ export interface Regla {
   descripcion: string;
   severidad: Severidad;
   fundamento: string | null;
+  /** Paso de la captura donde se corrige. */
+  paso: Paso;
   check: Check;
 }
 
@@ -86,5 +88,5 @@ function cumple(c: Check, d: DatosProcedimiento): boolean {
 export function evaluar(d: DatosProcedimiento, reglas: Regla[] = reglasJson as Regla[]): Alerta[] {
   return reglas
     .filter((r) => !cumple(r.check, d))
-    .map((r) => ({ reglaId: r.id, severidad: r.severidad, mensaje: r.descripcion, fundamento: r.fundamento }));
+    .map((r) => ({ reglaId: r.id, severidad: r.severidad, mensaje: r.descripcion, fundamento: r.fundamento, paso: r.paso }));
 }

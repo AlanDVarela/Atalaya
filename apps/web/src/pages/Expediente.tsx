@@ -59,7 +59,13 @@ export function Expediente() {
             {!alertas?.length ? (
               <Card className="p-5 text-[15px] text-muted">{completo ? 'Sin alertas. El expediente está listo para generar el anexo técnico.' : 'Completa el cuestionario para ver las alertas.'}</Card>
             ) : (
-              <GroupedList>{alertas.map((a) => <ListRow key={a.reglaId} label={<span><span className="block">{a.mensaje}</span><span className="text-[12px] text-muted">{a.reglaId}{a.fundamento ? ` · ${a.fundamento}` : ' · fundamento por validar'}</span></span>} value={<StatusBadge estado={a.severidad} />} />)}</GroupedList>
+              <GroupedList>
+                {alertas.map((a) => (
+                  <ListRow key={a.reglaId} onClick={a.paso ? () => nav(`/solicitudes/${p.id}/cuestionario/${a.paso}`) : undefined}
+                    label={<span><span className="block">{a.mensaje}</span>{a.fundamento && <span className="text-[12px] text-muted">{a.fundamento}</span>}</span>}
+                    value={<span className="flex items-center gap-2"><StatusBadge estado={a.severidad} />{a.paso && <span className="text-[13px] text-accent">Corregir</span>}</span>} />
+                ))}
+              </GroupedList>
             )}
           </section>
         </div>

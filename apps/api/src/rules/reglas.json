@@ -4,6 +4,7 @@
     "descripcion": "El objeto de la contratación debe estar capturado",
     "severidad": "ERROR",
     "fundamento": null,
+    "paso": "generales",
     "check": {
       "tipo": "noVacio",
       "ruta": "generales.objeto"
@@ -14,6 +15,7 @@
     "descripcion": "Debe existir al menos una partida",
     "severidad": "ERROR",
     "fundamento": null,
+    "paso": "partidas",
     "check": {
       "tipo": "minItems",
       "ruta": "partidas",
@@ -25,6 +27,7 @@
     "descripcion": "Todo requisito obligatorio debe tener criterio de evaluación",
     "severidad": "ERROR",
     "fundamento": null,
+    "paso": "requisitos",
     "check": {
       "tipo": "cadaItem",
       "ruta": "requisitos",
@@ -39,6 +42,7 @@
     "descripcion": "Si hay partidas, debe haber al menos un requisito técnico",
     "severidad": "ERROR",
     "fundamento": null,
+    "paso": "requisitos",
     "check": {
       "tipo": "partidasConRequisitoTecnico"
     }
@@ -48,6 +52,7 @@
     "descripcion": "Las fechas deben seguir el orden publicación < aclaraciones < apertura < fallo",
     "severidad": "ERROR",
     "fundamento": null,
+    "paso": "fechas",
     "check": {
       "tipo": "ordenFechas",
       "rutas": [
@@ -63,6 +68,7 @@
     "descripcion": "Requisito que menciona marca o modelo sin 'o equivalente': puede ser restrictivo",
     "severidad": "ADVERTENCIA",
     "fundamento": null,
+    "paso": "requisitos",
     "check": {
       "tipo": "textoRestrictivo",
       "ruta": "requisitos",
@@ -74,6 +80,7 @@
     "descripcion": "Cada partida de bienes debe traer su tabla de especificaciones (concepto / requisito)",
     "severidad": "ADVERTENCIA",
     "fundamento": null,
+    "paso": "partidas",
     "check": {
       "tipo": "partidasConEspecificaciones"
     }
@@ -83,6 +90,7 @@
     "descripcion": "Cada partida de bienes debe indicar su garantía",
     "severidad": "ADVERTENCIA",
     "fundamento": null,
+    "paso": "partidas",
     "check": {
       "tipo": "partidasConGarantia"
     }
@@ -92,6 +100,7 @@
     "descripcion": "En servicios, captura al menos un requisito de experiencia con los documentos que lo acreditan",
     "severidad": "ADVERTENCIA",
     "fundamento": null,
+    "paso": "requisitos",
     "check": {
       "tipo": "experienciaEnServicios"
     }
@@ -101,6 +110,7 @@
     "descripcion": "El registro de cada acto debe terminar 10 minutos antes de su hora de inicio",
     "severidad": "ADVERTENCIA",
     "fundamento": null,
+    "paso": "portada",
     "check": {
       "tipo": "registroDiezMinutos"
     }
@@ -110,6 +120,7 @@
     "descripcion": "El plazo declarado para preparar la propuesta no coincide con los días entre la publicación y la apertura",
     "severidad": "ADVERTENCIA",
     "fundamento": null,
+    "paso": "portada",
     "check": {
       "tipo": "plazoDeclarado"
     }
@@ -119,6 +130,7 @@
     "descripcion": "La fecha límite de preguntas debe estar entre la publicación y la junta de aclaraciones",
     "severidad": "ERROR",
     "fundamento": null,
+    "paso": "portada",
     "check": {
       "tipo": "limitePreguntasEnOrden"
     }

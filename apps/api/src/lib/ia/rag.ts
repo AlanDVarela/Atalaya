@@ -93,7 +93,7 @@ export function fragmentosDeDatos(ref: string, d: DatosProcedimiento): Frag[] {
   }
   (d.partidas ?? []).forEach((p, i) => {
     const specs = (p.especificaciones ?? []).map((e) => `${e.concepto}: ${e.requisito} (${e.obligatorio === false ? 'opcional' : 'obligatorio'})`).join('; ');
-    add(`Partida ${i + 1}`, `Partida ${i + 1}: ${p.descripcion}. Cantidad: ${p.cantidad} ${p.unidad}. Monto máximo: ${p.montoMaximo} pesos mexicanos. Garantía: ${p.garantia || 'sin capturar'}. Especificaciones técnicas: ${specs || 'sin capturar'}.`);
+    add(`Partida ${i + 1}`, `Partida ${i + 1}: ${p.descripcion}. Cantidad: ${p.cantidad} ${p.unidad}. Garantía: ${p.garantia || 'sin capturar'}. Especificaciones técnicas: ${specs || 'sin capturar'}.`);
   });
   const CAT: Record<string, string> = { TECNICO: 'técnicos', ADMINISTRATIVO: 'administrativos', LEGAL: 'legales' };
   for (const cat of Object.keys(CAT)) {

@@ -32,11 +32,11 @@ const firmante = { nombre: 'Lic. Roberto Salas', cargo: 'Director General de Adm
 const acto = (registroDe: string, registroA: string, horaInicio: string) => ({ registroDe, registroA, horaInicio, lugar: 'Sala de juntas, piso 2' });
 
 // ───────── Los seis procedimientos de demostración ─────────
-const laptops = { descripcion: 'Laptop de oficina', cantidad: 38, unidad: 'pieza', montoMaximo: 950000, garantia: 'Tres años en sitio, con carta del fabricante',
+const laptops = { descripcion: 'Laptop de oficina', cantidad: 38, unidad: 'pieza', garantia: 'Tres años en sitio, con carta del fabricante',
   especificaciones: specs('computo', ['Intel Core i5 de 12.ª generación o superior', '16 GB DDR4', 'SSD de 512 GB', '14 pulgadas Full HD', 'Integrados', 'USB-C, HDMI y Wi-Fi 6', 'Windows 11 Pro', 'Mouse inalámbrico y funda']) };
-const monitores = { descripcion: 'Monitor de 24 pulgadas', cantidad: 15, unidad: 'pieza', montoMaximo: 120000, garantia: 'Un año con el proveedor',
+const monitores = { descripcion: 'Monitor de 24 pulgadas', cantidad: 15, unidad: 'pieza', garantia: 'Un año con el proveedor',
   especificaciones: [{ concepto: 'Resolución', requisito: 'Full HD 1920 x 1080', obligatorio: true }, { concepto: 'Conexiones', requisito: 'HDMI y DisplayPort', obligatorio: true }, { concepto: 'Soporte', requisito: 'Ajustable en altura', obligatorio: false }] };
-const camionetas = { descripcion: 'Camioneta pick-up doble cabina', cantidad: 6, unidad: 'pieza', montoMaximo: 2400000, garantia: 'Tres años o 100,000 km, lo que ocurra primero',
+const camionetas = { descripcion: 'Camioneta pick-up doble cabina', cantidad: 6, unidad: 'pieza', garantia: 'Tres años o 100,000 km, lo que ocurra primero',
   especificaciones: specs('vehiculos', ['Diésel 2.8 L, 180 hp', 'Automática de 6 velocidades', 'Capacidad de carga de 1,000 kg', 'Seis bolsas de aire y frenos ABS', 'Aire acondicionado y cámara de reversa', 'Entrega en 45 días naturales en el almacén general']) };
 
 const DEMO = [
@@ -63,7 +63,7 @@ const DEMO = [
           { nombre: 'Trato amable y comunicación', descripcion: '3 sesiones de 4 horas' }, { nombre: 'Manejo de quejas', descripcion: '2 sesiones de 4 horas' }, { nombre: 'Evaluación final', descripcion: '1 sesión de 2 horas' }],
           formaEntrega: 'Por sesiones, con lista de asistencia', lugarEntrega: 'Auditorio de la Secretaría', fechaFin: '2027-04-30' },
       },
-      partidas: [{ descripcion: 'Servicio de capacitación en atención ciudadana', cantidad: 1, unidad: 'servicio', montoMaximo: 380000, garantia: '', especificaciones: [] }],
+      partidas: [{ descripcion: 'Servicio de capacitación en atención ciudadana', cantidad: 1, unidad: 'servicio', garantia: '', especificaciones: [] }],
       requisitos: [
         { categoria: 'TECNICO', descripcion: 'Instructores con licenciatura y certificación vigente', obligatorio: true, criterioEvaluacion: 'Títulos y certificados' },
         { categoria: 'ADMINISTRATIVO', descripcion: 'Opinión de cumplimiento de obligaciones fiscales vigente', obligatorio: true, criterioEvaluacion: 'Documento vigente a la fecha de apertura' },

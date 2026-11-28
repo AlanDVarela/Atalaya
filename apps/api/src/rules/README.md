@@ -15,7 +15,7 @@ datos del procedimiento (JSON validado con Zod)
   evaluar(datos, reglas)   ← reglas.json (datos, no código)
         │
         ▼
-  Alerta[] = { reglaId, severidad, mensaje, fundamento }
+  Alerta[] = { reglaId, severidad, mensaje, fundamento, paso? }
 ```
 
 - Código: [evaluador.ts](evaluador.ts). Catálogo: [reglas.json](reglas.json).

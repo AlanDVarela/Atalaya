@@ -35,7 +35,7 @@ function inicial(paso: Paso, datos: Form): Form {
       return { generales: { ...GENERALES, ...g, contrato: { ...GENERALES.contrato, ...g.contrato }, servicio: { ...GENERALES.servicio, ...g.servicio } } };
     }
     case 'partidas':
-      return { partidas: (datos.partidas?.length ? datos.partidas : [{ descripcion: '', cantidad: 1, unidad: 'pieza', montoMaximo: 0 }]).map((p: Form) => ({ cantidad: 1, unidad: 'pieza', montoMaximo: 0, ...p, garantia: p.garantia ?? '', especificaciones: (p.especificaciones ?? []).map((e: Form) => ({ obligatorio: true, ...e })) })) };
+      return { partidas: (datos.partidas?.length ? datos.partidas : [{ descripcion: '', cantidad: 1, unidad: 'pieza' }]).map((p: Form) => ({ cantidad: 1, unidad: 'pieza', ...p, garantia: p.garantia ?? '', especificaciones: (p.especificaciones ?? []).map((e: Form) => ({ obligatorio: true, ...e })) })) };
     case 'requisitos':
       return {
         requisitos: datos.requisitos?.length ? datos.requisitos : [{ categoria: 'TECNICO', descripcion: '', obligatorio: true, criterioEvaluacion: '' }],

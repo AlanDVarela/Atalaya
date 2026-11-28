@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { Button, Field, Input, Menu } from '../ui';
 import type { PasoProps } from './controles';
 
-const nueva = (): any => ({ descripcion: '', cantidad: 1, unidad: 'pieza', montoMaximo: 0, garantia: '', especificaciones: [] });
-const mxn = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n);
+const nueva = (): any => ({ descripcion: '', cantidad: 1, unidad: 'pieza', garantia: '', especificaciones: [] });
 
 export function PasoPartidas({ form, set, err, tipo }: PasoProps) {
   const partidas: any[] = form.partidas ?? [];
@@ -25,14 +24,13 @@ export function PasoPartidas({ form, set, err, tipo }: PasoProps) {
     const soloVacia = partidas.length === 1 && !partidas[0].descripcion?.trim() && !(partidas[0].especificaciones ?? []).length;
     set(['partidas'], soloVacia ? [nuevaPartida] : [...partidas, nuevaPartida]);
   };
-  const total = partidas.reduce((s, p) => s + (Number(p.montoMaximo) || 0), 0);
   const piezas = partidas.reduce((s, p) => s + (Number(p.cantidad) || 0), 0);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sep bg-card p-4 shadow-card">
         <div className="tabular text-[13px] text-ink-2">
-          <strong className="text-[15px] text-ink">{partidas.length}</strong> {partidas.length === 1 ? 'partida' : 'partidas'} · {piezas.toLocaleString('es-MX')} {piezas === 1 ? 'unidad' : 'unidades'} · monto máximo <strong className="text-ink">{mxn(total)}</strong>
+          <strong className="text-[15px] text-ink">{partidas.length}</strong> {partidas.length === 1 ? 'partida' : 'partidas'} · {piezas.toLocaleString('es-MX')} {piezas === 1 ? 'unidad' : 'unidades'}
         </div>
         {bienes ? (
           <div className="flex items-center gap-2">
@@ -69,10 +67,9 @@ export function PasoPartidas({ form, set, err, tipo }: PasoProps) {
             {!cerrada && (
               <div className="space-y-4 border-t border-sep px-5 py-4">
                 <Field label={bienes ? 'Bien o tipo de equipo' : 'Descripción del servicio'} error={err(`partidas.${i}.descripcion`)}><Input value={p.descripcion} onChange={(e) => set(['partidas', i, 'descripcion'], e.target.value)} /></Field>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Cantidad" error={err(`partidas.${i}.cantidad`)}><Input type="number" min="0" inputMode="decimal" value={p.cantidad} onChange={(e) => set(['partidas', i, 'cantidad'], e.target.value)} /></Field>
                   <Field label="Unidad" error={err(`partidas.${i}.unidad`)}><Input value={p.unidad} onChange={(e) => set(['partidas', i, 'unidad'], e.target.value)} /></Field>
-                  <Field label="Monto máximo (MXN)" error={err(`partidas.${i}.montoMaximo`)}><Input type="number" min="0" inputMode="decimal" value={p.montoMaximo} onChange={(e) => set(['partidas', i, 'montoMaximo'], e.target.value)} /></Field>
                 </div>
 
                 {bienes && (

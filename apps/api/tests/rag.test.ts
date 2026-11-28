@@ -9,7 +9,7 @@ import { CSRF, crearDependencia, crearUsuario, entrar, type Navegador } from './
 
 const datos = {
   generales: { generales: { objeto: 'Adquisición de equipo de cómputo para oficinas', areaRequirente: 'Tecnologías', justificacion: 'Renovar el equipo obsoleto', tipoContratacion: 'BIENES', contrato: { tipo: 'CERRADO', adjudicacion: 'POR_PARTIDA', metodoEvaluacion: 'BINARIO' } } },
-  partidas: { partidas: [{ descripcion: 'Laptop de oficina', cantidad: 38, unidad: 'pieza', montoMaximo: 950000, garantia: 'Tres años en sitio con carta del fabricante', especificaciones: [{ concepto: 'Memoria RAM', requisito: '16 GB DDR4', obligatorio: true }] }] },
+  partidas: { partidas: [{ descripcion: 'Laptop de oficina', cantidad: 38, unidad: 'pieza', garantia: 'Tres años en sitio con carta del fabricante', especificaciones: [{ concepto: 'Memoria RAM', requisito: '16 GB DDR4', obligatorio: true }] }] },
   requisitos: { requisitos: [{ categoria: 'TECNICO', descripcion: 'Memoria RAM de 16 GB', obligatorio: true, criterioEvaluacion: 'Ficha técnica' }] },
   fechas: { fechas: { publicacion: '2026-12-07', aclaraciones: '2026-12-10', apertura: '2026-12-14', fallo: '2027-01-04' } },
 };

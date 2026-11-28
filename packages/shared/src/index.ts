@@ -126,7 +126,6 @@ export const PartidaSchema = z.object({
   descripcion: z.string().trim().min(3, 'Describe la partida'),
   cantidad: z.coerce.number().positive('Debe ser mayor a 0'),
   unidad: z.string().trim().min(1, 'Indica la unidad'),
-  montoMaximo: z.coerce.number().nonnegative('No puede ser negativo'),
   /** Anexo 1 (bienes): garantía por partida y tabla de especificaciones concepto / requisito. */
   garantia: z.string().trim().default(''),
   especificaciones: z.array(EspecificacionSchema).default([]),
@@ -260,6 +259,8 @@ export interface Alerta {
   severidad: Severidad;
   mensaje: string;
   fundamento: string | null;
+  /** Paso de la captura donde se corrige (para llevar a la persona ahí al pulsar la alerta). */
+  paso?: Paso;
 }
 
 // ───────── Workflow ─────────

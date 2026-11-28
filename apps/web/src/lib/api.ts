@@ -79,7 +79,7 @@ export interface ProcedimientoDetalle extends ProcedimientoResumen {
   precondiciones: Record<TipoDoc, { ok: boolean; motivo?: string }>;
   documentos: { id: string; tipo: string; estado: string; versionActual: number }[];
 }
-export interface Alerta { reglaId: string; severidad: 'ERROR' | 'ADVERTENCIA'; mensaje: string; fundamento: string | null }
+export interface Alerta { reglaId: string; severidad: 'ERROR' | 'ADVERTENCIA'; mensaje: string; fundamento: string | null; paso?: string }
 export interface Accion { accion: string; hacia: string; requiereComentario: boolean }
 export interface DocumentoDetalle {
   id: string; tipo: string; estado: string; versionActual: number;
