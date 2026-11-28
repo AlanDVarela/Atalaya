@@ -89,10 +89,24 @@ El esquema se versiona con migraciones de Prisma (`apps/api/prisma/migrations`);
 
 Detrás de `StorageService`. `STORAGE_DRIVER=disk` guarda en un volumen; `STORAGE_DRIVER=s3` usa s3mock en local (`S3_ENDPOINT`) o AWS S3 (sin `S3_ENDPOINT`). El mismo código sirve para ambos.
 
+## Asistente de IA y OCR
+
+En un procedimiento, la pestaña **Archivos** recibe PDF: cada página se lee como texto nativo o, si es imagen, con **Tesseract** (español, 300 dpi). El botón **Asistente** responde preguntas sobre esos documentos citando la página `[p. N]`; no decide si algo cumple.
+
+- `IA_MODO=mock` (por defecto): respuestas de prueba, **ninguna llamada de red**. Para Claude: `IA_MODO=real` y `ANTHROPIC_API_KEY` en tu `.env` (la llave solo vive en el backend).
+- Modelo `claude-haiku-5-5` (`IA_MODELO`). Tope de gasto `IA_TOPE_USD` (2.00 USD) medido y bloqueado por el backend; panel **Consumo IA** para ADMIN y Control interno.
+- Tesseract y poppler vienen en la imagen de la API (`docker compose up --build`). Fuera de Docker: `brew install tesseract tesseract-lang poppler`.
+- Pruebas de OCR: córrelas en el contenedor: `docker compose exec -e TEST_DATABASE_URL=postgresql://licitaia:licitaia_dev@postgres:5432/licitaia_test api npx vitest run`.
+
+## Captura y Anexo 1
+
+La captura es un asistente de 4 pasos (Datos generales → Partidas → Requisitos → Calendario). Al elegir **Bienes** se capturan partidas con tabla de especificaciones, garantía y obligaciones de los participantes (con plantillas de cómputo y vehículos); al elegir **Servicios**, el memorándum, los módulos y la tabla de experiencia. El **Anexo 1** se genera en el formato estándar de cada caso (Word o imprimir a PDF).
+
 ## Más documentación
 
 - [DESIGN.md](DESIGN.md) — guía de diseño de la interfaz.
 - [docs/PLAN_MVP.md](docs/PLAN_MVP.md) — estructura y plan completo.
 - [docs/ARQUITECTURA_AWS.md](docs/ARQUITECTURA_AWS.md) — arquitectura propuesta en AWS (no implementada).
 - [docs/PENDIENTES_SEGURIDAD.md](docs/PENDIENTES_SEGURIDAD.md) — lo que falta en seguridad.
+- [docs/PENDIENTES_IA.md](docs/PENDIENTES_IA.md) — lo que falta en IA y OCR.
 - [apps/api/src/rules/README.md](apps/api/src/rules/README.md) — el motor de reglas.

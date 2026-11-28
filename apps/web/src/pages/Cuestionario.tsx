@@ -148,24 +148,24 @@ export function Cuestionario() {
   const nErrores = Object.keys(errores).length;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-      <aside className="lg:sticky lg:top-24 lg:self-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
+      <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
         <button onClick={() => ir(`/procedimientos/${id}`)} className="mb-4 flex min-h-9 items-center gap-1 text-[14px] text-accent hover:underline"><ArrowLeft size={16} aria-hidden />{data?.folio ?? 'Procedimiento'}</button>
         <nav aria-label="Pasos de la captura">
-          <ol className="space-y-1">
+          <ol className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
             {PASOS.map((k, i) => {
               const hecho = completos.includes(k);
               const actual = k === paso;
               return (
-                <li key={k}>
+                <li key={k} className="shrink-0">
                   <button onClick={() => ir(`/procedimientos/${id}/cuestionario/${k}`)} aria-current={actual ? 'step' : undefined}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition ${actual ? 'bg-card shadow-card ring-1 ring-sep' : 'hover:bg-card/60'}`}>
+                    className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition lg:gap-3 lg:py-2.5 ${actual ? 'bg-card shadow-card ring-1 ring-sep' : 'hover:bg-card/60'}`}>
                     <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold ${hecho ? 'bg-ok text-white' : actual ? 'bg-primary text-white' : 'border border-line-strong text-muted'}`}>
                       {hecho ? <Check size={14} strokeWidth={3} aria-label="Completo" /> : i + 1}
                     </span>
                     <span className="min-w-0">
                       <span className={`block text-[14px] leading-tight ${actual ? 'font-semibold' : 'font-medium'}`}>{TITULOS[k].t}</span>
-                      <span className="block truncate text-[12px] text-muted">{TITULOS[k].corto}</span>
+                      <span className="hidden truncate text-[12px] text-muted lg:block">{TITULOS[k].corto}</span>
                     </span>
                   </button>
                 </li>
@@ -173,7 +173,7 @@ export function Cuestionario() {
             })}
           </ol>
         </nav>
-        <p className="mt-4 px-3 text-[12px] text-muted" role="status">{listo !== paso ? '' : sucio ? 'Cambios sin guardar' : 'Todo guardado'}</p>
+        <p className="mt-2 px-3 text-[12px] text-muted lg:mt-4" role="status">{listo !== paso ? '' : sucio ? 'Cambios sin guardar' : 'Todo guardado'}</p>
       </aside>
 
       <div ref={contenido} className="min-w-0 pb-24">
@@ -192,9 +192,9 @@ export function Cuestionario() {
         <div className="mt-4"><ErrorMsg error={guardar.error && !(guardar.error instanceof ApiError && Array.isArray(guardar.error.detalle)) ? guardar.error : null} /></div>
 
         <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-sep bg-bg/90 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-end gap-2 sm:gap-3">
             {idx > 0 && <Button variante="secondary" onClick={() => ir(`/procedimientos/${id}/cuestionario/${PASOS[idx - 1]}`)}>Atrás</Button>}
-            <span className="tabular mr-auto text-[12px] text-muted">Paso {idx + 1} de {PASOS.length}</span>
+            <span className="tabular mr-auto hidden text-[12px] text-muted sm:inline">Paso {idx + 1} de {PASOS.length}</span>
             <Button variante="secondary" onClick={() => enviar(false)} disabled={guardar.isPending || !sucio}>Guardar</Button>
             <Button onClick={() => enviar(true)} disabled={guardar.isPending}>{idx === PASOS.length - 1 ? 'Guardar y terminar' : 'Guardar y continuar'}</Button>
           </div>

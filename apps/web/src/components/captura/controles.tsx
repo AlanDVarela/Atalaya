@@ -19,8 +19,8 @@ export function OpcionCard({ titulo, texto, activa, onClick, icono, deshabilitad
 export function Seccion({ titulo, descripcion, children, derecha }: { titulo: string; descripcion?: string; children: ReactNode; derecha?: ReactNode }) {
   return (
     <section className="rounded-xl border border-sep bg-card p-5 shadow-card">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
           <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{titulo}</h2>
           {descripcion && <p className="mt-0.5 text-[13px] text-muted">{descripcion}</p>}
         </div>
