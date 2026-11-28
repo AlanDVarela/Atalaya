@@ -18,7 +18,14 @@ const schema = z.object({
   COOKIE_SECURE: bool.default('false'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   AI_ENABLED: bool.default('true'),
+  STORAGE_DRIVER: z.enum(['disk', 's3']).default('disk'),
   STORAGE_DIR: z.string().default('./storage'),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  // Vacío en AWS. En local apunta a s3mock (http://s3:9090 dentro de Docker).
+  S3_ENDPOINT: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
   LLM_PROVIDER: z.enum(['mock', 'anthropic']).default('mock'),
 });
 
