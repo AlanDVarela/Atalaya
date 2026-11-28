@@ -14,7 +14,7 @@ export const AuthService = {
     }
     const token = jwt.sign({ dependenciaId: u.dependenciaId, rol: u.rol, nombre: u.nombre }, env.JWT_SECRET, {
       subject: u.id,
-      expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
+      expiresIn: `${env.ACCESS_TTL_MIN}m` as jwt.SignOptions['expiresIn'],
     });
     await BitacoraService.registrar({
       dependenciaId: u.dependenciaId,
