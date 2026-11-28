@@ -58,7 +58,10 @@ export const AsistenteGeneralService = {
 
     // 2. Generar: con los fragmentos y los últimos 6 mensajes de la conversación.
     const previos = (await prisma.mensajeIA.findMany({ where: { procedimientoId: GENERAL, usuarioId: user.id }, orderBy: { creadoEn: 'desc' }, take: HISTORIAL })).reverse();
-    const mensajes = sinInicioAsistente([...previos.map((m) => ({ rol: m.rol as 'user' | 'assistant', contenido: m.contenido })), { rol: 'user' as const, contenido: pregunta }]);
+    // Las citas [F#] de turnos anteriores no valen en este turno (los fragmentos se numeran de nuevo en cada pregunta): se quitan
+    // del historial para que el modelo no las confunda con los fragmentos de ahora.
+    const sinCitas = (t: string) => t.replace(/\s*\[F\d+\]/g, '');
+    const mensajes = sinInicioAsistente([...previos.map((m) => ({ rol: m.rol as 'user' | 'assistant', contenido: sinCitas(m.contenido) })), { rol: 'user' as const, contenido: pregunta }]);
     const modelo = env.IA_MODELO;
     const reservaId = await GastoIaService.reservar({
       usuarioId: user.id, dependenciaId: user.dependenciaId, procedimientoId: entrada.procedimientoId ?? GENERAL, modelo, funcion: 'rag',

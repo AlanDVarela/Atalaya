@@ -128,6 +128,17 @@ describe('asistente general (RAG, IA_MODO=mock)', () => {
     vi.restoreAllMocks();
   });
 
+  it('el historial que se reenvía no trae citas [F#] de turnos anteriores', async () => {
+    const { n } = await escenario();
+    await preguntar(n, 'garantía de las laptops');
+    const espia = vi.spyOn(proveedorIA(), 'responder');
+    await preguntar(n, '¿y las fechas?');
+    const previos = espia.mock.calls[0]![0].mensajes.slice(0, -1);
+    expect(previos.length).toBeGreaterThan(0);
+    expect(previos.map((m) => m.contenido).join(' ')).not.toMatch(/\[F\d+\]/);
+    vi.restoreAllMocks();
+  });
+
   it('sin coincidencias no inventa: responde con la ficha general y lo dice', async () => {
     const { n } = await escenario();
     vi.spyOn(proveedorIA(), 'responder').mockResolvedValue({ texto: 'No tengo esa información en Atalaya.', modelo: 'm', detenidoPor: 'fin', uso: { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 } });

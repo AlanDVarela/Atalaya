@@ -124,7 +124,11 @@ export const IndiceRagService = {
     // Siempre: la ficha general y la ficha de estado de los procedimientos involucrados.
     const involucrados = [...new Set([...(alcance ? [alcance] : []), ...mencionados.map((m) => m.id), ...hallados.map((h) => h.procedimientoId).filter((x): x is string => !!x)])].slice(0, 4);
     const fijos = await prisma.fragmentoIA.findMany({
-      where: { OR: [{ dependenciaId, fuente: 'GENERAL' }, ...(involucrados.length ? [{ dependenciaId, fuente: { in: ['RESUMEN', 'HISTORIAL'] }, procedimientoId: { in: involucrados.slice(0, 2) } }, { dependenciaId, fuente: 'RESUMEN', procedimientoId: { in: involucrados } }] : [])] },
+      // Las fichas de estado son cortas: se entregan las de TODOS los procedimientos (hasta 12) para que las preguntas globales
+      // («¿qué alertas tienen mis procedimientos?») se puedan contestar completas. El historial, solo el de los más involucrados.
+      where: { OR: [{ dependenciaId, fuente: 'GENERAL' }, { dependenciaId, fuente: 'RESUMEN' }, ...(involucrados.length ? [{ dependenciaId, fuente: 'HISTORIAL', procedimientoId: { in: involucrados.slice(0, 2) } }] : [])] },
+      take: 20,
+      orderBy: { titulo: 'asc' },
       select: { id: true, fuente: true, titulo: true, texto: true, procedimientoId: true, archivoId: true, pagina: true },
     });
 

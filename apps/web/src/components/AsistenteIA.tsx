@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, CornerDownLeft, FileText, Loader2, RefreshCw, Trash2, X } from 'lucide-react';
+import { Bot, CornerDownLeft, FileText, Loader2, RefreshCw, SquarePen, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, api, type ArchivoResumen, type ChatRespuesta, type MensajeIA, type PreguntaSugerida } from '../lib/api';
 import { Markdown } from './chat/Markdown';
-import { BurbujaAsistente, BurbujaUsuario, Escribiendo, hora } from './chat/piezas';
+import { ModalNuevoChat } from './chat/ModalNuevoChat';
+import { BurbujaAsistente, BurbujaUsuario, Escribiendo } from './chat/piezas';
 import { VisorPaginas } from './VisorPaginas';
 import { Button, EmptyState } from './ui';
 
@@ -100,16 +101,8 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
               {archivoElegido ? `Consultando: ${listos[0]?.nombre ?? '…'}` : listos.length ? `${listos.length} documento${listos.length === 1 ? '' : 's'} del procedimiento` : 'Sin documentos'}
             </p>
           </div>
-          {confirmando ? (
-            <div className="flex items-center gap-1.5 text-[12px]" role="alertdialog" aria-label="Confirmar el borrado de la conversación">
-              <span className="text-ink-2">¿Borrar?</span>
-              <Button variante="secondary" className="!min-h-8 !px-2.5 text-[12px]" onClick={() => setConfirmando(false)}>No</Button>
-              <Button variante="danger" className="!min-h-8 !px-2.5 text-[12px]" disabled={limpiar.isPending} onClick={() => limpiar.mutate()}>Sí</Button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmando(true)} disabled={!(historial.data?.length) || enviar.isPending} title="Borrar la conversación" aria-label="Borrar la conversación"
-              className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-30"><Trash2 size={15} aria-hidden /></button>
-          )}
+          <button onClick={() => setConfirmando(true)} disabled={!(historial.data?.length) || enviar.isPending} title="Nuevo chat" aria-label="Nuevo chat"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-ink-2 transition hover:bg-surface-2 disabled:opacity-30"><SquarePen size={14} aria-hidden />Nuevo chat</button>
           <button onClick={onClose} aria-label="Cerrar asistente" className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted hover:text-ink"><X size={16} /></button>
         </header>
 
@@ -134,8 +127,8 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
           ))}
           {pendiente && (
             <>
-              <BurbujaUsuario texto={pendiente} hora={hora(new Date())} />
-              <Escribiendo fases={['Revisando los documentos…', 'Leyendo las páginas relevantes…', 'Redactando la respuesta…']} />
+              <BurbujaUsuario texto={pendiente} />
+              <Escribiendo />
             </>
           )}
 
@@ -183,16 +176,17 @@ export function AsistenteIA({ procedimientoId, abierto, onClose, onIrAArchivos }
         </footer>
       </div>
       <VisorPaginas archivoId={visor?.archivoId ?? null} pagina={visor?.pagina} onClose={() => setVisor(null)} />
+      <ModalNuevoChat abierto={confirmando} mensajes={historial.data?.length ?? 0} ocupado={limpiar.isPending} onCancelar={() => setConfirmando(false)} onConfirmar={() => limpiar.mutate()} />
     </div>,
     document.body,
   );
 }
 
 function Burbuja({ m, onCita, regenerar, ocupado }: { m: MensajeIA; onCita: (marca: string) => void; regenerar?: () => void; ocupado: boolean }) {
-  if (m.rol === 'user') return <BurbujaUsuario texto={m.contenido} hora={hora(m.creadoEn)} />;
+  if (m.rol === 'user') return <BurbujaUsuario texto={m.contenido} />;
   return (
     <BurbujaAsistente
-      hora={hora(m.creadoEn)} copiable={m.contenido}
+      copiable={m.contenido}
       pie={(m.desdeCache || regenerar) && (
         <>
           {m.desdeCache && <span className="text-[11px] text-muted">Respuesta guardada</span>}
