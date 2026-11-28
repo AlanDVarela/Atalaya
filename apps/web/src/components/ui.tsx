@@ -139,7 +139,11 @@ export function Sheet({ abierto, titulo, onClose, children }: { abierto: boolean
   );
 }
 
-export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`${campo} ${p.className ?? ''}`} />;
+const FLECHA = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E\")";
+/** Select con flecha propia: la nativa queda pegada al borde y se ve distinta en cada navegador. */
+export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => (
+  <select {...p} style={{ backgroundImage: FLECHA, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center', ...p.style }} className={`${campo} appearance-none pr-9 ${p.className ?? ''}`} />
+);
 
 /** Logotipo: cuadro con glifo + nombre. */
 export const Logo = ({ claro = false }: { claro?: boolean }) => (
