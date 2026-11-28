@@ -34,6 +34,17 @@ export const LoginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof LoginSchema>;
 
+export const PASSWORD_MIN = 12;
+export const PasswordNuevaSchema = z
+  .string()
+  .min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
+  .max(128, 'La contraseña no puede pasar de 128 caracteres');
+export const CambiarPasswordSchema = z.object({
+  passwordActual: z.string().min(1, 'Escribe tu contraseña actual'),
+  passwordNueva: PasswordNuevaSchema,
+});
+export type CambiarPasswordInput = z.infer<typeof CambiarPasswordSchema>;
+
 // ───────── Procedimiento ─────────
 export const ProcedimientoCreateSchema = z.object({
   titulo: z.string().trim().min(5, 'Mínimo 5 caracteres').max(200),

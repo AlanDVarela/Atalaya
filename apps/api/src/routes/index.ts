@@ -7,7 +7,8 @@ import { DocumentosController } from '../controllers/DocumentosController';
 import { MatrizController } from '../controllers/MatrizController';
 import { IaController } from '../controllers/IaController';
 import { ProcedimientosController } from '../controllers/ProcedimientosController';
-import { requireAuth } from '../middlewares/auth';
+import { env } from '../config/env';
+import { requireAuth, requireAuthPermisivo } from '../middlewares/auth';
 import { requierePermiso } from '../middlewares/requierePermiso';
 
 export const routes = Router();
@@ -15,10 +16,15 @@ export const routes = Router();
 routes.get('/health', (_req, res) => res.json({ ok: true }));
 
 // Auth
-const loginLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false });
+// Límite por IP como segunda barrera (el límite principal es por correo + IP, en AuthService).
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60_000, limit: 100, standardHeaders: true, legacyHeaders: false, skip: () => env.NODE_ENV === 'test',
+});
 routes.post('/auth/login', loginLimiter, AuthController.login);
+routes.post('/auth/refresh', AuthController.refresh);
 routes.post('/auth/logout', AuthController.logout);
-routes.get('/auth/me', requireAuth, AuthController.me);
+routes.get('/auth/me', requireAuthPermisivo, AuthController.me);
+routes.post('/auth/cambiar-password', requireAuthPermisivo, AuthController.cambiarPassword);
 
 // Todo lo demás requiere sesión
 routes.use(requireAuth);

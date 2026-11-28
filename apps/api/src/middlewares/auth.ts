@@ -1,19 +1,46 @@
-import type { RequestHandler } from 'express';
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
+import type { Request, RequestHandler } from 'express';
+import { ACCESS_COOKIE } from '../auth/cookies';
+import { verificarAccess } from '../auth/tokens';
+import { prisma } from '../config/prisma';
 import { HttpError } from '../lib/errors';
-import type { AuthUser } from '../types';
 
-export const COOKIE = 'licitaia_token';
-
-export const requireAuth: RequestHandler = (req, _res, next) => {
-  const token = req.cookies?.[COOKIE];
-  if (!token) throw new HttpError(401, 'Inicia sesión para continuar');
+/** Valida el access token contra la base: usuario activo y tokenVersion vigente. */
+async function cargarUsuario(req: Request) {
+  const token = req.cookies?.[ACCESS_COOKIE];
+  if (!token) throw new HttpError(401, 'Inicia sesión para continuar', undefined, 'NO_AUTENTICADO');
+  let payload;
   try {
-    const p = jwt.verify(token, env.JWT_SECRET) as jwt.JwtPayload & Omit<AuthUser, 'id'>;
-    req.user = { id: p.sub!, dependenciaId: p.dependenciaId, rol: p.rol, nombre: p.nombre };
-    next();
+    payload = verificarAccess(token);
   } catch {
-    throw new HttpError(401, 'Tu sesión expiró. Inicia sesión de nuevo');
+    throw new HttpError(401, 'Tu sesión expiró. Inicia sesión de nuevo', undefined, 'ACCESS_EXPIRADO');
   }
+  const u = await prisma.usuario.findUnique({ where: { id: payload.sub }, include: { dependencia: { select: { nombre: true } } } });
+  // Desactivar al usuario o cambiarle el rol sube tokenVersion: el token vigente deja de servir de inmediato.
+  if (!u || !u.activo || u.tokenVersion !== payload.tv) {
+    throw new HttpError(401, 'Tu sesión ya no es válida. Inicia sesión de nuevo', undefined, 'SESION_INVALIDA');
+  }
+  req.user = {
+    id: u.id,
+    dependenciaId: u.dependenciaId,
+    dependenciaNombre: u.dependencia.nombre,
+    rol: u.rol,
+    nombre: u.nombre,
+    email: u.email,
+    debeCambiarPassword: u.debeCambiarPassword,
+  };
+}
+
+/** Sesión válida Y sin cambio de contraseña pendiente. Es el valor por defecto de todas las rutas. */
+export const requireAuth: RequestHandler = async (req, _res, next) => {
+  await cargarUsuario(req);
+  if (req.user!.debeCambiarPassword) {
+    throw new HttpError(403, 'Debes cambiar tu contraseña para continuar', undefined, 'DEBE_CAMBIAR_PASSWORD');
+  }
+  next();
+};
+
+/** Solo para /auth/me, /auth/cambiar-password: permite entrar con el cambio pendiente. */
+export const requireAuthPermisivo: RequestHandler = async (req, _res, next) => {
+  await cargarUsuario(req);
+  next();
 };
