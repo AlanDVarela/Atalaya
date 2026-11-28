@@ -7,7 +7,8 @@ import { DocumentosController } from '../controllers/DocumentosController';
 import { MatrizController } from '../controllers/MatrizController';
 import { IaController } from '../controllers/IaController';
 import { ProcedimientosController } from '../controllers/ProcedimientosController';
-import { requireAuth, requireRole } from '../middlewares/auth';
+import { requireAuth } from '../middlewares/auth';
+import { requierePermiso } from '../middlewares/requierePermiso';
 
 export const routes = Router();
 
@@ -22,28 +23,30 @@ routes.get('/auth/me', requireAuth, AuthController.me);
 // Todo lo demás requiere sesión
 routes.use(requireAuth);
 
-routes.get('/procedimientos', ProcedimientosController.list);
-routes.post('/procedimientos', requireRole('REQUIRENTE'), ProcedimientosController.create);
-routes.get('/procedimientos/:id', ProcedimientosController.get);
-routes.put('/procedimientos/:id/cuestionario/:paso', requireRole('REQUIRENTE'), ProcedimientosController.guardarPaso);
-routes.get('/procedimientos/:id/alertas', ProcedimientosController.alertas);
-routes.post('/procedimientos/:id/documentos/:tipo', requireRole('REQUIRENTE', 'TECNICO'), DocumentosController.generar);
+const ver = requierePermiso('procedimiento:ver');
+
+routes.get('/procedimientos', ver, ProcedimientosController.list);
+routes.post('/procedimientos', requierePermiso('procedimiento:crear'), ProcedimientosController.create);
+routes.get('/procedimientos/:id', ver, ProcedimientosController.get);
+routes.put('/procedimientos/:id/cuestionario/:paso', requierePermiso('procedimiento:editar'), ProcedimientosController.guardarPaso);
+routes.get('/procedimientos/:id/alertas', ver, ProcedimientosController.alertas);
+routes.post('/procedimientos/:id/documentos/:tipo', requierePermiso('documento:generar'), DocumentosController.generar);
 
 // Evaluación de propuestas (área técnica)
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
-routes.get('/procedimientos/:id/matriz', MatrizController.get);
-routes.post('/procedimientos/:id/licitantes', requireRole('TECNICO'), MatrizController.agregarLicitante);
-routes.post('/licitantes/:id/propuestas', requireRole('TECNICO'), upload.single('archivo'), MatrizController.subirPropuesta);
-routes.get('/propuestas/:id/archivo', MatrizController.descargar);
-routes.put('/procedimientos/:id/matriz/celdas', requireRole('TECNICO'), MatrizController.actualizarCelda);
-routes.post('/procedimientos/:id/matriz/confirmar-sugerencias', requireRole('TECNICO'), MatrizController.confirmarSugerencias);
+routes.get('/procedimientos/:id/matriz', ver, MatrizController.get);
+routes.post('/procedimientos/:id/licitantes', requierePermiso('evaluacion:gestionar'), MatrizController.agregarLicitante);
+routes.post('/licitantes/:id/propuestas', requierePermiso('evaluacion:gestionar'), upload.single('archivo'), MatrizController.subirPropuesta);
+routes.get('/propuestas/:id/archivo', ver, MatrizController.descargar);
+routes.put('/procedimientos/:id/matriz/celdas', requierePermiso('evaluacion:gestionar'), MatrizController.actualizarCelda);
+routes.post('/procedimientos/:id/matriz/confirmar-sugerencias', requierePermiso('evaluacion:gestionar'), MatrizController.confirmarSugerencias);
 
-routes.get('/documentos/:id', DocumentosController.get);
-routes.get('/documentos/:id/exportar', DocumentosController.exportar);
-routes.get('/documentos/:id/preview', DocumentosController.preview);
-routes.post('/documentos/:id/transiciones', DocumentosController.transicion); // el rol se valida en WorkflowService
+routes.get('/documentos/:id', ver, DocumentosController.get);
+routes.get('/documentos/:id/exportar', ver, DocumentosController.exportar);
+routes.get('/documentos/:id/preview', ver, DocumentosController.preview);
+routes.post('/documentos/:id/transiciones', requierePermiso('documento:transicionar'), DocumentosController.transicion); // el rol se valida en WorkflowService
 
-routes.post('/ia/redactar', requireRole('REQUIRENTE', 'TECNICO'), IaController.redactar);
+routes.post('/ia/redactar', requierePermiso('ia:redactar'), IaController.redactar);
 
-routes.get('/bitacora', requireRole('CONTROL_INTERNO'), BitacoraController.list);
-routes.get('/bitacora/verificar', requireRole('CONTROL_INTERNO'), BitacoraController.verificar);
+routes.get('/bitacora', requierePermiso('bitacora:ver'), BitacoraController.list);
+routes.get('/bitacora/verificar', requierePermiso('bitacora:ver'), BitacoraController.verificar);

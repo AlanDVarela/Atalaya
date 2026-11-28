@@ -19,7 +19,8 @@ export const TRANSICIONES: Transicion[] = [
   { accion: 'RECHAZAR', desde: 'PENDIENTE_AUTORIZACION', hacia: 'BORRADOR', roles: ['AUTORIDAD'], requiereComentario: true },
 ];
 
-const puede = (t: Transicion, rol: Rol) => rol === 'ADMIN' || t.roles.includes(rol);
+// El ADMIN no participa en el flujo de procedimientos (sin excepciones).
+const puede = (t: Transicion, rol: Rol) => t.roles.includes(rol);
 
 export const WorkflowService = {
   disponibles: (estado: EstadoDocumento, rol: Rol) =>

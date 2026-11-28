@@ -141,3 +141,5 @@ export const CeldaUpdateSchema = z.object({
   estado: z.enum(['CUMPLE', 'NO_CUMPLE', 'FALTA']),
   comentario: z.string().trim().max(1000).optional(),
 });
+
+export * from './permisos';

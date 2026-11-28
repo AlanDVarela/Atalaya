@@ -1,8 +1,7 @@
 import type { RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
-import type { Rol } from '@licitaia/shared';
 import { env } from '../config/env';
-import { HttpError, forbidden } from '../lib/errors';
+import { HttpError } from '../lib/errors';
 import type { AuthUser } from '../types';
 
 export const COOKIE = 'licitaia_token';
@@ -18,10 +17,3 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
     throw new HttpError(401, 'Tu sesión expiró. Inicia sesión de nuevo');
   }
 };
-
-export const requireRole =
-  (...roles: Rol[]): RequestHandler =>
-  (req, _res, next) => {
-    if (!req.user || (!roles.includes(req.user.rol) && req.user.rol !== 'ADMIN')) throw forbidden();
-    next();
-  };
