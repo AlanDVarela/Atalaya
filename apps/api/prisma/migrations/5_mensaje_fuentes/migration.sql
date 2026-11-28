@@ -1,0 +1,1 @@
+ALTER TABLE "MensajeIA" ADD COLUMN "fuentes" JSONB;

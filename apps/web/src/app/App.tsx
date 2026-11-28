@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { Card, EmptyState } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { AsistenteGeneral } from '../pages/AsistenteGeneral';
 import { Bitacora } from '../pages/Bitacora';
 import { CambiarPassword } from '../pages/CambiarPassword';
 import { ConsumoIA } from '../pages/ConsumoIA';
@@ -50,6 +51,7 @@ export function App() {
       <Route element={<Protegido />}>
         <Route path="/panel" element={<Panel />} />
         <Route path="/guia" element={<Guia />} />
+        <Route path="/asistente" element={<Requiere permiso="ia:usar"><AsistenteGeneral /></Requiere>} />
         <Route path="/procedimientos" element={<Requiere permiso="procedimiento:ver"><Procedimientos /></Requiere>} />
         <Route path="/procedimientos/:id" element={<Requiere permiso="procedimiento:ver"><Expediente /></Requiere>} />
         <Route path="/procedimientos/:id/cuestionario/:paso" element={<Requiere permiso="procedimiento:editar"><Cuestionario /></Requiere>} />

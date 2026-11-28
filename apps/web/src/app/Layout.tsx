@@ -8,6 +8,7 @@ import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 const ITEMS: { to: string; label: string; permiso?: Permiso }[] = [
   { to: '/panel', label: 'Panel' },
   { to: '/procedimientos', label: 'Procedimientos', permiso: 'procedimiento:ver' },
+  { to: '/asistente', label: 'Asistente', permiso: 'ia:usar' },
   { to: '/alertas', label: 'Alertas', permiso: 'procedimiento:ver' },
   { to: '/cambios', label: 'Cambios', permiso: 'procedimiento:ver' },
   { to: '/usuarios', label: 'Usuarios', permiso: 'usuarios:gestionar' },

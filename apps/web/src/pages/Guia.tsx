@@ -69,7 +69,8 @@ export function Guia() {
           <p>Cada documento pasa por tres revisiones. Quien revisa puede <strong>aprobar</strong> o <strong>rechazar con un motivo</strong> (vuelve a borrador). Cuando la autoridad autoriza, desaparece la marca BORRADOR y queda listo para publicarse (la publicación oficial se hace fuera de Atalaya).</p>
         </Paso>
         <Paso n={5} icono={<Bot size={18} />} titulo="Consultar documentos con el Asistente" quien="Con IA · todos los roles">
-          <p>El botón <strong>Asistente</strong> responde preguntas sobre los PDF subidos («¿qué partidas se licitan?») y <strong>cita la página</strong>; al hacer clic en la cita ves la página original junto al texto leído. No dice si algo «cumple»: describe lo que dice el documento.</p>
+          <p>Dentro de un procedimiento, el botón <strong>Asistente</strong> responde preguntas sobre sus PDF («¿qué partidas se licitan?») y <strong>cita la página</strong>; al hacer clic ves la página original junto al texto leído.</p>
+          <p>El menú <strong>Asistente</strong> es un chat general que busca en <strong>todo lo que hay en Atalaya de tu dependencia</strong> —procedimientos, documentos, archivos, historial— y en la ayuda de la plataforma, y responde citando de dónde sale cada dato («¿qué alertas tiene LPL-001?», «¿quién aprobó el anexo?», «¿cómo genero la portada?»). Si no lo encuentra, lo dice. Nunca dice si algo «cumple»: describe lo que dicen los datos.</p>
         </Paso>
         <Paso n={6} icono={<FolderOpen size={18} />} titulo="Evaluar las propuestas de los licitantes" quien="Área técnica">
           <p>Se registran los licitantes y se suben sus propuestas (PDF o Word). El sistema <em>sugiere</em> si cada requisito aparece, con la cita; <strong>la persona confirma cada celda</strong>. Con eso se genera la <strong>Matriz comparativa</strong> y el <strong>Dictamen técnico</strong> (binario: solvente si cumple todos los obligatorios).</p>

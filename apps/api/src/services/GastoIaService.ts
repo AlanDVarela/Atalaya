@@ -24,7 +24,7 @@ export const GastoIaService = {
    * Reserva el costo MÁXIMO posible antes de llamar. Dentro de una transacción con candado, así dos
    * peticiones simultáneas no pueden pasarse del tope juntas. Devuelve el id de la reserva.
    */
-  reservar(d: { usuarioId: string; dependenciaId: string; procedimientoId: string; modelo: string; costoMaxUsd: number; funcion?: 'chat' | 'extraccion' }): Promise<string> {
+  reservar(d: { usuarioId: string; dependenciaId: string; procedimientoId: string; modelo: string; costoMaxUsd: number; funcion?: 'chat' | 'extraccion' | 'rag' }): Promise<string> {
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LLAVE_BLOQUEO})`;
       const r = await tx.usoIA.aggregate({ _sum: { costoUsd: true }, where: { estado: { in: ['OK', 'RESERVADO'] } } });

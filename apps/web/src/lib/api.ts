@@ -120,3 +120,8 @@ export interface UsoIAResumen {
   porFuncion: { funcion: string; llamadas: number; desdeCache: number; costoUsd: number }[];
   porDia: { dia: string; llamadas: number; costoUsd: number }[];
 }
+
+// ───── Asistente general (RAG) ─────
+export interface FuenteRag { n: number; fuente: 'GENERAL' | 'RESUMEN' | 'DATOS' | 'ARCHIVO' | 'HISTORIAL' | 'AYUDA'; titulo: string; procedimientoId: string | null; folio: string | null; archivoId: string | null; pagina: number | null }
+export interface MensajeRag { id: string; rol: 'user' | 'assistant'; contenido: string; creadoEn: string; fuentes: FuenteRag[] }
+export interface RespuestaRag { mensaje: MensajeRag; fuentes: FuenteRag[]; consultados: number; costoUsd: number; aviso: string }

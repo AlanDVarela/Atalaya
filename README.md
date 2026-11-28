@@ -116,6 +116,12 @@ Con `SEED_DEMO=true`, el primer arranque crea **seis procedimientos de ejemplo**
 
 En **Archivos**, el botón **Importar a la captura** hace que la IA lea un PDF ya procesado y **proponga** los datos de los cinco pasos (partidas con especificaciones, fechas, portada, calendario, obligaciones, experiencia). Se muestran precargados con la marca «Sugerido por la IA»; **nada se guarda hasta que la persona lo revisa y pulsa Guardar**, y se pueden descartar. Solo la usa el área requirente; cuenta contra el tope de gasto (`IA_MAX_TOKENS_EXTRACCION`). En modo `mock` usa un extractor de prueba que entiende el formato de los PDF de ejemplo.
 
+## Asistente general (RAG)
+
+El menú **Asistente** es un chat que responde sobre **todo lo que hay en Atalaya de tu dependencia** (datos capturados, estado de los documentos, alertas, texto de los PDF, historial de quién hizo qué) y sobre cómo usar la plataforma, **citando de dónde sale cada dato** (las citas abren el procedimiento o la página del PDF). Si no lo encuentra, dice «No tengo esa información en Atalaya».
+
+Cómo funciona: antes de preguntar al modelo se **recuperan** los fragmentos relevantes con búsqueda de texto completo de PostgreSQL (español, sin acentos ni plurales) y solo se le entregan esos; el índice se actualiza solo cuando cambia un procedimiento. El **aislamiento por dependencia se aplica en la consulta**, no en la interfaz, y el ADMIN no lo usa. Es recuperación **por palabras, no semántica**: no usa embeddings (Anthropic no ofrece un modelo de embeddings; si más adelante se quiere búsqueda por significado hay que añadir uno, p. ej. Voyage, con `pgvector`, que ya viene en la imagen de Postgres).
+
 ## Más documentación
 
 - [DESIGN.md](DESIGN.md) — guía de diseño de la interfaz.
