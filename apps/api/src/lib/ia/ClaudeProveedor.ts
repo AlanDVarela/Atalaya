@@ -11,7 +11,7 @@ export class ClaudeProveedor implements ProveedorIA {
     this.client = new Anthropic({ apiKey, maxRetries: 1 });
   }
 
-  async responder(s: SolicitudIA): Promise<RespuestaIA> {
+  async responder(s: SolicitudIA, opciones: { signal?: AbortSignal } = {}): Promise<RespuestaIA> {
     const r = await this.client.messages.create({
       model: s.modelo,
       max_tokens: s.maxTokens,
@@ -25,7 +25,7 @@ export class ClaudeProveedor implements ProveedorIA {
         { type: 'text', text: s.documentos, cache_control: { type: 'ephemeral' } },
       ],
       messages: s.mensajes.map((m) => ({ role: m.rol, content: m.contenido })),
-    });
+    }, { signal: opciones.signal });
 
     // Se lee por tipo de bloque, no por posición.
     const texto = r.content

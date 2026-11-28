@@ -41,7 +41,7 @@ function armarContexto(fs: FragmentoHallado[]) {
 }
 
 export const AsistenteGeneralService = {
-  async preguntar(user: AuthUser, entrada: { mensaje: string; procedimientoId?: string }) {
+  async preguntar(user: AuthUser, entrada: { mensaje: string; procedimientoId?: string }, signal?: AbortSignal) {
     const pregunta = (entrada.mensaje ?? '').trim();
     if (!pregunta) throw new HttpError(422, 'Escribe tu pregunta');
     if (pregunta.length > 1000) throw new HttpError(422, 'La pregunta no puede pasar de 1000 caracteres');
@@ -69,15 +69,19 @@ export const AsistenteGeneralService = {
     });
     let r;
     try {
-      r = await proveedorIA().responder({ modelo, sistemaBase: SISTEMA_RAG, documentos: contexto, mensajes, maxTokens: env.IA_MAX_TOKENS_RESPUESTA });
+      r = await proveedorIA().responder({ modelo, sistemaBase: SISTEMA_RAG, documentos: contexto, mensajes, maxTokens: env.IA_MAX_TOKENS_RESPUESTA }, { signal });
     } catch (e) {
       await GastoIaService.fallar(reservaId);
+      // La persona detuvo la respuesta: no se guarda nada y no se cuenta costo.
+      if (signal?.aborted) throw new HttpError(499, 'Respuesta detenida', undefined, 'DETENIDA');
       if (e instanceof HttpError) throw e;
       console.error('[ia] fallo del asistente general:', (e as Error).name);
       throw new HttpError(502, 'No se pudo consultar a la IA en este momento. Intenta de nuevo.', undefined, 'IA_FALLO');
     }
     const costo = costoUsd(modelo, r.uso);
     await GastoIaService.confirmar(reservaId, r.uso, costo);
+    // La respuesta llegó, pero la persona ya había pulsado «Detener»: se cuenta el costo (ya se gastó) y NO se guarda la conversación.
+    if (signal?.aborted) throw new HttpError(499, 'Respuesta detenida', undefined, 'DETENIDA');
 
     let texto = r.texto || 'No tengo esa información en Atalaya.';
     if (r.detenidoPor === 'max_tokens') texto += '\n\n(La respuesta se cortó por el límite de longitud. Pregunta por partes.)';

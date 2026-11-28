@@ -14,7 +14,7 @@ export class ApiError extends Error {
 const BASE_HEADERS = { 'X-Requested-With': 'licitaia' };
 export const EVENTO_SESION_EXPIRADA = 'licitaia:sesion-expirada';
 
-type Init = { method?: string; body?: unknown };
+type Init = { method?: string; body?: unknown; /** Permite cancelar la petición (p. ej. «Detener» en el chat). */ signal?: AbortSignal };
 
 function enviar(path: string, init: Init) {
   const esForm = init.body instanceof FormData;
@@ -23,6 +23,7 @@ function enviar(path: string, init: Init) {
     headers: { ...BASE_HEADERS, ...(init.body && !esForm ? { 'Content-Type': 'application/json' } : {}) },
     body: esForm ? (init.body as FormData) : init.body ? JSON.stringify(init.body) : undefined,
     credentials: 'same-origin',
+    signal: init.signal,
   });
 }
 

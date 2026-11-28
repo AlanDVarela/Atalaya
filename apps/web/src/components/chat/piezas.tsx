@@ -3,9 +3,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 export const hora = (iso: string | Date) => new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
 
-/** Mensaje de la persona: un globo discreto a la derecha. */
-export const BurbujaUsuario = ({ texto }: { texto: string; hora?: string }) => (
-  <div className="fade-in ml-auto max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-4 py-2.5 text-[14px] leading-relaxed text-ink">{texto}</div>
+/** Mensaje de la persona: globo negro a la derecha. */
+export const BurbujaUsuario = ({ texto, fecha }: { texto: string; hora?: string; fecha?: string | Date }) => (
+  <div title={fecha ? new Date(fecha).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : undefined}
+    className="fade-in ml-auto max-w-[80%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[14px] leading-relaxed text-white">{texto}</div>
 );
 
 const Avatar = () => <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-white" aria-hidden><Bot size={14} /></span>;

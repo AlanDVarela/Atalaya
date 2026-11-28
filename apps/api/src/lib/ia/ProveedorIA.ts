@@ -23,5 +23,6 @@ export interface RespuestaIA {
 
 /** Punto único de contacto con el modelo. Hay una implementación real y una de pruebas. */
 export interface ProveedorIA {
-  responder(s: SolicitudIA): Promise<RespuestaIA>;
+  /** `signal` permite cancelar la llamada (la persona detuvo la respuesta o cerró la página). */
+  responder(s: SolicitudIA, opciones?: { signal?: AbortSignal }): Promise<RespuestaIA>;
 }

@@ -80,6 +80,7 @@ routes.post('/archivos/:id/ocr', requierePermiso('archivo:subir'), ArchivosContr
 routes.post('/procedimientos/:id/importacion', requierePermiso('ia:importar'), IaChatController.importar);
 routes.delete('/procedimientos/:id/importacion', requierePermiso('ia:importar'), IaChatController.descartarImportacion);
 routes.post('/ia/asistente', requierePermiso('ia:usar'), IaChatController.asistente);
+routes.post('/ia/asistente/cancelar', requierePermiso('ia:usar'), IaChatController.cancelarAsistente);
 routes.get('/ia/asistente/mensajes', requierePermiso('ia:usar'), IaChatController.asistenteHistorial);
 routes.delete('/ia/asistente/mensajes', requierePermiso('ia:usar'), IaChatController.asistenteLimpiar);
 routes.get('/ia/estado', requierePermiso('ia:usar'), IaChatController.estado);

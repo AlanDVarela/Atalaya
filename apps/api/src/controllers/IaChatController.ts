@@ -4,6 +4,7 @@ import { parse } from '../middlewares/validate';
 import { ChatIaService } from '../services/ChatIaService';
 import { GastoIaService } from '../services/GastoIaService';
 import { env } from '../config/env';
+import { cancelar, liberar, registrar } from '../lib/cancelaciones';
 import { AsistenteGeneralService } from '../services/AsistenteGeneralService';
 import { ImportacionIaService } from '../services/ImportacionIaService';
 
@@ -17,14 +18,35 @@ const ChatSchema = z.object({
 
 const ImportarSchema = z.object({ archivoId: z.string().min(1) });
 
-const AsistenteSchema = z.object({ mensaje: z.string().min(1, 'Escribe tu pregunta').max(1000, 'La pregunta no puede pasar de 1000 caracteres'), procedimientoId: z.string().optional() });
+const AsistenteSchema = z.object({
+  mensaje: z.string().min(1, 'Escribe tu pregunta').max(1000, 'La pregunta no puede pasar de 1000 caracteres'),
+  procedimientoId: z.string().optional(),
+  /** Identifica la pregunta para poder cancelarla con «Detener». */
+  peticionId: z.string().uuid().optional(),
+});
+const CancelarSchema = z.object({ peticionId: z.string().uuid() });
 
 export const IaChatController = {
   estado(_req: Request, res: Response) {
     res.json({ modo: env.IA_MODO, modelo: env.IA_MODELO });
   },
   async asistente(req: Request, res: Response) {
-    res.json(await AsistenteGeneralService.preguntar(req.user!, parse(AsistenteSchema, req.body)));
+    const entrada = parse(AsistenteSchema, req.body);
+    // Se cancela la llamada al modelo si la persona pulsa «Detener» (por su peticionId) o si se cierra la conexión.
+    const ac = registrar(entrada.peticionId, req.user!.id);
+    res.on('close', () => { if (!res.writableFinished) ac.abort(); });
+    try {
+      res.json(await AsistenteGeneralService.preguntar(req.user!, entrada, ac.signal));
+    } catch (e) {
+      if (ac.signal.aborted) { if (!res.headersSent) res.status(499).json({ error: 'Respuesta detenida', codigo: 'DETENIDA' }); return; }
+      throw e;
+    } finally {
+      liberar(entrada.peticionId);
+    }
+  },
+  cancelarAsistente(req: Request, res: Response) {
+    cancelar(parse(CancelarSchema, req.body).peticionId, req.user!.id);
+    res.status(204).end();
   },
   async asistenteHistorial(req: Request, res: Response) {
     res.json(await AsistenteGeneralService.historial(req.user!));

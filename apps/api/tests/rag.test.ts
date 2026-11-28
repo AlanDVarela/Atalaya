@@ -3,6 +3,7 @@ import { PASOS_ANEXO } from '@licitaia/shared';
 import { prisma } from '../src/config/prisma';
 import { proveedorIA } from '../src/lib/ia';
 import { consultaTsquery, foliosMencionados, fragmentosDeDatos, partir, terminos } from '../src/lib/ia/rag';
+import { AsistenteGeneralService } from '../src/services/AsistenteGeneralService';
 import { IndiceRagService } from '../src/services/IndiceRagService';
 import { CSRF, crearDependencia, crearUsuario, entrar, type Navegador } from './helpers';
 
@@ -136,6 +137,41 @@ describe('asistente general (RAG, IA_MODO=mock)', () => {
     const previos = espia.mock.calls[0]![0].mensajes.slice(0, -1);
     expect(previos.length).toBeGreaterThan(0);
     expect(previos.map((m) => m.contenido).join(' ')).not.toMatch(/\[F\d+\]/);
+    vi.restoreAllMocks();
+  });
+
+  it('detener la respuesta cancela la llamada, no guarda nada y no cuesta', async () => {
+    const { u, dep } = await escenario();
+    vi.spyOn(proveedorIA(), 'responder').mockImplementation((_s, o) => new Promise((_ok, no) => { o?.signal?.addEventListener('abort', () => no(new Error('abortado'))); }));
+    const ac = new AbortController();
+    const promesa = AsistenteGeneralService.preguntar({ id: u.id, dependenciaId: dep.id, dependenciaNombre: 'x', rol: 'REQUIRENTE', nombre: 'x', email: u.email, debeCambiarPassword: false }, { mensaje: 'garantía de las laptops' }, ac.signal);
+    setTimeout(() => ac.abort(), 150);
+    await expect(promesa).rejects.toMatchObject({ codigo: 'DETENIDA' });
+    const uso = await prisma.usoIA.findMany({ where: { usuarioId: u.id, funcion: 'rag' } });
+    expect(uso).toHaveLength(1);
+    expect(uso[0]).toMatchObject({ estado: 'FALLIDO' });
+    expect(Number(uso[0]!.costoUsd)).toBe(0);
+    expect(await prisma.mensajeIA.count({ where: { usuarioId: u.id, procedimientoId: 'GENERAL' } })).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it('si la respuesta llega justo después de «Detener», no se guarda la conversación pero sí se cuenta el costo', async () => {
+    const { u, dep } = await escenario();
+    const ac = new AbortController();
+    vi.spyOn(proveedorIA(), 'responder').mockImplementation(async () => { ac.abort(); return { texto: 'Respuesta tardía', modelo: 'm', detenidoPor: 'fin', uso: { inputTokens: 100, outputTokens: 20, cacheWriteTokens: 0, cacheReadTokens: 0 } }; });
+    await expect(AsistenteGeneralService.preguntar({ id: u.id, dependenciaId: dep.id, dependenciaNombre: 'x', rol: 'REQUIRENTE', nombre: 'x', email: u.email, debeCambiarPassword: false }, { mensaje: 'garantía de las laptops' }, ac.signal)).rejects.toMatchObject({ codigo: 'DETENIDA' });
+    const uso = await prisma.usoIA.findMany({ where: { usuarioId: u.id, funcion: 'rag' } });
+    expect(uso[0]).toMatchObject({ estado: 'OK' });
+    expect(Number(uso[0]!.costoUsd)).toBeGreaterThan(0);
+    expect(await prisma.mensajeIA.count({ where: { usuarioId: u.id, procedimientoId: 'GENERAL' } })).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it('las respuestas se piden breves', async () => {
+    const { n } = await escenario();
+    const espia = vi.spyOn(proveedorIA(), 'responder');
+    await preguntar(n, '¿qué procedimientos hay?');
+    expect(espia.mock.calls[0]![0].sistemaBase).toMatch(/Sé BREVE/);
     vi.restoreAllMocks();
   });
 
