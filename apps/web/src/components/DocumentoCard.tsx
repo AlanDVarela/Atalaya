@@ -16,12 +16,12 @@ const ACCION_ETIQUETA: Record<string, string> = {
 };
 
 export function DocumentoCard({ tipo, p }: { tipo: TipoDoc; p: ProcedimientoDetalle }) {
-  const { usuario, aiEnabled } = useAuth();
+  const { puede: tienePerm, aiEnabled } = useAuth();
   const qc = useQueryClient();
   const doc = p.documentos.find((d) => d.tipo === tipo);
   const pre = p.precondiciones[tipo];
   const [conIA, setConIA] = useState(false);
-  const puedeGenerar = ['REQUIRENTE', 'TECNICO', 'ADMIN'].includes(usuario?.rol ?? '');
+  const puedeGenerar = tienePerm('documento:generar');
   const info = INFO[tipo];
 
   const generar = useMutation({

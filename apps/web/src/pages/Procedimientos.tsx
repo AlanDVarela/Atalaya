@@ -2,16 +2,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProcedimientoCreateSchema } from '@licitaia/shared';
 import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, EmptyState, ErrorMsg, Field, GroupedList, Input, LargeTitle, ListRow, StatusBadge } from '../components/ui';
 import { api, type ProcedimientoResumen } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
 export function Procedimientos() {
-  const { usuario } = useAuth();
+  const { puede } = useAuth();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [abierto, setAbierto] = useState(false);
+  const [sp] = useSearchParams();
+  const [abierto, setAbierto] = useState(sp.get('nuevo') === '1' && puede('procedimiento:crear'));
   const [titulo, setTitulo] = useState('');
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ export function Procedimientos() {
     crear.mutate(v.data.titulo);
   }
 
-  const puedeCrear = usuario?.rol === 'REQUIRENTE' || usuario?.rol === 'ADMIN';
+  const puedeCrear = puede('procedimiento:crear');
 
   return (
     <>

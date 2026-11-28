@@ -26,9 +26,9 @@ function CeldaBtn({ c, onClick, nombre }: { c: Celda; onClick: () => void; nombr
 }
 
 export function TabMatriz({ procedimientoId }: { procedimientoId: string }) {
-  const { usuario } = useAuth();
+  const { puede: tienePerm } = useAuth();
   const qc = useQueryClient();
-  const puede = usuario?.rol === 'TECNICO' || usuario?.rol === 'ADMIN';
+  const puede = tienePerm('evaluacion:gestionar');
   const { data: m, error } = useQuery({ queryKey: ['matriz', procedimientoId], queryFn: () => api<Matriz>(`/procedimientos/${procedimientoId}/matriz`) });
   const [sel, setSel] = useState<{ l: string; r: string } | null>(null);
   const refrescar = () => { qc.invalidateQueries({ queryKey: ['matriz', procedimientoId] }); qc.invalidateQueries({ queryKey: ['procedimiento', procedimientoId] }); };

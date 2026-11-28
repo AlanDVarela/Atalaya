@@ -1,9 +1,22 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, type ReactNode } from 'react';
-import { api, type Usuario } from './api';
+import { tienePermiso, type Permiso, type Rol } from '@licitaia/shared';
+import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
+import { EVENTO_SESION_EXPIRADA, api, type Usuario } from './api';
 
-interface Ctx { usuario: Usuario | null; aiEnabled: boolean; cargando: boolean; salir: () => Promise<void> }
-const AuthCtx = createContext<Ctx>({ usuario: null, aiEnabled: false, cargando: true, salir: async () => {} });
+interface Ctx {
+  usuario: Usuario | null;
+  aiEnabled: boolean;
+  cargando: boolean;
+  /** Solo oculta lo que no corresponde: el servidor vuelve a verificar cada permiso. */
+  puede: (permiso: Permiso) => boolean;
+  entrar: (email: string, password: string) => Promise<void>;
+  salir: () => Promise<void>;
+  recargar: () => Promise<unknown>;
+}
+const AuthCtx = createContext<Ctx>({
+  usuario: null, aiEnabled: false, cargando: true, puede: () => false,
+  entrar: async () => {}, salir: async () => {}, recargar: async () => {},
+});
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
@@ -12,12 +25,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: () => api<{ usuario: Usuario; aiEnabled: boolean }>('/auth/me').catch(() => null),
     retry: false,
   });
+
+  // Si el servidor dice que la sesión ya no sirve (renovación fallida), se vuelve al login.
+  useEffect(() => {
+    const h = () => {
+      qc.clear();
+      qc.setQueryData(['me'], null);
+    };
+    window.addEventListener(EVENTO_SESION_EXPIRADA, h);
+    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, h);
+  }, [qc]);
+
+  const usuario = data?.usuario ?? null;
+  const puede = useCallback((p: Permiso) => !!usuario && tienePermiso(usuario.rol as Rol, p), [usuario]);
+
+  const entrar = async (email: string, password: string) => {
+    await api('/auth/login', { body: { email, password } });
+    await qc.invalidateQueries({ queryKey: ['me'] });
+  };
   const salir = async () => {
-    await api('/auth/logout', { method: 'POST', body: {} });
+    await api('/auth/logout', { method: 'POST', body: {} }).catch(() => undefined);
     qc.clear();
     qc.setQueryData(['me'], null);
   };
-  return <AuthCtx.Provider value={{ usuario: data?.usuario ?? null, aiEnabled: data?.aiEnabled ?? false, cargando: isLoading, salir }}>{children}</AuthCtx.Provider>;
+
+  return (
+    <AuthCtx.Provider value={{ usuario, aiEnabled: data?.aiEnabled ?? false, cargando: isLoading, puede, entrar, salir, recargar: () => qc.invalidateQueries({ queryKey: ['me'] }) }}>
+      {children}
+    </AuthCtx.Provider>
+  );
 }
 export const useAuth = () => useContext(AuthCtx);
 

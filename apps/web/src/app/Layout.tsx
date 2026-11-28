@@ -1,34 +1,55 @@
-import { FileText, LogOut, ShieldCheck } from 'lucide-react';
+import type { Permiso } from '@licitaia/shared';
+import { LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
+import { Logo, Menu } from '../components/ui';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 
-const item = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition ${isActive ? 'bg-accent/12 text-accent' : 'text-ink hover:bg-sep'}`;
+const ITEMS: { to: string; label: string; permiso?: Permiso }[] = [
+  { to: '/panel', label: 'Panel' },
+  { to: '/procedimientos', label: 'Procedimientos', permiso: 'procedimiento:ver' },
+  { to: '/alertas', label: 'Alertas', permiso: 'procedimiento:ver' },
+  { to: '/cambios', label: 'Cambios', permiso: 'procedimiento:ver' },
+  { to: '/usuarios', label: 'Usuarios', permiso: 'usuarios:gestionar' },
+  { to: '/bitacora', label: 'Bitácora', permiso: 'bitacora:ver' },
+];
 
+const pildora = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-[14px] font-medium transition ${isActive ? 'border border-sep bg-bg text-ink' : 'border border-transparent text-ink-2 hover:bg-surface-2'}`;
+
+/** Barra superior flotante en píldora (DESIGN.md §3). Solo se muestran los ítems que el rol puede usar. */
 export function Layout({ children }: { children: ReactNode }) {
-  const { usuario, salir } = useAuth();
-  const veBitacora = usuario?.rol === 'CONTROL_INTERNO' || usuario?.rol === 'ADMIN';
+  const { usuario, puede, salir } = useAuth();
+  const inicial = (usuario?.nombre ?? '?').trim().charAt(0).toUpperCase();
   return (
-    <div className="flex h-full flex-col md:flex-row">
-      <aside className="glass sticky top-0 z-20 flex shrink-0 items-center gap-2 border-b border-sep p-3 md:h-full md:w-60 md:flex-col md:items-stretch md:border-b-0 md:border-r md:p-4">
-        <div className="px-2 text-[17px] font-bold tracking-tight md:mb-4 md:py-2">LicitaIA <span className="text-accent">Jalisco</span></div>
-        <nav aria-label="Principal" className="flex gap-1 md:flex-col">
-          <NavLink to="/procedimientos" className={item}><FileText size={18} aria-hidden />Procedimientos</NavLink>
-          {veBitacora && <NavLink to="/bitacora" className={item}><ShieldCheck size={18} aria-hidden />Bitácora</NavLink>}
-        </nav>
-        <div className="ml-auto md:ml-0 md:mt-auto">
-          <div className="hidden px-2 pb-2 md:block">
-            <div className="text-[14px] font-semibold">{usuario?.nombre}</div>
-            <div className="text-[12px] text-muted">{ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol}</div>
+    <div className="relative min-h-screen">
+      <div className="rejilla pointer-events-none absolute inset-x-0 top-0 h-[480px]" aria-hidden />
+      <header className="sticky top-0 z-30 px-3 pt-3 md:px-6 md:pt-4">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 rounded-full bg-card/85 px-4 shadow-nav backdrop-blur-md">
+          <Logo />
+          <nav aria-label="Principal" className="mx-2 hidden flex-1 items-center justify-center gap-1 md:flex">
+            {ITEMS.filter((i) => !i.permiso || puede(i.permiso)).map((i) => (
+              <NavLink key={i.to} to={i.to} className={pildora}>{i.label}</NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <div className="hidden text-right leading-tight sm:block">
+              <div className="text-[13px] font-medium">{usuario?.nombre}</div>
+              <div className="text-[11px] text-muted">{ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol}</div>
+            </div>
+            <div className="grid size-8 place-items-center rounded-full bg-primary text-[13px] font-semibold text-white" aria-hidden>{inicial}</div>
+            <Menu etiqueta="Cuenta" acciones={[{ label: 'Cerrar sesión', onClick: () => void salir() }]} />
           </div>
-          <button onClick={salir} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-muted transition hover:bg-sep" aria-label="Cerrar sesión">
-            <LogOut size={18} aria-hidden /><span className="hidden md:inline">Cerrar sesión</span>
-          </button>
         </div>
-      </aside>
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="fade-in mx-auto max-w-4xl px-4 py-8 md:px-10 md:py-12">{children}</div>
+        {/* En pantallas chicas la navegación pasa a una fila desplazable. */}
+        <nav aria-label="Principal (móvil)" className="mx-auto mt-2 flex max-w-[1200px] gap-1 overflow-x-auto md:hidden">
+          {ITEMS.filter((i) => !i.permiso || puede(i.permiso)).map((i) => (
+            <NavLink key={i.to} to={i.to} className={pildora}>{i.label}</NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="relative mx-auto max-w-[1200px] px-4 pb-12 pt-8 md:px-6 md:pt-10">
+        <div className="fade-in">{children}</div>
       </main>
     </div>
   );

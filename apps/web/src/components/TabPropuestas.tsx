@@ -9,9 +9,9 @@ import { Button, Card, EmptyState, ErrorMsg, Field, Input } from './ui';
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 export function TabPropuestas({ procedimientoId }: { procedimientoId: string }) {
-  const { usuario } = useAuth();
+  const { puede: tienePerm } = useAuth();
   const qc = useQueryClient();
-  const puede = usuario?.rol === 'TECNICO' || usuario?.rol === 'ADMIN';
+  const puede = tienePerm('evaluacion:gestionar');
   const { data: m } = useQuery({ queryKey: ['matriz', procedimientoId], queryFn: () => api<Matriz>(`/procedimientos/${procedimientoId}/matriz`) });
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ['matriz', procedimientoId] });

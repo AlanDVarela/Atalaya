@@ -1,23 +1,73 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public detalle?: { campo: string; mensaje: string }[]) {
+  constructor(
+    public status: number,
+    message: string,
+    public detalle?: { campo: string; mensaje: string }[],
+    /** Código estable del servidor (p. ej. DEBE_CAMBIAR_PASSWORD, LOGIN_BLOQUEADO). */
+    public codigo?: string,
+  ) {
     super(message);
   }
 }
 
-export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+/** Defensa CSRF: el servidor exige este encabezado en toda petición que modifica datos. */
+const BASE_HEADERS = { 'X-Requested-With': 'licitaia' };
+export const EVENTO_SESION_EXPIRADA = 'licitaia:sesion-expirada';
+
+type Init = { method?: string; body?: unknown };
+
+function enviar(path: string, init: Init) {
+  const esForm = init.body instanceof FormData;
+  return fetch(`/api${path}`, {
     method: init.method ?? (init.body ? 'POST' : 'GET'),
-    headers: init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
-    body: init.body instanceof FormData ? init.body : init.body ? JSON.stringify(init.body) : undefined,
+    headers: { ...BASE_HEADERS, ...(init.body && !esForm ? { 'Content-Type': 'application/json' } : {}) },
+    body: esForm ? (init.body as FormData) : init.body ? JSON.stringify(init.body) : undefined,
     credentials: 'same-origin',
   });
+}
+
+// Una sola renovación a la vez: varias peticiones que fallan juntas comparten el mismo refresh.
+let renovando: Promise<boolean> | null = null;
+const renovar = () =>
+  (renovando ??= fetch('/api/auth/refresh', { method: 'POST', headers: BASE_HEADERS, credentials: 'same-origin' })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      renovando = null;
+    }));
+
+export async function api<T = unknown>(path: string, init: Init = {}): Promise<T> {
+  let res = await enviar(path, init);
+  // El access token dura 15 min: ante un 401 se intenta renovar una vez y se repite la petición.
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    if (await renovar()) res = await enviar(path, init);
+    else window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? 'Error inesperado', data.detalle);
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
+    throw new ApiError(res.status, data.error ?? 'Error inesperado', data.detalle, data.codigo);
+  }
   return data as T;
 }
 
-export interface Usuario { id: string; nombre: string; rol: string; email?: string }
+export interface Usuario {
+  id: string;
+  nombre: string;
+  rol: string;
+  email: string;
+  dependenciaId: string;
+  dependenciaNombre?: string;
+  debeCambiarPassword: boolean;
+}
+export interface UsuarioAdmin extends Usuario {
+  activo: boolean;
+  dependenciaNombre: string;
+  ultimoAcceso: string | null;
+  creadoEn: string;
+}
+export interface Dependencia { id: string; nombre: string; municipio: string | null }
 export interface ProcedimientoResumen {
   id: string; folio: string; titulo: string; estado: string; creadoEn: string;
   pasosCompletos: string[]; documentos: { tipo: string; estado: string }[];

@@ -1,20 +1,19 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { LoginSchema } from '@licitaia/shared';
+import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Button, Card, ErrorMsg, Field, Input } from '../components/ui';
-import { api } from '../lib/api';
+import { Button, ErrorMsg, Field, Input, Logo } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
 export function Login() {
-  const { usuario } = useAuth();
-  const qc = useQueryClient();
+  const { usuario, entrar } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [ver, setVer] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  if (usuario) return <Navigate to="/procedimientos" replace />;
+  if (usuario) return <Navigate to={usuario.debeCambiarPassword ? '/cambiar-password' : '/panel'} replace />;
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -23,8 +22,7 @@ export function Login() {
     if (!v.success) return setError(new Error(v.error.issues[0]!.message));
     setEnviando(true);
     try {
-      await api('/auth/login', { body: v.data });
-      await qc.invalidateQueries({ queryKey: ['me'] });
+      await entrar(v.data.email, v.data.password);
     } catch (err) {
       setError(err as Error);
     } finally {
@@ -33,18 +31,39 @@ export function Login() {
   }
 
   return (
-    <div className="grid h-full place-items-center px-4">
-      <Card className="fade-in w-full max-w-sm p-8">
-        <h1 className="text-center text-[28px] font-bold tracking-tight">LicitaIA <span className="text-accent">Jalisco</span></h1>
-        <p className="mb-6 mt-1 text-center text-[15px] text-muted">Inicia sesión para continuar</p>
-        <form onSubmit={enviar} className="space-y-4" noValidate>
-          <Field label="Correo"><Input type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          <Field label="Contraseña"><Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          <ErrorMsg error={error} />
-          <Button type="submit" className="w-full" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
-        </form>
-        <p className="mt-6 text-center text-[12px] text-muted">Entorno de desarrollo · usuarios demo en el README</p>
-      </Card>
+    <div className="grid min-h-screen bg-card lg:grid-cols-2">
+      <section className="flex flex-col px-6 py-6 sm:px-12">
+        <Logo />
+        <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center py-12">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">Inicia sesión</h1>
+          <p className="mb-6 mt-1 text-[14px] text-muted">Acceso para personal de las dependencias</p>
+          <form onSubmit={enviar} className="space-y-4" noValidate>
+            <Field label="Correo"><Input type="email" autoComplete="username" autoFocus placeholder="tu.correo@dependencia.gob.mx" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+            <Field label="Contraseña">
+              <div className="relative">
+                <Input type={ver ? 'text' : 'password'} autoComplete="current-password" className="pr-11" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-ink">
+                  {ver ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+                </button>
+              </div>
+            </Field>
+            <ErrorMsg error={error} />
+            <Button type="submit" className="w-full" disabled={enviando} aria-busy={enviando}>{enviando ? 'Entrando…' : 'Iniciar sesión'}</Button>
+          </form>
+          <p className="mt-6 text-center text-[12px] text-muted">¿Problemas para entrar? Contacta al administrador de tu dependencia.</p>
+        </div>
+      </section>
+
+      <aside className="hero relative m-4 hidden overflow-hidden rounded-[20px] lg:flex lg:items-center lg:justify-center" aria-hidden>
+        <div className="cristal mx-10 max-w-md rounded-3xl p-8">
+          <p className="font-serif text-[34px] italic leading-[1.15]">Bases de licitación claras, revisadas y a tiempo.</p>
+          <div className="mt-8 flex flex-wrap gap-2 text-[12px]">
+            <span className="cristal rounded-xl px-3 py-2">Borrador siempre revisable</span>
+            <span className="cristal rounded-xl px-3 py-2">Reglas deterministas</span>
+          </div>
+        </div>
+      </aside>
     </div>
   );
 }
