@@ -19,6 +19,10 @@ El código no sabe si corre en Docker o en AWS. Solo cambian variables de entorn
 
 ## 2. Diagrama
 
+![Arquitectura propuesta en AWS](diagramas/arquitectura-aws.png)
+
+Mismo diagrama en texto:
+
 ```
 Usuario ──HTTPS──► CloudFront ──► S3 (web estática, build de Vite)
                       │

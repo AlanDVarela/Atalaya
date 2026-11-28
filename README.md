@@ -1,7 +1,58 @@
-# Atalaya — MVP (arranque en Docker)
+<p align="center">
+  <img src="apps/web/public/atalaya-logo.png" alt="Atalaya" height="64">
+</p>
+
+# Atalaya
+
+**Apoyo documental para las compras públicas de Jalisco.** Atalaya ayuda a las áreas requirentes de una dependencia a preparar el **Anexo técnico, la Portada y el Calendario** de una solicitud de compra, con revisión mientras se escribe, borrador siempre y una bitácora que registra quién hizo qué.
+
+> Proyecto integrador (ITESO). Nombre de trabajo en el reporte técnico: *LicitaIA Jalisco*.
+
+## La idea principal
+
+**El problema.** Los documentos de una contratación pública (anexos técnicos, dictámenes, fallos) se arman a mano entre varias áreas —requirente, técnica, administrativa y jurídica— con formatos, hojas de cálculo y correos. Eso produce **omisiones, inconsistencias, formatos poco estandarizados** y poca trazabilidad de quién decidió qué y con qué fundamento. La mayoría de las herramientas disponibles sirven a los proveedores que quieren ganar licitaciones; casi ninguna al **lado comprador**, que es el que redacta los documentos.
+
+**Lo que hacemos.** Se captura una sola vez lo que se necesita comprar y Atalaya:
+
+1. **Guía la captura** en 5 pasos y **valida en tiempo real** con reglas fijas (fechas en orden, partidas con garantía, registro que termina 10 minutos antes del acto…). Cada alerta lleva a donde se corrige.
+2. **Guarda un borrador automático**, aunque el paso esté incompleto.
+3. **Genera los documentos** en el formato estándar: Portada, Calendario y Anexo técnico, con marca BORRADOR (Word o PDF).
+4. **Lleva la autorización**: revisión técnica → jurídica → autoridad, con barra de estado y rechazo con motivo.
+5. **Registra todo** en una bitácora de solo adición con cadena de hashes, consultable por control interno.
+
+**Principio: apoyo, no sustitución.** Todo sale como *borrador* hasta que una persona competente lo autoriza. Las reglas son deterministas; la IA solo ayuda a **leer PDF y precargar datos** y a **responder preguntas citando de dónde sale cada dato**. No adjudica, no emite dictámenes y no decide si algo cumple.
+
+**Hacia dónde vamos.** Primero, hacerlo bien para un tipo de procedimiento (licitación pública de bienes y servicios generales). Después: matriz comparativa de propuestas, dictamen técnico y proyecto de fallo, consulta del padrón de proveedores y más dependencias y municipios de Jalisco. Ver [Siguientes pasos](#siguientes-pasos).
+
+## Cómo funciona
+
+<p align="center"><img src="docs/diagramas/flujo-solicitud.png" alt="Flujo de una solicitud de compra" width="100%"></p>
+
+## Estado actual
+
+| Área | Qué hay hoy |
+| --- | --- |
+| **Alcance** | Solicitud de compra → Anexo técnico, Portada y Calendario. |
+| **Captura** | 5 pasos (datos generales, partidas, requisitos, fechas, portada y calendario). Plantillas de especificaciones (cómputo, vehículos). Validación en vivo con el mismo esquema Zod que el servidor, avance por paso y **borrador automático** que se restaura al volver. |
+| **Alertas** | Reglas `REQ-001…012` ([motor](apps/api/src/rules/README.md)); en el expediente cada alerta abre el paso donde se corrige. |
+| **Documentos** | Portada, Calendario y Anexo técnico en HTML imprimible y Word; versiones comparables; marca BORRADOR hasta autorizar. |
+| **Revisión** | Técnica → jurídica → autoridad, con **barra de estado** por documento y rechazo con motivo. |
+| **Bases de referencia** | Se suben PDF (texto nativo u **OCR** con Tesseract en español) y la IA **propone** los datos de la captura; nada se guarda hasta que la persona lo revisa. |
+| **Asistente** | Chat general con **RAG** (búsqueda de texto completo en PostgreSQL) sobre lo que hay en Atalaya de la dependencia, con citas con enlace. Se puede limitar a una solicitud. |
+| **Seguridad** | Cookies `httpOnly`, access token de 15 min y refresh rotatorio de 7 días, CSRF, bloqueo por intentos, roles como datos, **aislamiento por dependencia en cada consulta**, bitácora con hash. |
+| **Administración** | Usuarios y roles (el ADMIN no ve solicitudes), consumo de IA con tope de gasto, bitácora. |
+| **Fuera de la interfaz hoy** | Propuestas de licitantes, matriz comparativa y dictamen: el backend existe, pero se ocultaron para acotar el MVP. |
+
+Roles: área requirente, técnica, jurídica, autoridad, control interno y administrador ([permisos](packages/shared/src/permisos.ts)).
+
+## Cómo está hoy en local
+
+Todo corre con **Docker Compose**; no hace falta nada en la nube. La IA va en modo **mock** por defecto: ninguna llamada a internet.
+
+<p align="center"><img src="docs/diagramas/arquitectura-local.png" alt="Arquitectura local con Docker Compose" width="100%"></p>
 
 ```bash
-cp .env.example .env     # ya existe un .env de desarrollo; edítalo si quieres
+cp .env.example .env     # ya hay un .env de desarrollo; edítalo si quieres
 npm run up               # = docker compose up --build
 ```
 
@@ -11,17 +62,13 @@ npm run up               # = docker compose up --build
 | API | http://localhost:3100/api/health |
 | S3 simulado (s3mock) | http://localhost:9090 · bucket `licitaia-docs` |
 | Postgres | `localhost:5433` (`licitaia` / `licitaia_dev`) |
-| Redis | `localhost:6380` |
+| Redis | `localhost:6380` (levantado, sin uso todavía) |
 
-La IA corre en modo **mock** (`LLM_PROVIDER=mock`): no sale ninguna llamada a internet.
+**Pila.** React 18 + Vite + Tailwind 4 · Express + Prisma + Zod · PostgreSQL 16 con `pgvector` · s3mock · Tesseract + poppler · Claude Haiku (opcional). El monorepo tiene `apps/web`, `apps/api` y `packages/shared` (esquemas, permisos y plantillas compartidos).
 
-## Acceso y usuarios
+### Usuarios de prueba
 
-No hay registro público: **los usuarios los crea un ADMIN**.
-
-**Primer ADMIN.** El seed lo crea desde `ADMIN_EMAIL` y `ADMIN_PASSWORD_INICIAL` (en `.env`) solo si no existe ningún ADMIN. Su contraseña es temporal: al entrar el sistema le obliga a cambiarla (mínimo 12 caracteres).
-
-**Usuarios de demostración** (solo desarrollo; se crean con `SEED_DEMO=true`). Contraseña: valor de `SEED_PASSWORD`, por defecto `Licita2026!Dev`.
+No hay registro público: **los usuarios los crea un ADMIN**. El seed crea el primer ADMIN desde `ADMIN_EMAIL` y `ADMIN_PASSWORD_INICIAL` (contraseña temporal: se obliga a cambiarla, mínimo 12 caracteres). Con `SEED_DEMO=true` se crean usuarios de demostración (contraseña `SEED_PASSWORD`, por defecto `Licita2026!Dev`):
 
 | Rol | Correo |
 | --- | --- |
@@ -30,103 +77,88 @@ No hay registro público: **los usuarios los crea un ADMIN**.
 | Área jurídica | juridico@demo.local |
 | Autoridad | autoridad@demo.local |
 | Control interno | control@demo.local |
+| Administrador | admin@demo.local |
 
-> Si ya tenías un `.env` de antes, agrega `ADMIN_EMAIL`, `ADMIN_PASSWORD_INICIAL` y `SEED_DEMO=true` (ver `.env.example`). Los usuarios que ya existen en tu base conservan su contraseña anterior.
+También se crean **seis solicitudes de ejemplo** en distintas etapas. La pestaña **Guía** de la aplicación explica el recorrido; `npm run demo:reiniciar` las deja como al inicio.
 
-**Roles y permisos.** Están como datos en [packages/shared/src/permisos.ts](packages/shared/src/permisos.ts). El ADMIN gestiona usuarios y dependencias pero **no ve ni edita procedimientos**. Cada consulta de procedimientos se filtra por la dependencia del usuario en el servidor.
+### Cómo probarlo
 
-**Sesión.** Access token de 15 min y refresh de 7 días rotatorio, en cookies `httpOnly` (sin `localStorage`). 5 fallos de inicio de sesión por correo + IP bloquean 15 min. Desactivar a un usuario o cambiarle el rol cierra sus sesiones de inmediato.
+1. Entra como **requirente** → *Solicitudes de compra* → abre una (o crea una nueva) y llena la captura; mira el error en vivo y el borrador.
+2. En **Bases de referencia** sube un PDF de [docs/ejemplos-bases/](docs/ejemplos-bases/) y pulsa *Importar a la captura*.
+3. En **Documentos** genera Portada, Calendario y Anexo técnico y envíalos a revisión; aprueba como técnico, jurídico y autoridad (la barra de estado avanza).
+4. Entra como **control interno** → *Bitácora* y verifica la cadena de hashes.
+5. Pregunta en **Asistente**: «¿Qué alertas tiene LPL-001?».
 
-## Flujo completo para probar
-
-**1. Preparar la licitación** (requirente)
-Entra como **requirente** → *Nuevo* procedimiento → asistente de 4 pasos. Para que la demo funcione con los archivos de ejemplo, usa estos requisitos obligatorios:
-`Memoria RAM de 16 GB` · `Disco SSD de 512 GB` · `Garantía de tres años en sitio`.
-
-**2. Evaluar propuestas** (técnico) — pestañas *Propuestas* y *Matriz*
-1. Entra como **técnico** → pestaña **Propuestas** → *Licitante* → registra a dos licitantes.
-2. Sube los archivos de [docs/ejemplos-propuestas/](docs/ejemplos-propuestas/):
-   - Licitante A: `bajio-ficha-tecnica.pdf` y `bajio-carta-garantia.pdf`
-   - Licitante B: `express-propuesta.docx` (dice que *no* incluye SSD ni garantía)
-   - Licitante C: `escaner-ilegible.pdf` (sin texto: el sistema avisa que hay que revisarlo a mano)
-3. Pestaña **Matriz**: el sistema *sugiere* (borde punteado) y muestra la cita del documento. Tú confirmas: *Confirmar sugeridas como «Cumple»* o abre cada celda para decidir. «No cumple» y «Falta» exigen un motivo.
-
-**3. Generar y aprobar documentos** — pestaña *Documentos*
-1. **Matriz comparativa**: solo se genera con todas las celdas confirmadas. Al enviarla a revisión queda **bloqueada**.
-2. Revisión: técnico → **jurídico** → **autoridad** (cada uno solo ve sus botones). Un rechazo exige motivo y desbloquea la matriz.
-3. **Dictamen técnico**: se habilita cuando el técnico aprobó la matriz. Solvente = cumple *todos* los requisitos obligatorios.
-4. Descarga en **Word**, o *Imprimir / PDF* desde el navegador.
-
-**4. Auditoría**: entra como **control interno** (o **ADMIN**) → *Bitácora* → verifica la cadena de hashes. Los eventos de seguridad (inicio de sesión, cambios de rol, restablecimientos…) quedan registrados; nunca se guardan contraseñas ni tokens.
-
-> Qué hace y qué NO hace el sistema: lee PDF/Word y propone coincidencias de palabras; **no entiende negaciones ni decide**. Cada resultado lo confirma una persona.
-
-## Comandos
+### Comandos
 
 ```bash
 npm run logs     # logs de api y web
-npm run reset    # baja todo y borra los volúmenes (BD limpia; el seed vuelve a crear el ADMIN)
-npm test         # pruebas de la API (ver abajo)
+npm run reset    # baja todo y borra volúmenes (BD limpia)
+npm test         # pruebas de la API (con docker compose up corriendo)
+npm run typecheck
 ```
 
-### Pruebas
+Las pruebas usan una base aparte (`licitaia_test`) que se crea y migra sola. Cubren sesión y roles, aislamiento por dependencia, captura, borrador, documentos, flujo, RAG, OCR y proveedor de IA. Las migraciones de Prisma están en `apps/api/prisma/migrations` y se aplican al arrancar.
 
-Las pruebas de la API usan una base **aparte** (`licitaia_test`) del Postgres de Docker, que se crea y migra sola. Con `docker compose up` corriendo:
+### IA, OCR y almacenamiento
 
-```bash
-npm test
-```
+- `IA_MODO=mock` (por defecto) o `real` con `ANTHROPIC_API_KEY` (solo vive en el backend). Modelo `claude-haiku-5-5`; tope de gasto `IA_TOPE_USD` medido y bloqueado por el backend.
+- El RAG es **por palabras, no semántico** (no usa embeddings); `pgvector` ya está en la imagen por si se agrega después. El aislamiento por dependencia se aplica en la consulta.
+- Archivos detrás de `StorageService`: `STORAGE_DRIVER=disk`, `s3` con s3mock en local o AWS S3 sin `S3_ENDPOINT`. El proveedor de IA va detrás de `ProveedorIA`.
 
-Cubren: inicio de sesión (mensaje genérico, bloqueo a los 5 fallos), rotación del refresh, invalidación inmediata de sesiones, roles y aislamiento por dependencia, administración de usuarios (candados del ADMIN), cambio obligatorio de contraseña y que ninguna respuesta incluya hashes ni tokens. Las pruebas de S3 se omiten si s3mock no está levantado.
+## Arquitectura propuesta en AWS (no implementada)
 
-### Base de datos
+Nada de esto está desplegado. Es la propuesta para el piloto: el mismo contenedor de la API en **ECS Fargate**, **RDS** para PostgreSQL, **S3** para documentos y para la web (con **CloudFront** y **WAF**), secretos en **Secrets Manager**, un **worker** de OCR aparte y **Bedrock** o la API de Anthropic para la IA. El código ya es portable: solo cambian variables de entorno.
 
-El esquema se versiona con migraciones de Prisma (`apps/api/prisma/migrations`); el contenedor las aplica al arrancar (`prisma migrate deploy`). Para cambiar el esquema: `npm run db:migrate:dev -w @licitaia/api -- --name lo_que_cambia`.
+<p align="center"><img src="docs/diagramas/arquitectura-aws.png" alt="Arquitectura propuesta en AWS" width="100%"></p>
 
-> Si tu base local es anterior a las migraciones: `npm run reset`.
+| Capacidad | Hoy (Docker) | En AWS |
+| --- | --- | --- |
+| Base de datos | Postgres + pgvector | Amazon RDS for PostgreSQL |
+| Archivos | s3mock | Amazon S3 |
+| Secretos | `.env` | AWS Secrets Manager |
+| IA | API de Anthropic o mock | Anthropic directa **o** Amazon Bedrock |
+| OCR | proceso en la API | segunda tarea Fargate (misma imagen) |
+| Web | Vite | S3 + CloudFront |
 
-### Almacenamiento de archivos
+Detalle, costos orientativos y camino de migración: [docs/ARQUITECTURA_AWS.md](docs/ARQUITECTURA_AWS.md). Íconos: [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) (ver [docs/diagramas/README.md](docs/diagramas/README.md)).
 
-Detrás de `StorageService`. `STORAGE_DRIVER=disk` guarda en un volumen; `STORAGE_DRIVER=s3` usa s3mock en local (`S3_ENDPOINT`) o AWS S3 (sin `S3_ENDPOINT`). El mismo código sirve para ambos.
+## Siguientes pasos
 
-## Asistente de IA y OCR
+**Producto**
+- [ ] Bases generales y anexos 2 a 15 (necesitan los textos aprobados por Derecho).
+- [ ] Reactivar la **matriz comparativa** y el **dictamen técnico** (el backend ya existe) y agregar el **proyecto de fallo**.
+- [ ] Consulta del padrón de proveedores (**RUPC**) por la vía que autorice la autoridad.
+- [ ] Calendario de plazos con notificaciones por correo, comparación entre versiones y efectos en cascada.
+- [ ] Más tipos de procedimiento (invitación a cuando menos tres personas, adjudicación directa).
+- [ ] Búsqueda semántica en el asistente (embeddings + `pgvector`).
 
-En un procedimiento, la pestaña **Archivos** recibe PDF: cada página se lee como texto nativo o, si es imagen, con **Tesseract** (español, 300 dpi). El botón **Asistente** responde preguntas sobre esos documentos citando la página `[p. N]`; no decide si algo cumple.
+**Validación**
+- [ ] **Etapa A:** maqueta con 20–30 expedientes públicos del SECG para medir exactitud de extracción y de citas.
+- [ ] **Etapa B:** piloto en modo sombra con una dependencia (12 semanas) y las métricas del reporte (tiempo ahorrado, observaciones con fuente y responsable, SUS, adopción).
+- [ ] Revisión jurídica de reglas y plantillas; evaluación de impacto en protección de datos y aviso de privacidad.
 
-- `IA_MODO=mock` (por defecto): respuestas de prueba, **ninguna llamada de red**. Para Claude: `IA_MODO=real` y `ANTHROPIC_API_KEY` en tu `.env` (la llave solo vive en el backend).
-- Modelo `claude-haiku-5-5` (`IA_MODELO`). Tope de gasto `IA_TOPE_USD` (2.00 USD) medido y bloqueado por el backend; panel **Consumo IA** para ADMIN y Control interno.
-- Tesseract y poppler vienen en la imagen de la API (`docker compose up --build`). Fuera de Docker: `brew install tesseract tesseract-lang poppler`.
-- Pruebas de OCR: córrelas en el contenedor: `docker compose exec -e TEST_DATABASE_URL=postgresql://licitaia:licitaia_dev@postgres:5432/licitaia_test api npx vitest run`.
+**Seguridad y plataforma** ([lista completa](docs/PENDIENTES_SEGURIDAD.md))
+- [ ] Segundo factor (TOTP) y SSO con OIDC; invitación por correo de un solo uso.
+- [ ] Prueba de penetración del flujo de sesión y revisión de roles, bitácora y carga de archivos.
+- [ ] Respaldo y restauración probados; política de retención de la bitácora.
 
-## Captura y Anexo 1
-
-La captura es un asistente de 4 pasos (Datos generales → Partidas → Requisitos → Calendario). Al elegir **Bienes** se capturan partidas con tabla de especificaciones, garantía y obligaciones de los participantes (con plantillas de cómputo y vehículos); al elegir **Servicios**, el memorándum, los módulos y la tabla de experiencia. El **Anexo 1** se genera en el formato estándar de cada caso (Word o imprimir a PDF).
-
-El quinto paso, **Portada y calendario**, captura los datos de la portada (número, carácter, Comité, plazos, recursos, contacto, firma) y los horarios de cada acto. Con él se generan los documentos **Portada** y **Calendario**; las reglas REQ-010 a 012 avisan si el registro no termina 10 minutos antes del acto, si el plazo declarado no coincide con las fechas o si la fecha límite de preguntas está fuera de orden. Las bases generales y los anexos 2 a 15 siguen pendientes (necesitan los textos aprobados por Derecho).
-
-## Datos de demostración y guía
-
-Con `SEED_DEMO=true`, el primer arranque crea **seis procedimientos de ejemplo** en distintas etapas (uno en revisión técnica, uno completo sin documentos, uno al que solo le falta la portada, uno a medias y dos vacíos con PDF de ejemplo para probar la importación con IA). La pestaña **Guía** de la aplicación explica el flujo paso a paso y dice qué probar en cada uno.
-
-- Reiniciarlos como al inicio: `npm run demo:reiniciar` (borra los procedimientos de la «Dependencia Demo» y los vuelve a crear; los PDF se leen con OCR en segundo plano).
-- Sin datos de demostración: `SEED_DEMO_DATOS=false`.
-- Unas bases de ejemplo (ficticias, una con página escaneada) para subir tú mismo: [docs/ejemplos-bases/](docs/ejemplos-bases/).
-
-## Importar a la captura (segunda función de IA)
-
-En **Archivos**, el botón **Importar a la captura** hace que la IA lea un PDF ya procesado y **proponga** los datos de los cinco pasos (partidas con especificaciones, fechas, portada, calendario, obligaciones, experiencia). Se muestran precargados con la marca «Sugerido por la IA»; **nada se guarda hasta que la persona lo revisa y pulsa Guardar**, y se pueden descartar. Solo la usa el área requirente; cuenta contra el tope de gasto (`IA_MAX_TOKENS_EXTRACCION`). En modo `mock` usa un extractor de prueba que entiende el formato de los PDF de ejemplo.
-
-## Asistente general (RAG)
-
-El menú **Asistente** es un chat que responde sobre **todo lo que hay en Atalaya de tu dependencia** (datos capturados, estado de los documentos, alertas, texto de los PDF, historial de quién hizo qué) y sobre cómo usar la plataforma, **citando de dónde sale cada dato** (las citas abren el procedimiento o la página del PDF). Si no lo encuentra, dice «No tengo esa información en Atalaya».
-
-Cómo funciona: antes de preguntar al modelo se **recuperan** los fragmentos relevantes con búsqueda de texto completo de PostgreSQL (español, sin acentos ni plurales) y solo se le entregan esos; el índice se actualiza solo cuando cambia un procedimiento. El **aislamiento por dependencia se aplica en la consulta**, no en la interfaz, y el ADMIN no lo usa. Es recuperación **por palabras, no semántica**: no usa embeddings (Anthropic no ofrece un modelo de embeddings; si más adelante se quiere búsqueda por significado hay que añadir uno, p. ej. Voyage, con `pgvector`, que ya viene en la imagen de Postgres).
+**Despliegue**
+- [ ] Terraform o CDK para dev; imagen en ECR y API en Fargate contra RDS y S3.
+- [ ] Decidir Anthropic directa o Bedrock y la región (residencia de datos, con Derecho).
+- [ ] Frontend en S3 + CloudFront con dominio y ACM; GitHub Actions con OIDC.
+- [ ] Piloto → producción.
 
 ## Más documentación
 
 - [DESIGN.md](DESIGN.md) — guía de diseño de la interfaz.
-- [docs/PLAN_MVP.md](docs/PLAN_MVP.md) — estructura y plan completo.
-- [docs/ARQUITECTURA_AWS.md](docs/ARQUITECTURA_AWS.md) — arquitectura propuesta en AWS (no implementada).
-- [docs/PENDIENTES_SEGURIDAD.md](docs/PENDIENTES_SEGURIDAD.md) — lo que falta en seguridad.
-- [docs/PENDIENTES_IA.md](docs/PENDIENTES_IA.md) — lo que falta en IA y OCR.
+- [docs/PLAN_MVP.md](docs/PLAN_MVP.md) — estructura y plan del MVP.
+- [docs_mvp/](docs_mvp/00_LEEME.md) — formato estándar, features, reglas de validación y modelo de datos del MVP.
+- [docs/ARQUITECTURA_AWS.md](docs/ARQUITECTURA_AWS.md) — arquitectura propuesta en AWS.
+- [docs/diagramas/](docs/diagramas/README.md) — diagramas y cómo regenerarlos.
+- [docs/PENDIENTES_SEGURIDAD.md](docs/PENDIENTES_SEGURIDAD.md) · [docs/PENDIENTES_IA.md](docs/PENDIENTES_IA.md) — lo que falta.
 - [apps/api/src/rules/README.md](apps/api/src/rules/README.md) — el motor de reglas.
+
+## Equipo
+
+Alfonso Gómez Luna Mendoza y Karla Yahaira Estrada Vázquez (Derecho) · Braulio Roberto Sedano Gómez (Ingeniería en Negocios y Servicios Digitales) · Alan David Varela Maldonado (Ingeniería en Desarrollo de Software) · Yael Salvador Morales Rentería (Ingeniería en Ciberseguridad). Asesora: Alexia Jazmín Soto Ochoa.

@@ -9,3 +9,6 @@ storage
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# video de presentación (se genera con /brag)
+brag-output/
