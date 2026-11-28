@@ -1,5 +1,6 @@
 import { PrismaClient, type Rol } from '@prisma/client';
 import { hash } from '@node-rs/argon2';
+import { sembrarPreguntas } from './seedPreguntas';
 
 const prisma = new PrismaClient();
 const PASSWORD_MIN = 12;
@@ -55,6 +56,7 @@ async function demo() {
 }
 
 async function main() {
+  console.log(`[seed] ${await sembrarPreguntas(prisma)} preguntas sugeridas de IA`);
   await primerAdmin();
   if (bool(process.env.SEED_DEMO)) await demo();
   else console.log('[seed] SEED_DEMO!=true: sin usuarios de demostración');

@@ -19,6 +19,12 @@ export const PERMISOS = {
   'evaluacion:gestionar': ['TECNICO'],
   /** Asistente de redacción con IA (borrador). */
   'ia:redactar': ['REQUIRENTE', 'TECNICO'],
+  /** Subir PDF a un procedimiento (se leen con OCR si son escaneados). */
+  'archivo:subir': ['REQUIRENTE', 'TECNICO'],
+  /** Asistente de IA sobre los documentos de un procedimiento. El ADMIN no ve contenido: no lo usa. */
+  'ia:usar': ['REQUIRENTE', 'TECNICO', 'JURIDICO', 'AUTORIDAD', 'CONTROL_INTERNO'],
+  /** Panel de consumo de IA. */
+  'ia:uso': ['ADMIN', 'CONTROL_INTERNO'],
   'bitacora:ver': ['CONTROL_INTERNO', 'ADMIN'],
   'usuarios:gestionar': ['ADMIN'],
   'dependencias:gestionar': ['ADMIN'],

@@ -103,6 +103,7 @@ model Procedimiento {
   actualizadoEn DateTime    @updatedAt
   documentos    Documento[]
   licitantes    Licitante[]
+  archivos      ArchivoProcedimiento[]
 
   @@unique([dependenciaId, folio])
 }
@@ -202,4 +203,122 @@ model Evaluacion {
 
   @@unique([licitanteId, requisitoId])
   @@index([procedimientoId])
+}
+
+// ───────── Archivos de un procedimiento, texto por página y OCR ─────────
+enum EstadoArchivo {
+  PROCESANDO
+  LISTO
+  ERROR
+}
+
+enum OrigenTexto {
+  NATIVO
+  OCR
+}
+
+model ArchivoProcedimiento {
+  id              String        @id @default(uuid())
+  procedimientoId String
+  procedimiento   Procedimiento  @relation(fields: [procedimientoId], references: [id])
+  dependenciaId   String
+  nombre          String
+  tamano          Int
+  storageKey      String
+  sha256          String
+  estado          EstadoArchivo @default(PROCESANDO)
+  totalPaginas    Int?
+  error           String?
+  subidoPorId     String
+  creadoEn        DateTime      @default(now())
+  paginas         TextoPagina[]
+  trabajos        TrabajoOcr[]
+
+  @@index([procedimientoId])
+  @@index([dependenciaId, sha256])
+}
+
+model TextoPagina {
+  id        String               @id @default(uuid())
+  archivoId String
+  archivo   ArchivoProcedimiento @relation(fields: [archivoId], references: [id], onDelete: Cascade)
+  pagina    Int
+  texto     String               @db.Text
+  origen    OrigenTexto
+  // Confianza media de Tesseract (0-100). Solo para origen OCR.
+  confianza Float?
+
+  @@unique([archivoId, pagina])
+}
+
+// Cola simple en base de datos: un proceso en segundo plano toma los trabajos con SKIP LOCKED.
+model TrabajoOcr {
+  id             String               @id @default(uuid())
+  archivoId      String
+  archivo        ArchivoProcedimiento @relation(fields: [archivoId], references: [id], onDelete: Cascade)
+  // PENDIENTE | EN_CURSO | LISTO | ERROR
+  estado         String               @default("PENDIENTE")
+  intentos       Int                  @default(0)
+  bloqueadoHasta DateTime?
+  error          String?
+  creadoEn       DateTime             @default(now())
+
+  @@index([estado, creadoEn])
+}
+
+// ───────── Asistente de IA: consumo, caché de respuestas y conversación ─────────
+model UsoIA {
+  id                  String   @id @default(uuid())
+  creadoEn            DateTime @default(now())
+  usuarioId           String
+  dependenciaId       String
+  procedimientoId     String?
+  // chat | ocr
+  funcion             String
+  modelo              String
+  inputTokens         Int      @default(0)
+  outputTokens        Int      @default(0)
+  cacheWriteTokens    Int      @default(0)
+  cacheReadTokens     Int      @default(0)
+  costoUsd            Decimal  @default(0) @db.Decimal(12, 6)
+  desdeCacheRespuesta Boolean  @default(false)
+  // RESERVADO (costo máximo estimado, antes de llamar) | OK | FALLIDO (no se cobra)
+  estado              String   @default("OK")
+
+  @@index([creadoEn])
+  @@index([usuarioId, creadoEn])
+}
+
+model RespuestaCache {
+  id            String   @id @default(uuid())
+  dependenciaId String
+  // Hash del conjunto de documentos consultados (sha256 de sus hashes, ordenados).
+  contextoHash  String
+  preguntaId    String
+  modelo        String
+  respuesta     String   @db.Text
+  creadoEn      DateTime @default(now())
+
+  @@unique([dependenciaId, contextoHash, preguntaId, modelo])
+}
+
+model PreguntaSugerida {
+  id          String  @id
+  orden       Int
+  texto       String
+  // Respuestas "orientativas": la regla V-xx es la que valida.
+  orientativa Boolean @default(false)
+}
+
+model MensajeIA {
+  id              String   @id @default(uuid())
+  procedimientoId String
+  usuarioId       String
+  // user | assistant
+  rol             String
+  contenido       String   @db.Text
+  desdeCache      Boolean  @default(false)
+  creadoEn        DateTime @default(now())
+
+  @@index([procedimientoId, usuarioId, creadoEn])
 }

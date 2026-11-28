@@ -4,6 +4,8 @@ import multer from 'multer';
 import { AuthController } from '../controllers/AuthController';
 import { BitacoraController } from '../controllers/BitacoraController';
 import { DocumentosController } from '../controllers/DocumentosController';
+import { ArchivosController } from '../controllers/ArchivosController';
+import { IaChatController } from '../controllers/IaChatController';
 import { UsuariosController } from '../controllers/UsuariosController';
 import { MatrizController } from '../controllers/MatrizController';
 import { IaController } from '../controllers/IaController';
@@ -65,6 +67,19 @@ routes.get('/documentos/:id/preview', ver, DocumentosController.preview);
 routes.post('/documentos/:id/transiciones', requierePermiso('documento:transicionar'), DocumentosController.transicion); // el rol se valida en WorkflowService
 
 routes.post('/ia/redactar', requierePermiso('ia:redactar'), IaController.redactar);
+
+// Archivos de un procedimiento (PDF con OCR) y asistente de IA
+const subirPdf = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
+routes.get('/procedimientos/:id/archivos', ver, ArchivosController.listar);
+routes.post('/procedimientos/:id/archivos', requierePermiso('archivo:subir'), subirPdf.single('archivo'), ArchivosController.subir);
+routes.get('/archivos/:id/estado', ver, ArchivosController.estado);
+routes.get('/archivos/:id/paginas', ver, ArchivosController.paginas);
+routes.get('/archivos/:id/descargar', ver, ArchivosController.descargar);
+routes.post('/archivos/:id/ocr', requierePermiso('archivo:subir'), ArchivosController.reintentar);
+routes.get('/ia/preguntas', requierePermiso('ia:usar'), IaChatController.preguntas);
+routes.post('/ia/chat', requierePermiso('ia:usar'), IaChatController.chat);
+routes.get('/ia/mensajes', requierePermiso('ia:usar'), IaChatController.historial);
+routes.get('/ia/uso', requierePermiso('ia:uso'), IaChatController.uso);
 
 routes.get('/bitacora', requierePermiso('bitacora:ver'), BitacoraController.list);
 routes.get('/bitacora/verificar', requierePermiso('bitacora:ver'), BitacoraController.verificar);

@@ -26,6 +26,17 @@ const schema = z.object({
   S3_ENDPOINT: z.string().optional(),
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
+  // ── Asistente de IA (iteración IA/OCR) ──
+  // mock = respuestas fijas, sin ninguna llamada de red. real = Claude vía @anthropic-ai/sdk.
+  IA_MODO: z.enum(['real', 'mock']).default('mock'),
+  ANTHROPIC_API_KEY: z.string().optional().transform((v) => v || undefined),
+  IA_MODELO: z.string().default('claude-haiku-5-5'),
+  IA_TOPE_USD: z.coerce.number().positive().default(2),
+  IA_MAX_TOKENS_RESPUESTA: z.coerce.number().int().positive().default(700),
+  IA_MAX_MENSAJES_DIA_USUARIO: z.coerce.number().int().positive().default(30),
+  IA_MAX_TOKENS_DOCUMENTO: z.coerce.number().int().positive().default(80000),
+  OCR_MAX_PAGINAS: z.coerce.number().int().positive().default(150),
+  OCR_POLL_MS: z.coerce.number().int().positive().default(2000),
   LLM_PROVIDER: z.enum(['mock', 'anthropic']).default('mock'),
 });
 

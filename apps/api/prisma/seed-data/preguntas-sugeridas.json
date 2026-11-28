@@ -1,0 +1,12 @@
+[
+  { "id": "calendario", "orden": 1, "texto": "¿Cuál es el calendario del procedimiento (preguntas, junta, apertura, fallo)?", "orientativa": false },
+  { "id": "partidas", "orden": 2, "texto": "¿Qué partidas y cantidades se licitan?", "orientativa": false },
+  { "id": "metodo-adjudicacion", "orden": 3, "texto": "¿Qué método de evaluación y qué tipo de adjudicación tiene?", "orientativa": false },
+  { "id": "documentos-licitante", "orden": 4, "texto": "¿Qué documentos debe presentar el licitante?", "orientativa": false },
+  { "id": "muestras-visita", "orden": 5, "texto": "¿Pide muestras físicas o visita de campo?", "orientativa": false },
+  { "id": "garantias-plazos", "orden": 6, "texto": "¿Qué garantías y plazos de entrega se piden?", "orientativa": false },
+  { "id": "experiencia", "orden": 7, "texto": "¿Qué requisitos de experiencia se piden al licitante?", "orientativa": false },
+  { "id": "marcas", "orden": 8, "texto": "¿Se mencionan marcas o tecnologías de un fabricante específico?", "orientativa": true },
+  { "id": "inconsistencias", "orden": 9, "texto": "¿Ves datos que parezcan inconsistentes entre secciones?", "orientativa": true },
+  { "id": "resumen-anexo1", "orden": 10, "texto": "Resume el Anexo 1 en lenguaje sencillo.", "orientativa": false }
+]

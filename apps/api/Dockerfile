@@ -1,5 +1,7 @@
 FROM node:22-bookworm-slim
+# tesseract-ocr + idioma español y poppler-utils: lectura de PDF escaneados (OCR) y texto nativo por página
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+    tesseract-ocr tesseract-ocr-spa poppler-utils \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
