@@ -3,6 +3,7 @@ import { hash } from '@node-rs/argon2';
 
 const prisma = new PrismaClient();
 const PASSWORD_MIN = 12;
+const DEMO_PASSWORD = 'Licita2026!Dev';
 const hashPassword = (p: string) => hash(p, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
 
 const bool = (v: string | undefined) => v === 'true';
@@ -39,8 +40,12 @@ async function primerAdmin() {
 }
 
 async function demo() {
-  const password = process.env.SEED_PASSWORD ?? 'Licita2026!Dev';
-  if (password.length < PASSWORD_MIN) throw new Error(`SEED_PASSWORD debe tener al menos ${PASSWORD_MIN} caracteres`);
+  let password = process.env.SEED_PASSWORD ?? DEMO_PASSWORD;
+  if (password.length < PASSWORD_MIN) {
+    // Son cuentas de demostración, solo para desarrollo: se avisa y se usa la clave por defecto en vez de impedir que arranque.
+    console.warn(`[seed] AVISO: SEED_PASSWORD tiene menos de ${PASSWORD_MIN} caracteres; los usuarios demo nuevos usarán "${DEMO_PASSWORD}"`);
+    password = DEMO_PASSWORD;
+  }
   const dep = await dependencia('Dependencia Demo', 'Guadalajara');
   const passwordHash = await hashPassword(password);
   for (const u of DEMO) {
