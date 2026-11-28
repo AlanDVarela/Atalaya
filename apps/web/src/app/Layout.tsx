@@ -11,6 +11,7 @@ const ITEMS: { to: string; label: string; permiso?: Permiso }[] = [
   { to: '/alertas', label: 'Alertas', permiso: 'procedimiento:ver' },
   { to: '/cambios', label: 'Cambios', permiso: 'procedimiento:ver' },
   { to: '/usuarios', label: 'Usuarios', permiso: 'usuarios:gestionar' },
+  { to: '/consumo-ia', label: 'Consumo IA', permiso: 'ia:uso' },
   { to: '/bitacora', label: 'Bitácora', permiso: 'bitacora:ver' },
 ];
 

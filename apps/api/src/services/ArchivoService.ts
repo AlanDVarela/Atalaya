@@ -80,7 +80,7 @@ export const ArchivoService = {
   async paginas(id: string, dependenciaId: string) {
     const a = await cargar(id, dependenciaId);
     const ps = await prisma.textoPagina.findMany({ where: { archivoId: id }, orderBy: { pagina: 'asc' } });
-    return { archivo: archivoView(a), paginas: ps.map((p) => ({ pagina: p.pagina, origen: p.origen, confianza: p.confianza, texto: p.texto })) };
+    return { archivo: archivoView(a, ps), paginas: ps.map((p) => ({ pagina: p.pagina, origen: p.origen, confianza: p.confianza, texto: p.texto })) };
   },
 
   /** Vuelve a poner en cola un archivo con error. */

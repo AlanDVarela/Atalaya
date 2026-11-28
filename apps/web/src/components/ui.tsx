@@ -70,12 +70,13 @@ const COLORES: Record<string, string> = {
   EN_REVISION: 'bg-accent-soft text-accent',
   EN_REVISION_TECNICA: 'bg-accent-soft text-accent', EN_REVISION_JURIDICA: 'bg-accent-soft text-accent',
   PENDIENTE_AUTORIZACION: 'bg-warn/10 text-warn', AUTORIZADO: 'bg-ok/10 text-ok',
+  PROCESANDO: 'bg-accent-soft text-accent', LISTO: 'bg-ok/10 text-ok',
   ACTIVO: 'bg-ok/10 text-ok', DESACTIVADO: 'bg-surface-2 text-muted border border-sep',
 };
 export const ETIQUETA_ESTADO: Record<string, string> = {
   BORRADOR: 'Borrador', CAPTURA: 'En captura', EN_REVISION: 'En revisión', EN_REVISION_TECNICA: 'Revisión técnica',
   EN_REVISION_JURIDICA: 'Revisión jurídica', PENDIENTE_AUTORIZACION: 'Por autorizar', AUTORIZADO: 'Autorizado',
-  ERROR: 'Error', ADVERTENCIA: 'Advertencia', ACTIVO: 'Activo', DESACTIVADO: 'Desactivado',
+  ERROR: 'Error', ADVERTENCIA: 'Advertencia', ACTIVO: 'Activo', DESACTIVADO: 'Desactivado', PROCESANDO: 'Procesando', LISTO: 'Listo',
 };
 /** Texto + punto + color: el estado nunca se comunica solo con color. */
 export const StatusBadge = ({ estado }: { estado: string }) => (

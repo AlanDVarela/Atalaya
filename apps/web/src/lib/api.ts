@@ -100,3 +100,23 @@ export interface Matriz {
   bloqueada: boolean;
   progreso: { total: number; confirmadas: number; pendientes: number };
 }
+
+// ───── Archivos (PDF con OCR) y asistente de IA ─────
+export type EstadoArchivo = 'PROCESANDO' | 'LISTO' | 'ERROR';
+export interface ArchivoResumen {
+  id: string; nombre: string; tamano: number; estado: EstadoArchivo; totalPaginas: number | null; error: string | null; creadoEn: string;
+  paginasOcr?: number; paginasNativas?: number;
+}
+export interface PaginaTexto { pagina: number; origen: 'NATIVO' | 'OCR'; confianza: number | null; texto: string }
+export interface PreguntaSugerida { id: string; orden: number; texto: string; orientativa: boolean }
+export interface MensajeIA { id: string; rol: 'user' | 'assistant'; contenido: string; desdeCache: boolean; creadoEn: string; preguntaId?: string }
+export interface ChatRespuesta {
+  mensaje: MensajeIA; desdeCache: boolean; costoUsd: number; aviso: string;
+  citas: { documento: number | null; pagina: number }[]; documentos: { id: string; nombre: string }[];
+}
+export interface UsoIAResumen {
+  modo: 'real' | 'mock'; modelo: string; topeUsd: number; gastadoUsd: number; porcentaje: number;
+  avisoOchentaPorCiento: boolean; topeAlcanzado: boolean;
+  porFuncion: { funcion: string; llamadas: number; desdeCache: number; costoUsd: number }[];
+  porDia: { dia: string; llamadas: number; costoUsd: number }[];
+}

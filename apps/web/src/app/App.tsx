@@ -5,6 +5,7 @@ import { Card, EmptyState } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { Bitacora } from '../pages/Bitacora';
 import { CambiarPassword } from '../pages/CambiarPassword';
+import { ConsumoIA } from '../pages/ConsumoIA';
 import { Cuestionario } from '../pages/Cuestionario';
 import { Expediente } from '../pages/Expediente';
 import { Login } from '../pages/Login';
@@ -53,6 +54,7 @@ export function App() {
         <Route path="/alertas" element={<Requiere permiso="procedimiento:ver"><Pendiente titulo="Alertas" sub="Avisos de las reglas de validación de tus procedimientos" /></Requiere>} />
         <Route path="/cambios" element={<Requiere permiso="procedimiento:ver"><Pendiente titulo="Cambios" sub="Qué cambió entre versiones y qué documentos afecta" /></Requiere>} />
         <Route path="/usuarios" element={<Requiere permiso="usuarios:gestionar"><Usuarios /></Requiere>} />
+        <Route path="/consumo-ia" element={<Requiere permiso="ia:uso"><ConsumoIA /></Requiere>} />
         <Route path="/bitacora" element={<Requiere permiso="bitacora:ver"><Bitacora /></Requiere>} />
       </Route>
       <Route path="*" element={<Navigate to="/panel" replace />} />
