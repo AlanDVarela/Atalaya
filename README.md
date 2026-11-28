@@ -24,6 +24,12 @@
 
 **Hacia dónde vamos.** Primero, hacerlo bien para un tipo de procedimiento (licitación pública de bienes y servicios generales). Después: matriz comparativa de propuestas, dictamen técnico y proyecto de fallo, consulta del padrón de proveedores y más dependencias y municipios de Jalisco. Ver [Siguientes pasos](#siguientes-pasos).
 
+## Video de presentación
+
+[![Video de presentación de Atalaya](docs/video/atalaya-presentacion.jpg)](docs/video/atalaya-presentacion.mp4)
+
+26 s: el problema, cómo ayudamos y hacia dónde vamos ([ver el video](docs/video/atalaya-presentacion.mp4) · [texto para compartir](docs/video/texto-para-compartir.txt)).
+
 ## Cómo funciona
 
 <p align="center"><img src="docs/diagramas/flujo-solicitud.png" alt="Flujo de una solicitud de compra" width="100%"></p>
@@ -156,6 +162,7 @@ Detalle, costos orientativos y camino de migración: [docs/ARQUITECTURA_AWS.md](
 - [docs_mvp/](docs_mvp/00_LEEME.md) — formato estándar, features, reglas de validación y modelo de datos del MVP.
 - [docs/ARQUITECTURA_AWS.md](docs/ARQUITECTURA_AWS.md) — arquitectura propuesta en AWS.
 - [docs/diagramas/](docs/diagramas/README.md) — diagramas y cómo regenerarlos.
+- [docs/video/](docs/video/atalaya-presentacion.mp4) — video de presentación.
 - [docs/PENDIENTES_SEGURIDAD.md](docs/PENDIENTES_SEGURIDAD.md) · [docs/PENDIENTES_IA.md](docs/PENDIENTES_IA.md) — lo que falta.
 - [apps/api/src/rules/README.md](apps/api/src/rules/README.md) — el motor de reglas.
 
