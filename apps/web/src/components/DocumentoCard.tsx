@@ -3,7 +3,7 @@ import { Download, Printer, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, type DocumentoDetalle, type ProcedimientoDetalle, type TipoDoc } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { Button, Card, EmptyState, ErrorMsg, StatusBadge, Textarea } from './ui';
+import { BarraEstado, Button, Card, EmptyState, ErrorMsg, StatusBadge, Textarea } from './ui';
 
 const INFO: Record<TipoDoc, { titulo: string; descripcion: string }> = {
   PORTADA: { titulo: 'Portada', descripcion: 'Los datos de la solicitud: número, carácter, adjudicación, plazos, recursos y contacto. Se genera con la captura.' },
@@ -91,6 +91,7 @@ function Generado({ tipo, documentoId, procedimientoId, puedeRegenerar, motivoNo
           {puedeRegenerar && doc.estado === 'BORRADOR' && <Button variante="secondary" disabled={regenerando} onClick={onRegenerar}>Regenerar</Button>}
         </div>
       </div>
+      <div className="border-b border-sep px-4 py-3"><BarraEstado estado={doc.estado} /></div>
       {motivoNo && doc.estado === 'BORRADOR' && <p className="border-b border-sep px-4 py-2 text-[13px] text-muted">Para regenerar: {motivoNo}</p>}
       <div className="px-4 pt-3"><ErrorMsg error={errorGen} /></div>
 

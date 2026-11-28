@@ -86,6 +86,32 @@ export const StatusBadge = ({ estado }: { estado: string }) => (
   </span>
 );
 
+const ETAPAS = ['BORRADOR', 'EN_REVISION_TECNICA', 'EN_REVISION_JURIDICA', 'PENDIENTE_AUTORIZACION', 'AUTORIZADO'] as const;
+const ETAPA_CORTA = ['Borrador', 'Revisión técnica', 'Revisión jurídica', 'Por autorizar', 'Autorizado'];
+
+/** Barra de avance del documento por sus etapas: lo hecho se llena, la etapa actual se resalta y el resto queda vacío. */
+export function BarraEstado({ estado }: { estado: string }) {
+  const actual = Math.max(0, ETAPAS.indexOf(estado as (typeof ETAPAS)[number]));
+  const fin = actual === ETAPAS.length - 1;
+  return (
+    <div role="progressbar" aria-valuemin={1} aria-valuemax={ETAPAS.length} aria-valuenow={actual + 1} aria-valuetext={`Etapa ${actual + 1} de ${ETAPAS.length}: ${ETAPA_CORTA[actual]}`}>
+      <div className="flex gap-1.5">
+        {ETAPAS.map((e, i) => (
+          <div key={e} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2 ring-1 ring-inset ring-sep">
+            <div className={`h-full rounded-full transition-all duration-700 ease-out ${fin ? 'bg-ok' : 'bg-primary'} ${i === actual && !fin ? 'opacity-60' : ''}`} style={{ width: i <= actual ? '100%' : '0%' }} />
+          </div>
+        ))}
+      </div>
+      <ol className="mt-2 hidden justify-between gap-1.5 text-[11px] sm:flex">
+        {ETAPAS.map((e, i) => (
+          <li key={e} className={`flex-1 ${i === actual ? 'font-semibold text-ink' : i < actual ? 'text-ink-2' : 'text-muted'}`}>{ETAPA_CORTA[i]}</li>
+        ))}
+      </ol>
+      <p className="mt-2 text-[12px] font-medium text-ink sm:hidden">Etapa {actual + 1} de {ETAPAS.length}: {ETAPA_CORTA[actual]}</p>
+    </div>
+  );
+}
+
 export const EmptyState = ({ titulo, texto, accion }: { titulo: string; texto?: string; accion?: ReactNode }) => (
   <div className="flex flex-col items-center gap-2 py-16 text-center">
     <div className="text-[16px] font-semibold">{titulo}</div>
