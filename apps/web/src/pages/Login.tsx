@@ -55,10 +55,12 @@ export function Login() {
         </div>
       </section>
 
-      <aside className="hero relative m-4 hidden overflow-hidden rounded-[20px] lg:flex lg:items-center lg:justify-center" aria-hidden>
-        <div className="cristal mx-10 max-w-md rounded-3xl p-8">
-          <p className="font-serif text-[34px] italic leading-[1.15]">Bases de licitación claras, revisadas y a tiempo.</p>
-          <div className="mt-8 flex flex-wrap gap-2 text-[12px]">
+      <aside className="relative m-4 hidden overflow-hidden rounded-[20px] bg-hero lg:flex lg:items-end" aria-hidden>
+        <img src="/hero.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-hero/90 via-hero/30 to-hero/10" />
+        <div className="cristal relative m-8 max-w-md rounded-3xl p-7 text-hero-text">
+          <p className="font-serif text-[32px] italic leading-[1.15]">Bases de licitación claras, revisadas y a tiempo.</p>
+          <div className="mt-6 flex flex-wrap gap-2 text-[12px]">
             <span className="cristal rounded-xl px-3 py-2">Borrador siempre revisable</span>
             <span className="cristal rounded-xl px-3 py-2">Reglas deterministas</span>
           </div>

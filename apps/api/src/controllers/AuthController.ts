@@ -55,7 +55,7 @@ export const AuthController = {
   },
 
   me(req: Request, res: Response) {
-    res.json({ usuario: usuarioView(req.user!), permisos: permisosDe(req.user!.rol), aiEnabled: env.AI_ENABLED });
+    res.json({ usuario: usuarioView(req.user!), permisos: permisosDe(req.user!.rol), aiEnabled: env.AI_ENABLED && env.LLM_PROVIDER !== 'mock' });
   },
 
   async cambiarPassword(req: Request, res: Response) {

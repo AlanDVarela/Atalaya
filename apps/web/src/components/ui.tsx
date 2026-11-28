@@ -147,10 +147,7 @@ export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => (
 
 /** Logotipo: cuadro con glifo + nombre. */
 export const Logo = ({ claro = false }: { claro?: boolean }) => (
-  <span className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
-    <span className={`grid size-7 place-items-center rounded-lg text-[13px] font-bold ${claro ? 'bg-white text-hero' : 'bg-primary text-white'}`} aria-hidden>L</span>
-    LicitaIA <span className={claro ? 'text-hero-muted' : 'text-muted'}>Jalisco</span>
-  </span>
+  <span className="flex"><img src={claro ? '/atalaya-logo-claro.png' : '/atalaya-logo.png'} alt="Atalaya" className="h-8 w-auto max-w-none object-contain" /></span>
 );
 
 /** Diálogo centrado. Foco al abrir, Esc cierra (si `onClose`). */

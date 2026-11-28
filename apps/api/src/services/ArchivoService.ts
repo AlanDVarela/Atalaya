@@ -1,4 +1,8 @@
 import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { renderizar } from '../lib/ocr/herramientas';
 import { prisma } from '../config/prisma';
 import { HttpError, notFound } from '../lib/errors';
 import { guardar, leer } from '../lib/storage';
@@ -18,6 +22,10 @@ async function cargar(id: string, dependenciaId: string) {
   if (!a) throw notFound('Archivo');
   return a;
 }
+
+// Caché en memoria de las últimas páginas mostradas (renderizar un PDF grande en cada clic sería lento).
+const CACHE_IMAGENES = new Map<string, Buffer>();
+const MAX_IMAGENES = 40;
 
 export const ArchivoService = {
   /**
@@ -98,6 +106,26 @@ export const ArchivoService = {
       dependenciaId: user.dependenciaId, usuarioId: user.id, accion: 'OCR_REINTENTADO', entidad: 'ArchivoProcedimiento', entidadId: id,
     });
     return this.estado(id, user.dependenciaId);
+  },
+
+  /** Imagen PNG de una página del PDF original, para verla junto al texto extraído. */
+  async imagenPagina(id: string, dependenciaId: string, pagina: number) {
+    const a = await cargar(id, dependenciaId);
+    if (!Number.isInteger(pagina) || pagina < 1 || (a.totalPaginas != null && pagina > a.totalPaginas)) throw notFound('Página');
+    const clave = `${a.id}:${pagina}`;
+    const previa = CACHE_IMAGENES.get(clave);
+    if (previa) return previa;
+    const dir = await mkdtemp(join(tmpdir(), 'atalaya-pag-'));
+    try {
+      const pdf = join(dir, 'archivo.pdf');
+      await writeFile(pdf, await leer(a.storageKey));
+      const png = await readFile(await renderizar(pdf, pagina, dir, 110));
+      if (CACHE_IMAGENES.size >= MAX_IMAGENES) CACHE_IMAGENES.delete(CACHE_IMAGENES.keys().next().value!);
+      CACHE_IMAGENES.set(clave, png);
+      return png;
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   },
 
   async descargar(id: string, dependenciaId: string) {

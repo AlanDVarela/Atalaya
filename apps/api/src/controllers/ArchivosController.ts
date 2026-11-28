@@ -22,6 +22,12 @@ export const ArchivosController = {
   async reintentar(req: Request, res: Response) {
     res.json(await ArchivoService.reintentar(id(req), req.user!));
   },
+  async imagen(req: Request, res: Response) {
+    const png = await ArchivoService.imagenPagina(id(req), dep(req), Number(req.params.n));
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.send(png);
+  },
   async descargar(req: Request, res: Response) {
     const { nombre, buffer } = await ArchivoService.descargar(id(req), dep(req));
     res.setHeader('Content-Type', 'application/pdf');

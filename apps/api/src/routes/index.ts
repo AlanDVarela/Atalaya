@@ -74,6 +74,7 @@ routes.get('/procedimientos/:id/archivos', ver, ArchivosController.listar);
 routes.post('/procedimientos/:id/archivos', requierePermiso('archivo:subir'), subirPdf.single('archivo'), ArchivosController.subir);
 routes.get('/archivos/:id/estado', ver, ArchivosController.estado);
 routes.get('/archivos/:id/paginas', ver, ArchivosController.paginas);
+routes.get('/archivos/:id/paginas/:n/imagen', ver, ArchivosController.imagen);
 routes.get('/archivos/:id/descargar', ver, ArchivosController.descargar);
 routes.post('/archivos/:id/ocr', requierePermiso('archivo:subir'), ArchivosController.reintentar);
 routes.get('/ia/preguntas', requierePermiso('ia:usar'), IaChatController.preguntas);

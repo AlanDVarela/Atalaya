@@ -48,6 +48,11 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
 
   return (
     <div className="fade-in space-y-5">
+      <details className="rounded-xl border border-sep bg-card p-4 text-[13px] text-ink-2 shadow-card">
+        <summary className="cursor-pointer text-[14px] font-medium text-ink">¿Para qué sirve esta pestaña?</summary>
+        <p className="mt-2">Aquí guardas los <strong>PDF del procedimiento</strong> (por ejemplo las bases publicadas, un oficio o un anexo escaneado). Atalaya lee cada página y guarda su texto; si la página es una imagen, la lee con <strong>OCR</strong>.</p>
+        <p className="mt-2">Con eso puedes <strong>ver cada página junto a su texto</strong> y usar el <strong>Asistente</strong> para preguntar «¿cuál es el calendario?» o «¿qué partidas se licitan?» y obtener la respuesta con la página donde aparece. Es una ayuda para revisar documentos existentes; <strong>no genera ni valida</strong> las bases.</p>
+      </details>
       {puedeSubir && (
         <div
           onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }} onDragLeave={() => setArrastrando(false)} onDrop={soltar}
@@ -59,7 +64,7 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
           <Button variante="secondary" disabled={subir.isPending} onClick={() => input.current?.click()}>
             {subir.isPending ? <><Loader2 size={14} className="animate-spin" aria-hidden />Subiendo…</> : 'Elegir archivo'}
           </Button>
-          <p className="text-[12px] text-muted">Bases, anexos u oficios en PDF (hasta 25 MB). Las páginas escaneadas se leen con OCR en español.</p>
+          <p className="text-[12px] text-muted">PDF de bases, anexos u oficios (hasta 25 MB). Las páginas escaneadas se leen con OCR en español.</p>
         </div>
       )}
       <ErrorMsg error={subir.error ?? reintentar.error ?? error} />

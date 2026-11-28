@@ -1,4 +1,4 @@
-# LicitaIA Jalisco — MVP (arranque en Docker)
+# Atalaya — MVP (arranque en Docker)
 
 ```bash
 cp .env.example .env     # ya existe un .env de desarrollo; edítalo si quieres

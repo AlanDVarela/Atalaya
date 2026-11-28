@@ -61,7 +61,7 @@ export function CambiarPassword() {
           <button onClick={() => void salir()} className="mt-4 text-center text-[13px] text-muted underline hover:text-ink">Cerrar sesión</button>
         </div>
       </section>
-      <aside className="hero m-4 hidden rounded-[20px] lg:block" aria-hidden />
+      <aside className="relative m-4 hidden overflow-hidden rounded-[20px] bg-hero lg:block" aria-hidden><img src="/hero.jpg" alt="" className="absolute inset-0 size-full object-cover" /><div className="absolute inset-0 bg-hero/30" /></aside>
     </div>
   );
 }

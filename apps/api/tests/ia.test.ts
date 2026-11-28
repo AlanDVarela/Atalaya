@@ -109,6 +109,22 @@ describe.skipIf(!hayOcr)('lectura de PDF y OCR con Tesseract', () => {
     expect(a.body.archivo.id).not.toBe(b.body.archivo.id);
   });
 
+  it('la imagen de una página original se sirve como PNG y respeta el aislamiento', async () => {
+    const dep = await crearDependencia();
+    const u = await crearUsuario('REQUIRENTE', dep.id);
+    const n = await entrar(u.email);
+    const r = await subirMixto(n, await nuevoProcedimiento(n), Buffer.concat([MIXTO, Buffer.from('\n% variante 3')]));
+    await procesarTodo();
+    const id = r.body.archivo.id as string;
+    const img = await n.get(`/api/archivos/${id}/paginas/2/imagen`).buffer(true).parse((res, cb) => { const c: Buffer[] = []; res.on('data', (d: Buffer) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+    expect(img.status).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect((img.body as Buffer).subarray(1, 4).toString()).toBe('PNG');
+    expect((await n.get(`/api/archivos/${id}/paginas/99/imagen`)).status).toBe(404);
+    const otro = await entrar((await crearUsuario('REQUIRENTE', (await crearDependencia()).id)).email);
+    expect((await otro.get(`/api/archivos/${id}/paginas/1/imagen`)).status).toBe(404);
+  });
+
   it('un archivo que no es PDF se rechaza', async () => {
     const dep = await crearDependencia();
     const u = await crearUsuario('REQUIRENTE', dep.id);

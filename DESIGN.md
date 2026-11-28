@@ -1,4 +1,4 @@
-# DESIGN.md — LicitaIA Jalisco
+# DESIGN.md — Atalaya (antes LicitaIA Jalisco)
 
 Guía de diseño de la interfaz. Todo lo visual sale de aquí; si algo no está, se decide aquí primero y luego se codifica.
 

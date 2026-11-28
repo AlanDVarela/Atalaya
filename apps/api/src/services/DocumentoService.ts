@@ -140,7 +140,8 @@ export const DocumentoService = {
 
     const extra: Record<string, unknown> = {};
     let usoIA: object | undefined;
-    if (tipo === 'ANEXO_TECNICO' && conIA && env.AI_ENABLED) {
+    // La redacción con IA del anexo solo existe con un proveedor real; el de prueba (mock) escribe texto de relleno.
+    if (tipo === 'ANEXO_TECNICO' && conIA && env.AI_ENABLED && env.LLM_PROVIDER !== 'mock') {
       const r = await getProvider().redactar({
         instruccion: 'Redacta una descripción breve del bien o servicio a contratar',
         hechos: { objeto: datos.generales?.objeto ?? '' },

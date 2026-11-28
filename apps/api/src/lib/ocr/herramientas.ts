@@ -39,10 +39,10 @@ export async function textoNativo(pdf: string, pagina: number): Promise<string> 
 /** ¿La página trae texto utilizable? Una página escaneada devuelve vacío o pura basura de espacios. */
 export const textoUtil = (t: string) => (t.match(/\p{L}/gu)?.length ?? 0) >= 25;
 
-/** Renderiza la página a PNG a 300 dpi y devuelve la ruta. */
-export async function renderizar(pdf: string, pagina: number, dir: string): Promise<string> {
+/** Renderiza la página a PNG (300 dpi para OCR; menos para mostrarla en pantalla) y devuelve la ruta. */
+export async function renderizar(pdf: string, pagina: number, dir: string, dpi = 300): Promise<string> {
   const base = join(dir, `p${pagina}`);
-  await exec('pdftoppm', ['-r', '300', '-f', String(pagina), '-l', String(pagina), '-png', '-singlefile', pdf, base], 120_000);
+  await exec('pdftoppm', ['-r', String(dpi), '-f', String(pagina), '-l', String(pagina), '-png', '-singlefile', pdf, base], 120_000);
   return `${base}.png`;
 }
 
