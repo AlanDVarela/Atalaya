@@ -1,14 +1,55 @@
+# ───────── Dependencias y compilados ─────────
 node_modules
 dist
-.env
-*.log
-.DS_Store
+build
 .vite
 coverage
-storage
+*.tsbuildinfo
+
+# ───────── Secretos y configuración local (nunca al repositorio) ─────────
+# Ejemplos: .env, .env.local, llaves de API, certificados, credenciales de nube.
+.env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+credentials*.json
+service-account*.json
 .claude/settings.local.json
 
-# video de presentación (se genera con /brag)
+# ───────── Datos y registros locales ─────────
+# Ejemplos: archivos subidos en desarrollo, volcados de base de datos, logs.
+storage
+*.log
+npm-debug.log*
+*.sql.gz
+*.dump
+
+# ───────── Sistema operativo y editores ─────────
+# Ejemplos: .DS_Store de macOS, Thumbs.db de Windows, carpetas de JetBrains, archivos temporales de vim.
+.DS_Store
+Thumbs.db
+.idea
+*.swp
+*~
+
+# ───────── Video y archivos pesados (no se versionan) ─────────
+# Ejemplos: videos de presentación, cuadros intermedios del render, originales de imagen de varios MB.
+# Los videos se comparten por enlace o como archivo de una versión publicada; se regeneran con docs/video/fuente/.
+*.mp4
+*.mov
+*.webm
+*.mkv
 brag-output/
+docs/video/fuente/work/
+docs/video/fuente/frames/
+/hero.png
+apps/web/public/atalaya.png
+
+# ───────── Temporales ─────────
+tmp/
+scratch/
+*.tmp
