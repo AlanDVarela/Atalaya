@@ -48,7 +48,7 @@ export function PasoRequisitos({ form, set, err, tipo, datos }: PasoProps) {
         <div role="tablist" aria-label="Categoría" className="flex flex-wrap gap-1.5">
           {['TODOS', ...CATEGORIAS_REQUISITO].map((c) => (
             <button key={c} role="tab" aria-selected={filtro === c} type="button" onClick={() => setFiltro(c)}
-              className={`rounded-full border px-3 py-1 text-[12px] font-medium transition ${filtro === c ? 'border-primary bg-primary text-white' : 'border-line-strong bg-card text-ink-2 hover:bg-surface-2'}`}>
+              className={`rounded-sm border px-3 py-1 text-[12px] font-medium transition ${filtro === c ? 'border-primary bg-primary text-white' : 'border-line-strong bg-card text-ink-2 hover:bg-surface-2'}`}>
               {c === 'TODOS' ? `Todos (${reqs.length})` : `${CAT[c]} (${cuenta(c)})`}
             </button>
           ))}

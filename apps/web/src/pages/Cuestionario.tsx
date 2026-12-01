@@ -272,7 +272,7 @@ export function Cuestionario() {
                 <li key={k} className="shrink-0">
                   <button onClick={() => ir(`/solicitudes/${id}/cuestionario/${k}`)} aria-current={actual ? 'step' : undefined}
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition lg:gap-3 lg:py-2.5 ${actual ? 'bg-card shadow-card ring-1 ring-sep' : 'hover:bg-card/60'}`}>
-                    <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold ${hecho ? 'bg-ok text-white' : actual ? 'bg-primary text-white' : 'border border-line-strong text-muted'}`}>
+                    <span className={`grid size-7 shrink-0 place-items-center rounded-sm text-[12px] font-semibold ${hecho ? 'bg-ok text-white' : actual ? 'bg-primary text-white' : 'border border-line-strong text-muted'}`}>
                       {hecho ? <Check size={14} strokeWidth={3} aria-label="Completo" /> : i + 1}
                     </span>
                     <span className="min-w-0">

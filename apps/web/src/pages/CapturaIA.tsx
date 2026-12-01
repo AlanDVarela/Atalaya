@@ -94,7 +94,7 @@ export function CapturaIA() {
           <Card className="p-4">
             <div className="mb-1 flex items-center gap-2"><Sparkles size={15} className="text-accent" aria-hidden /><h2 className="text-[15px] font-semibold">Lo que llevo</h2></div>
             <p className="tabular mb-3 text-[12px] text-muted">{hechos} de {checklist.length} datos</p>
-            <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-ok transition-all" style={{ width: `${checklist.length ? (hechos / checklist.length) * 100 : 0}%` }} /></div>
+            <div className="mb-4 h-1.5 overflow-hidden rounded-sm bg-surface-2"><div className="h-full rounded-sm bg-ok transition-all" style={{ width: `${checklist.length ? (hechos / checklist.length) * 100 : 0}%` }} /></div>
             <div className="max-h-[52vh] space-y-4 overflow-y-auto pr-1">
               {porPaso.map(([paso, items]) => (
                 <div key={paso}>

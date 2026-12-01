@@ -62,7 +62,7 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
           ['3', 'Revisa y guarda', 'Tú corriges en cada paso. La IA solo propone: no genera ni aprueba nada.'],
         ].map(([n, t, d], i) => (
           <li key={n} className="fade-in flex gap-3 rounded-xl border border-sep bg-card p-4 shadow-card" style={{ animationDelay: `${i * 80}ms` }}>
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-semibold text-white">{n}</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-primary text-[13px] font-semibold text-white">{n}</span>
             <span><span className="block text-[14px] font-semibold">{t}</span><span className="text-[13px] text-ink-2">{d}</span></span>
           </li>
         ))}

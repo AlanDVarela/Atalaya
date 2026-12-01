@@ -49,7 +49,7 @@ export function AsistenteFlotante() {
     const desde = (state as { desde?: string } | null)?.desde ?? '/panel';
     return (
       <button onClick={() => nav(desde)} aria-label="Cerrar el asistente y volver" title="Cerrar y volver"
-        className="fixed bottom-5 right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-white shadow-card-hover transition hover:scale-105 hover:bg-primary-hover sm:right-6"><X size={22} aria-hidden /></button>
+        className="fixed bottom-5 right-4 z-40 grid size-14 place-items-center rounded-sm bg-primary text-white shadow-card-hover transition hover:scale-105 hover:bg-primary-hover sm:right-6"><X size={22} aria-hidden /></button>
     );
   }
   return (
@@ -58,7 +58,7 @@ export function AsistenteFlotante() {
         <div role="dialog" aria-label="Asistente de Atalaya" aria-hidden={!abierto} hidden={!abierto}
           className={`fade-in fixed right-3 z-40 flex h-[min(640px,calc(100dvh-7rem))] w-[min(420px,calc(100vw-1.5rem))] flex-col rounded-2xl border border-sep bg-bg p-3 shadow-card-hover bottom-24 sm:right-5`}>
           <div className="mb-2 flex shrink-0 items-center gap-2">
-            <span className="grid size-7 place-items-center rounded-full bg-primary text-white" aria-hidden><Sparkles size={14} /></span>
+            <span className="grid size-7 place-items-center rounded-sm bg-primary text-white" aria-hidden><Sparkles size={14} /></span>
             <div className="min-w-0 flex-1 leading-tight">
               <div className="text-[14px] font-semibold">Asistente</div>
               {dondeEstas && <div className="truncate text-[11px] text-muted" title="El asistente sabe dónde estás">Estás en: {dondeEstas}</div>}
@@ -70,7 +70,7 @@ export function AsistenteFlotante() {
         </div>
       )}
       <button onClick={() => (abierto ? setAbierto(false) : abrir())} aria-label={abierto ? 'Cerrar el asistente' : 'Abrir el asistente de IA'} aria-expanded={abierto} title="Asistente de IA"
-        className={`fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-white shadow-card-hover transition hover:scale-105 hover:bg-primary-hover sm:right-6 bottom-5`}>
+        className={`fixed right-4 z-40 grid size-14 place-items-center rounded-sm bg-primary text-white shadow-card-hover transition hover:scale-105 hover:bg-primary-hover sm:right-6 bottom-5`}>
         {abierto ? <X size={22} aria-hidden /> : <Sparkles size={22} aria-hidden />}
       </button>
     </>

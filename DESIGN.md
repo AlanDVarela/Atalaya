@@ -22,6 +22,7 @@ Referencias (en [docs/design/](docs/design/)):
 3. **El estado se dice con texto + ícono + color**, nunca solo con color (accesibilidad y fotocopias en blanco y negro).
 4. **Español de México**, tono claro y directo, tuteo no; usar tercera persona neutra o infinitivo ("Crear procedimiento", "Enviar a revisión").
 5. **Densidad media.** Es una herramienta de trabajo: tablas y formularios legibles, no landing de marketing.
+6. **Forma recta.** Toda la plataforma usa esquinas rectas (radio `2px`). Nada de píldoras ni de rectángulos muy redondeados («squircles»): la jerarquía se marca con líneas finas, espacio y una línea de acento, no con formas blandas. Ver §2.3.
 
 ---
 
@@ -96,7 +97,9 @@ Números en tablas y KPI: `font-variant-numeric: tabular-nums`.
 ### 2.3 Espaciado, radios, sombras
 
 - **Escala de 4 px:** 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64.
-- **Radios:** campos y botones `8px` · tarjetas `12px` · contenedores grandes y hero `20px` · píldoras y avatares `999px`.
+- **Radio único:** `--radius: 2px` para **todo**: botones, campos, tarjetas, insignias, menús, diálogos, hero, barra superior, chips, interruptores y barras de avance. Los radios de Tailwind (`rounded-sm` … `rounded-3xl`) se redefinen en `index.css` para valer `--radius`, así que cualquiera de ellos da esquina recta y no hay que elegir.
+- **Única excepción: el círculo.** Solo la **foto de perfil** (avatar) y los **puntos de estado** de 6 px. Prohibido `rounded-full` en cualquier otro caso y prohibido inventar radios con valores sueltos (`rounded-[20px]`).
+- **Sin sombras para jerarquizar:** en rejillas de tarjetas se usa una **cuadrícula continua**: contenedor `border border-sep bg-sep` con `gap-px` y cada celda `bg-card`; así las celdas quedan separadas por una línea fina de 1 px.
 - **Sombras (casi imperceptibles):**
   - `--sh-1: 0 1px 2px rgba(16,16,20,.05)` tarjetas en reposo
   - `--sh-2: 0 4px 16px rgba(16,16,20,.07)` tarjetas en hover, menús
@@ -116,7 +119,7 @@ Números en tablas y KPI: `font-variant-numeric: tabular-nums`.
 Todos viven en [apps/web/src/components/ui.tsx](apps/web/src/components/ui.tsx) (o archivos hermanos). Estados obligatorios: reposo, hover, foco visible, deshabilitado, cargando, error.
 
 ### Botón
-- **Primario:** fondo `--primary`, texto blanco, alto 40 px (36 en tablas), radio 8, peso 500. Hover `--primary-hover`. Ancho completo en formularios de una columna (ref-1).
+- **Primario:** fondo `--primary`, texto blanco, alto 40 px (36 en tablas), radio `--radius`, peso 500. Hover `--primary-hover`. Ancho completo en formularios de una columna (ref-1).
 - **Secundario:** fondo blanco, borde `--line-strong`, texto `--ink` (como "Log in", "Go back", "Talk to founders").
 - **Texto/enlace:** sin borde, `--accent`, subrayado al hover.
 - **Peligro:** borde y texto `--err`; solo se vuelve sólido dentro de un diálogo de confirmación.
@@ -125,17 +128,17 @@ Todos viven en [apps/web/src/components/ui.tsx](apps/web/src/components/ui.tsx) 
 
 ### Campo de formulario (ref-1)
 - Etiqueta arriba (12/500), campo debajo, ayuda o error debajo del campo.
-- Alto 40, borde 1 px `--line-strong`, fondo `--surface`, placeholder `--muted`, radio 8.
+- Alto 40, borde 1 px `--line-strong`, fondo `--surface`, placeholder `--muted`, radio `--radius`.
 - Foco: borde `--accent` + anillo `0 0 0 4px var(--accent-ring)`.
 - Error: borde `--err`, mensaje con ícono, texto `--err`, `aria-describedby` enlazado.
 - Obligatorios se indican con "(obligatorio)" en la etiqueta, no con asterisco rojo.
-- Casillas y radios: caja 16 px, check negro (`--primary`), radio 4.
+- Casillas y radios: caja 16 px, check negro (`--primary`), radio `--radius`.
 
 ### Tarjeta seleccionable (ref-2)
 Para elegir tipo de procedimiento, rol, servicios. Borde 1 px `--line`; seleccionada: borde 1.5 px `--primary`, palomita arriba a la derecha, sin cambio de fondo. Ícono de color en cuadro de 28 px con fondo suave. Es un `role="radio"` o `checkbox` real, operable con teclado.
 
 ### Insignia de estado
-Píldora de 22 px de alto, texto 11/600, punto de 6 px a la izquierda.
+Etiqueta rectangular de 24 px de alto (`rounded-sm`), texto 11/600, borde interior fino del mismo color (`ring-1 ring-inset ring-current/20`) y **un ícono propio por estado** (13 px) a la izquierda, no un punto: borrador, lápiz · revisión técnica, tablilla con palomita · revisión jurídica, balanza · por autorizar, sello · autorizado, insignia con palomita · procesando, ícono que gira. La **clasificación** de la información usa la misma etiqueta: pública, globo · reservada, ojo tachado · confidencial, candado (fondo sólido `--err`).
 
 | Estado | Fondo / texto | Etiqueta |
 | --- | --- | --- |
@@ -149,25 +152,27 @@ Píldora de 22 px de alto, texto 11/600, punto de 6 px a la izquierda.
 > "Autorizado" solo se muestra cuando una persona con rol AUTORIDAD lo confirmó. Lo generado por IA usa siempre "Borrador" o "Sugerido".
 
 ### Barra superior (ref-3, ref-4)
-- Flota a 16 px del borde, ancho máx. 1200, alto 56, fondo blanco con `backdrop-filter: blur(12px)` al 85 %, radio 999, sombra `--sh-nav`.
-- Izquierda: logotipo (cuadro 28 px con glifo + "LicitaIA"). Centro: navegación en píldoras. Derecha: avatar/menú de cuenta.
-- Ítems: **Panel · Procedimientos · Alertas · Cambios · Usuarios** (Usuarios solo ADMIN). Ítem activo: fondo `--bg` con borde `--line` (como "Contact us" en ref-2). Los ítems sin permiso **no se renderizan** (el backend igual los bloquea).
+- Flota a 16 px del borde, ancho máx. 1200, alto 56, fondo blanco con `backdrop-filter: blur(12px)` al 90 %, radio `--radius`, sombra `--sh-nav`.
+- Izquierda: logotipo. Centro: navegación como **pestañas de la altura de la barra**, sin cajas: la sección activa lleva una línea de 2 px `--primary` abajo (al pasar el cursor la línea se dibuja de izquierda a derecha en 300 ms). Derecha: avatar (círculo) y menú de cuenta con Ajustes, Ayuda y Cerrar sesión.
+- Ítems: **Panel · Procedimientos · Alertas · Cambios · Usuarios** (Usuarios solo ADMIN). Los ítems sin permiso **no se renderizan** (el backend igual los bloquea).
 - En móvil (< 768 px) colapsa a ícono de menú con hoja inferior.
 
 ### Tarjeta de procedimiento
-Fondo blanco, borde `--line`, radio 12, padding 20, `--sh-1`; hover `--sh-2` + borde `--line-strong`.
-Contenido: folio en mono (`--muted`), título (H3, máx. 2 líneas), dependencia, insignia de estado, barra de avance fina (4 px) y fecha de última modificación. Toda la tarjeta es un enlace.
+Recuadro de la cuadrícula continua (§2.3), padding 20, alto mínimo 200. Hover: fondo `--surface-2` y **línea de acento** de 2 px `--primary` en el borde izquierdo que se despliega de arriba abajo (300 ms). Contenido: folio en mono (`--muted`), insignia de estado, título (H3, máx. 2 líneas), clasificación, el **paso que sigue** por capturar («Sigue: Partidas») o «Captura completa», barra de avance recta de 4 px y fecha. Todo el recuadro es un enlace.
 
 ### Tarjeta KPI
-Etiqueta 12 `--hero-muted`, número 32/650 tabular, delta opcional con flecha e insignia. Sobre el hero usa `--glass` + borde `--glass-line`, radio 16.
+Etiqueta 12 `--hero-muted`, número 32/650 tabular, delta opcional con flecha e insignia. Sobre el hero usa `--glass` + borde `--glass-line`, radio `--radius`.
 
 ### Tabla (Usuarios, Bitácora)
 Cabecera `--surface-2`, 12/500 `--muted`; filas de 52 px con borde inferior `--line`; hover `--surface-2`. Acciones por fila en menú "⋯" (con etiquetas de texto, no solo íconos). Paginación abajo a la derecha. Estado vacío y estado de carga (esqueletos) obligatorios.
 
 ### Diálogo y avisos
-- Diálogo: ancho 440, radio 16, fondo blanco, velo `rgba(10,10,14,.4)`. Foco atrapado, Esc cierra, primer campo enfocado. Acciones: secundaria a la izquierda, primaria a la derecha.
+- Diálogo: ancho 440, radio `--radius`, fondo blanco, velo `rgba(10,10,14,.4)`. Foco atrapado, Esc cierra, primer campo enfocado. Acciones: secundaria a la izquierda, primaria a la derecha.
 - **Contraseña temporal** (alta/restablecimiento de usuario): diálogo con la clave en mono, botón "Copiar", y aviso fijo *"Se muestra una sola vez. Entrégala por un canal seguro."* No se puede cerrar sin confirmar con una casilla "Ya la copié".
 - Aviso en línea (`role="alert"`) para errores de formulario; toast (4 s, `role="status"`) solo para confirmaciones.
+
+### Acceso con dato vivo («Más herramientas»)
+Recuadro de la cuadrícula continua con ícono lineal de 22 px arriba a la izquierda y flecha ↗ arriba a la derecha (se mueve 2 px en diagonal al pasar el cursor), título 15/600, una línea de explicación y, abajo, un **dato vivo** separado por una línea fina (p. ej. «0.05 de 2 USD (2.4 %)», «2 sin atender» en `--warn`). Mismos estados que la tarjeta de solicitud (línea de acento al hover). Se usa en el Panel y en Administración.
 
 ### Estado vacío
 Ícono lineal 40 px en cuadro `--surface-2`, titular 16/600, una línea de explicación y, si aplica, un botón primario. Ejemplo Alertas/Cambios: *"Disponible en la siguiente iteración"*.
@@ -191,7 +196,7 @@ Misma estructura del login. Titular "Crea tu contraseña", texto "Por seguridad,
 Fondo `--bg` con **retícula de líneas finas** muy tenue en la parte superior (ref-2: líneas `--line` al 60 %, enmascaradas con degradado hacia abajo). Barra superior flotante (§3). Contenido centrado máx. 1200, padding vertical 96 px arriba (por la barra) y 48 px abajo.
 
 ### 4.4 Panel
-1. **Hero oscuro** (radio 20, `--hero` con halo azul tenue, como ref-4 pero invertido): saludo "Hola, {nombre}", frase de contexto con el rol y la dependencia, botón primario claro "Nuevo procedimiento" (solo REQUIRENTE) y secundario de cristal.
+1. **Hero oscuro** (radio `--radius`, `--hero` con halo azul tenue, como ref-4 pero invertido): saludo "Hola, {nombre}", frase de contexto con el rol y la dependencia, botón primario claro "Nuevo procedimiento" (solo REQUIRENTE) y secundario de cristal.
 2. **4 tarjetas KPI** dentro del hero: *En borrador · En revisión · Con observaciones · Autorizados*. Con datos reales del prototipo; si no hay datos, `0` con texto "Sin procedimientos todavía" (nunca números inventados).
 3. **Rejilla de procedimientos** (3 columnas ≥ 1024, 2 ≥ 640, 1 en móvil) con la tarjeta de procedimiento. Barra de herramientas encima: búsqueda, filtro por estado, orden.
 4. **Estado vacío** si no hay procedimientos: ilustración lineal simple + "Aún no hay procedimientos en tu dependencia" y, para REQUIRENTE, botón "Crear el primero".

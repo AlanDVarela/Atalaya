@@ -189,7 +189,7 @@ export function ChatAsistente({ panel = false, solicitudId, contexto, onNavegar 
   );
   const selectorAlcance = panel && solicitudId ? (
     <button type="button" aria-pressed={!!alcance} onClick={() => setAlcance((a) => (a ? '' : solicitudId))}
-      className={`rounded-full border px-3 py-1.5 text-[12px] transition ${alcance ? 'border-accent bg-accent-soft text-accent' : 'border-line-strong text-ink-2 hover:bg-surface-2'}`}>
+      className={`rounded-sm border px-3 py-1.5 text-[12px] transition ${alcance ? 'border-accent bg-accent-soft text-accent' : 'border-line-strong text-ink-2 hover:bg-surface-2'}`}>
       {alcance ? 'Solo esta solicitud' : 'Todas las solicitudes'}
     </button>
   ) : (procs.data?.length ?? 0) > 0 ? (
@@ -210,7 +210,7 @@ export function ChatAsistente({ panel = false, solicitudId, contexto, onNavegar 
         <div className="flex items-start justify-between gap-4">
           <LargeTitle sub={estado.data?.modo === 'mock' ? undefined : 'Pregunta sobre los datos de tu dependencia o sobre cómo usar Atalaya'}>
             Asistente
-            {estado.data?.modo === 'mock' && <span title="Las respuestas son de ejemplo; para respuestas reales el servidor debe correr con IA_MODO=real" className="ml-3 inline-flex items-center gap-1 rounded-full bg-warn/10 px-2.5 py-0.5 align-middle text-[11px] font-medium text-warn"><FlaskConical size={11} aria-hidden />Modo de prueba</span>}
+            {estado.data?.modo === 'mock' && <span title="Las respuestas son de ejemplo; para respuestas reales el servidor debe correr con IA_MODO=real" className="ml-3 inline-flex items-center gap-1 rounded-sm bg-warn/10 px-2.5 py-0.5 align-middle text-[11px] font-medium text-warn"><FlaskConical size={11} aria-hidden />Modo de prueba</span>}
           </LargeTitle>
           <div className="flex items-center gap-2 pt-1">{selectorAlcance}{nuevoChat}</div>
         </div>
@@ -229,7 +229,7 @@ export function ChatAsistente({ panel = false, solicitudId, contexto, onNavegar 
                 <div className="flex max-w-xl flex-wrap justify-center gap-2">
                   {sugerencias.slice(0, 4).map((s) => (
                     <button key={s} disabled={!!pendiente} onClick={() => lanzar(s)}
-                      className="rounded-full border border-line-strong bg-card px-3.5 py-2 text-[13px] transition hover:border-primary disabled:opacity-40">{s}</button>
+                      className="rounded-sm border border-line-strong bg-card px-3.5 py-2 text-[13px] transition hover:border-primary disabled:opacity-40">{s}</button>
                   ))}
                 </div>
               </div>
@@ -261,7 +261,7 @@ export function ChatAsistente({ panel = false, solicitudId, contexto, onNavegar 
           </div>
           {hayAbajo && (
             <button onClick={irAlFinal} aria-label="Ir al final de la conversación" title="Ir al final"
-              className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-line-strong bg-card text-ink-2 shadow-card-hover transition hover:bg-surface-2"><ArrowDown size={16} aria-hidden /></button>
+              className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-sm border border-line-strong bg-card text-ink-2 shadow-card-hover transition hover:bg-surface-2"><ArrowDown size={16} aria-hidden /></button>
           )}
         </div>
 
@@ -270,7 +270,7 @@ export function ChatAsistente({ panel = false, solicitudId, contexto, onNavegar 
             <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="Preguntas rápidas">
               {sugerencias.map((s) => (
                 <button key={s} type="button" disabled={!!pendiente || topeAlcanzado} onClick={() => lanzar(s)}
-                  className="shrink-0 rounded-full border border-line-strong bg-card px-3 py-1.5 text-[12px] leading-tight transition hover:bg-surface-2 disabled:opacity-40">{s}</button>
+                  className="shrink-0 rounded-sm border border-line-strong bg-card px-3 py-1.5 text-[12px] leading-tight transition hover:bg-surface-2 disabled:opacity-40">{s}</button>
               ))}
             </div>
           )}
@@ -315,8 +315,8 @@ function BurbujaRespuesta({ m, onFuente }: { m: MensajeRag; onFuente: (f: Fuente
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Fuentes">
           {ordenadas.map((f) => (
             <button key={f.n} onClick={() => onFuente(f)} title={f.titulo}
-              className="flex max-w-[260px] items-center gap-1.5 rounded-full border border-sep px-2 py-0.5 text-[11px] text-ink-2 transition hover:border-line-strong hover:bg-card">
-              <span className="grid size-4 shrink-0 place-items-center rounded-full bg-accent-soft text-[9px] font-semibold text-accent">{f.n}</span>
+              className="flex max-w-[260px] items-center gap-1.5 rounded-sm border border-sep px-2 py-0.5 text-[11px] text-ink-2 transition hover:border-line-strong hover:bg-card">
+              <span className="grid size-4 shrink-0 place-items-center rounded-sm bg-accent-soft text-[9px] font-semibold text-accent">{f.n}</span>
               <span className="truncate">{corto(f)}</span>
             </button>
           ))}
@@ -326,7 +326,7 @@ function BurbujaRespuesta({ m, onFuente }: { m: MensajeRag; onFuente: (f: Fuente
       <Markdown texto={m.contenido} cita={(marca, clave) => {
         const f = porN.get(Number(/\d+/.exec(marca)![0]));
         return f ? (
-          <button key={clave} onClick={() => onFuente(f)} title={f.titulo} className="mx-0.5 inline-grid size-[18px] translate-y-[-1px] place-items-center rounded-full bg-accent-soft align-middle text-[10px] font-semibold text-accent transition hover:bg-accent hover:text-white">{f.n}</button>
+          <button key={clave} onClick={() => onFuente(f)} title={f.titulo} className="mx-0.5 inline-grid size-[18px] translate-y-[-1px] place-items-center rounded-sm bg-accent-soft align-middle text-[10px] font-semibold text-accent transition hover:bg-accent hover:text-white">{f.n}</button>
         ) : (
           <span key={clave} className="text-muted">{marca}</span>
         );

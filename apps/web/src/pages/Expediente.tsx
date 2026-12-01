@@ -58,7 +58,7 @@ export function Expediente() {
 
       {tab === 'archivos' && <TabArchivos procedimientoId={p.id} />}
       {tab === 'documentos' && (
-        <div className="fade-in space-y-6">
+        <div className="fade-in grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
           {(['PORTADA', 'CALENDARIO', 'ANEXO_TECNICO'] as const).map((tipo) => <DocumentoCard key={tipo} tipo={tipo} p={p} />)}
         </div>
       )}

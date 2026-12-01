@@ -1,6 +1,6 @@
 import { CLASIFICACIONES, CLASIFICACION_ETIQUETA, type Clasificacion } from '@licitaia/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Lock, ShieldAlert } from 'lucide-react';
+import { EyeOff, Globe, Lock, ShieldAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -13,11 +13,13 @@ const ESTILO: Record<Clasificacion, string> = {
 };
 
 /** Indicador de la clasificación de la información: texto + color (el color nunca va solo). */
+const ICONO: Record<Clasificacion, LucideIcon> = { PUBLICA: Globe, RESERVADA: EyeOff, CONFIDENCIAL: Lock };
 export function ClasificacionBadge({ valor }: { valor?: string }) {
   const c = (valor ?? 'RESERVADA') as Clasificacion;
+  const Icono = ICONO[c] ?? EyeOff;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${ESTILO[c] ?? ESTILO.RESERVADA}`}>
-      {c === 'CONFIDENCIAL' && <Lock size={11} aria-hidden />}{CLASIFICACION_ETIQUETA[c] ?? c}
+    <span className={`inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-[11px] font-semibold ring-1 ring-inset ring-current/20 ${ESTILO[c] ?? ESTILO.RESERVADA}`}>
+      <Icono size={13} strokeWidth={2.25} aria-hidden />{CLASIFICACION_ETIQUETA[c] ?? c}
     </span>
   );
 }
@@ -44,12 +46,12 @@ export function SelectorClasificacion({ procedimientoId, valor }: { procedimient
 
 const svgMarca = (texto: string) => {
   const t = texto.replace(/[<>&"']/g, '');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="110" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="14" fill="rgba(120,0,0,0.13)">${t}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="110" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="14" fill="rgba(120,0,0,0.16)">${t}</text></svg>`;
   return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
 };
 
 /**
- * Información CONFIDENCIAL: aviso permanente, marca de agua con el nombre y la hora de quien consulta, sin copiar ni menú contextual,
+ * Información CONFIDENCIAL: aviso permanente, marca de agua de fondo con el correo y la hora de quien consulta, sin copiar ni menú contextual,
  * y no se imprime desde esta pantalla. Es un disuasivo (no impide una captura de pantalla); la bitácora es el control real.
  */
 export function Proteccion({ clasificacion, children }: { clasificacion?: string; children: ReactNode }) {
@@ -59,12 +61,13 @@ export function Proteccion({ clasificacion, children }: { clasificacion?: string
   const bloquear = (e: { preventDefault: () => void }) => e.preventDefault();
   return (
     <div className="confidencial" onContextMenu={bloquear} onCopy={bloquear} onCut={bloquear} onDragStart={bloquear}>
-      <p role="note" className="mb-4 flex items-start gap-2 rounded-lg border border-err/40 bg-err/10 px-4 py-3 text-[13px] font-medium text-err">
+      <p role="note" className="relative z-10 mb-4 flex items-start gap-2 rounded-lg border border-err/40 bg-white px-4 py-3 text-[13px] font-medium text-err">
         <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
         Información confidencial. Tu consulta queda registrada a tu nombre. No la copies, imprimas ni compartas fuera de los canales oficiales.
       </p>
-      {children}
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-20" style={{ backgroundImage: svgMarca(marca), backgroundRepeat: 'repeat' }} />
+      {/* La marca de agua va al fondo: el contenido (tarjetas blancas) queda por encima y se lee con claridad. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0" style={{ backgroundImage: svgMarca(marca), backgroundRepeat: 'repeat' }} />
+      <div className="relative z-10">{children}</div>
     </div>
   );
 }

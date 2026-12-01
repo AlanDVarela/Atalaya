@@ -32,8 +32,8 @@ export function ConsumoIA() {
                 de {usd(data.topeUsd)}<br />modelo {data.modelo}, {data.modo === 'mock' ? 'modo de prueba (sin costo real)' : 'modo real'}
               </div>
             </div>
-            <div className="mt-4 h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={data.porcentaje} aria-valuemin={0} aria-valuemax={100} aria-label="Gasto contra el tope">
-              <div className={`h-full rounded-full ${data.topeAlcanzado ? 'bg-err' : data.avisoOchentaPorCiento ? 'bg-warn' : 'bg-primary'}`} style={{ width: `${data.porcentaje}%` }} />
+            <div className="mt-4 h-3 overflow-hidden rounded-sm bg-surface-2" role="progressbar" aria-valuenow={data.porcentaje} aria-valuemin={0} aria-valuemax={100} aria-label="Gasto contra el tope">
+              <div className={`h-full rounded-sm ${data.topeAlcanzado ? 'bg-err' : data.avisoOchentaPorCiento ? 'bg-warn' : 'bg-primary'}`} style={{ width: `${data.porcentaje}%` }} />
             </div>
             <div className="tabular mt-2 text-[12px] text-muted">{data.porcentaje} % del tope</div>
           </Card>
@@ -57,7 +57,7 @@ export function ConsumoIA() {
                   {data.porDia.slice(-14).map((d) => (
                     <li key={d.dia} className="flex items-center gap-3 text-[13px]">
                       <span className="tabular w-24 shrink-0 text-muted">{d.dia}</span>
-                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (d.costoUsd / maxDia) * 100)}%` }} /></span>
+                      <span className="h-2 flex-1 overflow-hidden rounded-sm bg-surface-2"><span className="block h-full rounded-sm bg-primary" style={{ width: `${Math.max(2, (d.costoUsd / maxDia) * 100)}%` }} /></span>
                       <span className="tabular w-28 shrink-0 text-right">{usd(d.costoUsd)} <span className="text-muted">({d.llamadas})</span></span>
                     </li>
                   ))}

@@ -1,17 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
-import { FilePlus2, ScrollText, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { FilePlus2, Settings } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PASOS } from '@licitaia/shared';
+import { ClasificacionBadge } from '../components/Clasificacion';
 import { Button, Card, EmptyState, ErrorMsg, Input, Kpi, Select, StatusBadge } from '../components/ui';
-import { api, type Dependencia, type ProcedimientoResumen, type UsuarioAdmin } from '../lib/api';
+import { api, type ProcedimientoResumen, type ResumenAdmin } from '../lib/api';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 import { avance, estadoPanel, estadoVisible, type EstadoPanel } from '../lib/estado';
+import { Herramientas } from './Admin';
 
 function Hero({ children, acciones }: { children: React.ReactNode; acciones?: React.ReactNode }) {
   const { usuario } = useAuth();
   const nombre = (usuario?.nombre ?? '').split(' ')[0];
   return (
-    <section className="hero rounded-[20px] p-6 md:p-8">
+    <section className="hero rounded-sm p-6 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[44px]">Hola, {nombre}</h1>
@@ -28,6 +31,8 @@ function Hero({ children, acciones }: { children: React.ReactNode; acciones?: Re
 
 const botonClaro = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-white px-4 text-[14px] font-medium text-hero transition hover:bg-white/90';
 const botonCristal = 'cristal inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-[14px] font-medium text-hero-text transition hover:bg-white/15';
+
+const PASO_NOMBRE: Record<string, string> = { generales: 'Datos generales', partidas: 'Partidas', requisitos: 'Requisitos', fechas: 'Fechas', portada: 'Portada y calendario' };
 
 function PanelProcedimientos() {
   const { puede } = useAuth();
@@ -83,53 +88,58 @@ function PanelProcedimientos() {
         </Card>
       )}
       {data && data.length > 0 && visibles.length === 0 && <Card><EmptyState titulo="Sin resultados" texto="Prueba con otra búsqueda o con otro estado." /></Card>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visibles.map((p) => (
-          <Link key={p.id} to={`/solicitudes/${p.id}`}
-            className="group rounded-xl border border-sep bg-card p-5 shadow-card transition hover:border-line-strong hover:shadow-card-hover">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[12px] text-muted">{p.folio}</span>
-              <StatusBadge estado={estadoVisible(p)} />
-            </div>
-            <h3 className="mt-3 line-clamp-2 text-[16px] font-semibold leading-snug">{p.titulo}</h3>
-            <div className="mt-4 h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={avance(p)} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de captura">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${avance(p)}%` }} />
-            </div>
-            <div className="tabular mt-2 flex justify-between text-[12px] text-muted">
-              <span>Captura {avance(p)} %</span>
-              <span>{new Date(p.creadoEn).toLocaleDateString('es-MX')}</span>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {visibles.length > 0 && (
+        <ul className="grid gap-px border border-sep bg-sep sm:grid-cols-2 lg:grid-cols-3">
+          {visibles.map((p) => {
+            const sigue = PASOS.find((k) => !p.pasosCompletos.includes(k));
+            return (
+              <li key={p.id} className="bg-card">
+                <Link to={`/solicitudes/${p.id}`} className="group relative flex h-full min-h-[200px] flex-col p-5 transition-colors hover:bg-surface-2">
+                  <span className="absolute inset-y-0 left-0 w-0.5 origin-top scale-y-0 bg-primary transition-transform duration-300 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100" aria-hidden />
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[12px] text-muted">{p.folio}</span>
+                    <StatusBadge estado={estadoVisible(p)} />
+                  </span>
+                  <h3 className="mt-3 line-clamp-2 text-[16px] font-semibold leading-snug tracking-[-0.01em]">{p.titulo}</h3>
+                  <span className="mt-2"><ClasificacionBadge valor={p.clasificacion} /></span>
+                  <span className="mt-auto block pt-5">
+                    <span className="mb-2 block text-[12px] text-ink-2">{sigue ? <>Sigue: <strong className="font-semibold text-ink">{PASO_NOMBRE[sigue]}</strong></> : 'Captura completa'}</span>
+                    <span className="block h-1 bg-surface-2" role="progressbar" aria-valuenow={avance(p)} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de captura">
+                      <span className="block h-full bg-primary transition-all duration-500" style={{ width: `${avance(p)}%` }} />
+                    </span>
+                    <span className="tabular mt-2 flex justify-between text-[12px] text-muted">
+                      <span>Captura {avance(p)} %</span>
+                      <span>{new Date(p.creadoEn).toLocaleDateString('es-MX')}</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }
 
-/** El ADMIN no ve contenido de procedimientos: solo conteos de usuarios y accesos directos. */
+/** El ADMIN no ve contenido de solicitudes: ve el estado de las cuentas y accesos directos a sus herramientas. */
 function PanelAdmin() {
-  const usuarios = useQuery({ queryKey: ['usuarios'], queryFn: () => api<UsuarioAdmin[]>('/usuarios') });
-  const deps = useQuery({ queryKey: ['dependencias'], queryFn: () => api<Dependencia[]>('/dependencias') });
-  const us = usuarios.data ?? [];
+  const r = useQuery({ queryKey: ['admin-resumen'], queryFn: () => api<ResumenAdmin>('/admin/resumen') });
+  const nav = useNavigate();
+  const d = r.data;
+  const nota = (n: number | undefined, uno: string, varios: string) => (n === undefined ? undefined : n === 1 ? uno : varios);
   return (
     <>
-      <Hero>
-        <Kpi etiqueta="Usuarios activos" valor={us.filter((u) => u.activo).length} />
-        <Kpi etiqueta="Desactivados" valor={us.filter((u) => !u.activo).length} />
-        <Kpi etiqueta="Cambio de contraseña pendiente" valor={us.filter((u) => u.activo && u.debeCambiarPassword).length} />
-        <Kpi etiqueta="Dependencias" valor={deps.data?.length ?? 0} />
+      <Hero acciones={<button className={botonClaro} onClick={() => nav('/admin')}><Settings size={16} aria-hidden />Administración</button>}>
+        <Kpi etiqueta="Usuarios activos" valor={d?.activos ?? 0} nota={d ? `${d.usuarios} en total, ${d.desactivados} desactivados` : undefined} />
+        <Kpi etiqueta="Contraseña pendiente" valor={d?.cambioPendiente ?? 0} nota={nota(d?.cambioPendiente, 'cuenta sin estrenar', 'cuentas sin estrenar')} />
+        <Kpi etiqueta="Sin entrar en 30 días" valor={d?.sinAcceso30d ?? 0} nota="candidatas a desactivar" />
+        <Kpi etiqueta="Sesiones abiertas" valor={d?.sesionesActivas ?? 0} nota="ahora mismo" />
+        <Kpi etiqueta="Accesos fallidos" valor={d?.fallosLogin24h ?? 0} nota="en las últimas 24 horas" />
+        <Kpi etiqueta="Áreas" valor={d?.dependencias ?? 0} nota="dependencias" />
       </Hero>
-      <ErrorMsg error={usuarios.error} />
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <Link to="/usuarios" className="flex items-start gap-4 rounded-xl border border-sep bg-card p-5 shadow-card transition hover:border-line-strong hover:shadow-card-hover">
-          <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent"><Users size={20} aria-hidden /></span>
-          <span><span className="block font-semibold">Usuarios</span><span className="text-[14px] text-muted">Crear cuentas, cambiar roles y restablecer contraseñas</span></span>
-        </Link>
-        <Link to="/bitacora" className="flex items-start gap-4 rounded-xl border border-sep bg-card p-5 shadow-card transition hover:border-line-strong hover:shadow-card-hover">
-          <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent"><ScrollText size={20} aria-hidden /></span>
-          <span><span className="block font-semibold">Bitácora</span><span className="text-[14px] text-muted">Registro inalterable de eventos de seguridad</span></span>
-        </Link>
-      </div>
+      <ErrorMsg error={r.error} />
+      <div className="mt-8"><Herramientas pendientes={d?.cambioPendiente ?? 0} /></div>
     </>
   );
 }

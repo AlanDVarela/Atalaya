@@ -1,4 +1,4 @@
-import { CambiarPasswordSchema, PASSWORD_MIN, TIPOS_TRAMITE, TRAMITE_ETIQUETA, permisosDe, type Preferencias, type Rol, type TipoTramite } from '@licitaia/shared';
+import { CambiarPasswordSchema, PASSWORD_MIN, TRAMITE_ETIQUETA, type Preferencias, type TipoTramite } from '@licitaia/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Circle, Lock } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -7,7 +7,6 @@ import pkg from '../../package.json';
 import { Avatar, Button, Card, ErrorMsg, Field, Input, LargeTitle, Select, Textarea } from '../components/ui';
 import { api, type MisDatos, type Sesion, type Tramite } from '../lib/api';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
-import { PERMISO_INFO } from '../lib/permisos-info';
 
 const SECCIONES = [
   { id: 'cuenta', label: 'Cuenta' }, { id: 'seguridad', label: 'Seguridad' }, { id: 'dispositivos', label: 'Dispositivos' }, { id: 'notificaciones', label: 'Notificaciones' },
@@ -33,8 +32,8 @@ function Interruptor({ etiqueta, descripcion, valor, onChange, bloqueado, nota }
         {nota && <div className="mt-1 flex items-center gap-1 text-[12px] text-muted"><Lock size={12} aria-hidden />{nota}</div>}
       </div>
       <button type="button" role="switch" aria-checked={valor} aria-label={etiqueta} disabled={bloqueado} onClick={() => onChange?.(!valor)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-60 ${valor ? 'bg-primary' : 'bg-line-strong'}`}>
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white transition-all ${valor ? 'left-[22px]' : 'left-0.5'}`} />
+        className={`relative h-6 w-11 shrink-0 rounded-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${valor ? 'bg-primary' : 'bg-line-strong'}`}>
+        <span className={`absolute top-0.5 size-5 rounded-sm bg-white transition-all ${valor ? 'left-[22px]' : 'left-0.5'}`} />
       </button>
     </div>
   );
@@ -94,7 +93,6 @@ function Cuenta() {
     setEnviando(true);
     try { await api('/auth/cambiar-password', { body: v.data }); setActual(''); setNueva(''); setConfirma(''); setOk(true); await recargar(); } catch (err) { setError(err as Error); } finally { setEnviando(false); }
   }
-  const permisos = usuario ? permisosDe(usuario.rol as Rol) : [];
   const fila = (k: string, v: ReactNode) => <div className="flex justify-between gap-4"><dt className="text-muted">{k}</dt><dd className="text-right font-medium">{v}</dd></div>;
   return (
     <div className="grid gap-5 xl:grid-cols-2">
@@ -107,9 +105,6 @@ function Cuenta() {
           {fila('Correo', <span title="El correo no se puede cambiar">{usuario?.email}</span>)}
           {fila('Rol', ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol)}
         </dl>
-        <p className="mt-3 text-[12px] text-muted">Tu nombre, cargo, dependencia y foto los administra el administrador de tu dependencia. El correo es de solo lectura.</p>
-        <h3 className="mb-2 mt-5 text-[13px] font-medium text-muted">Lo que tu rol te permite</h3>
-        <ul className="space-y-1 text-[13px]">{permisos.map((p) => <li key={p} className="flex items-center gap-2"><Check size={14} className="text-ok" aria-hidden />{PERMISO_INFO[p]?.label ?? p}</li>)}</ul>
         <div className="mt-5"><Button variante="secondary" onClick={() => void salir()}>Cerrar sesión</Button></div>
       </Card>
       <Card className="p-5">
@@ -147,7 +142,6 @@ function Seguridad() {
     <>
       <Bloque titulo="Verificación en dos pasos (MFA)" sub="Un segundo código además de tu contraseña.">
         <Interruptor etiqueta="Verificación en dos pasos" valor bloqueado nota="Obligatoria por política: no se puede desactivar." descripcion="Estado: activa." />
-        <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-muted">En esta versión es una <strong>simulación</strong>: aún no se pide un segundo código al entrar. El segundo factor real (TOTP o SSO) está pendiente (ver docs/CONTROLES_GOBIERNO.md).</p>
       </Bloque>
       <Bloque titulo="Bloqueo automático por inactividad">
         <p className="text-[14px]">Tu sesión se cierra sola tras <strong className="tabular">{politicas.inactividadMinutos} minutos</strong> sin actividad.</p>
@@ -161,7 +155,7 @@ function Seguridad() {
           {activas.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-medium">{describirAgente(s.agente)}{s.actual && <span className="ml-2 rounded-full bg-ok/10 px-2 py-0.5 text-[11px] font-medium text-ok">Este dispositivo</span>}</div>
+                <div className="text-[14px] font-medium">{describirAgente(s.agente)}{s.actual && <span className="ml-2 rounded-sm bg-ok/10 px-2 py-0.5 text-[11px] font-medium text-ok">Este dispositivo</span>}</div>
                 <div className="tabular text-[12px] text-muted">IP {s.ip || 'desconocida'}, desde {fecha(s.creadoEn)}</div>
               </div>
               {!s.actual && <Button variante="secondary" disabled={cerrar.isPending} onClick={() => cerrar.mutate([s.id])}>Cerrar sesión</Button>}
@@ -181,7 +175,6 @@ function Dispositivos() {
   for (const s of q.data ?? []) { const k = describirAgente(s.agente); grupos.set(k, [...(grupos.get(k) ?? []), s]); }
   return (
     <Bloque titulo="Dispositivos vinculados" sub="Equipos desde los que entraste en los últimos 30 días. Desvincular cierra sus sesiones abiertas.">
-      <p className="mb-3 rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-muted">Lista <strong>simulada</strong> a partir de tus sesiones: aún no hay registro formal de dispositivos autorizados.</p>
       <ErrorMsg error={q.error ?? cerrar.error} />
       {q.data && grupos.size === 0 && <p className="text-[14px] text-muted">Sin dispositivos recientes.</p>}
       <ul className="divide-y divide-sep">
@@ -190,7 +183,7 @@ function Dispositivos() {
           return (
             <li key={nombre} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-medium">{nombre}{ss.some((s) => s.actual) && <span className="ml-2 rounded-full bg-ok/10 px-2 py-0.5 text-[11px] font-medium text-ok">Este dispositivo</span>}</div>
+                <div className="text-[14px] font-medium">{nombre}{ss.some((s) => s.actual) && <span className="ml-2 rounded-sm bg-ok/10 px-2 py-0.5 text-[11px] font-medium text-ok">Este dispositivo</span>}</div>
                 <div className="tabular text-[12px] text-muted">Último acceso {fecha(ss[0]!.creadoEn)}, {abiertas.length ? `${abiertas.length} ${abiertas.length === 1 ? 'sesión abierta' : 'sesiones abiertas'}` : 'sin sesión abierta'}</div>
               </div>
               <Button variante="secondary" disabled={!abiertas.length || cerrar.isPending} onClick={() => cerrar.mutate(abiertas.map((s) => s.id))} title={abiertas.some((s) => s.actual) ? 'Incluye esta sesión: tendrás que entrar de nuevo' : undefined}>Desvincular</Button>
@@ -213,7 +206,6 @@ function Notificaciones() {
   const n = p.notificaciones;
   return (
     <Bloque titulo="Notificaciones" sub="Qué avisos quieres recibir.">
-      <p className="mb-2 rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-muted">Guardamos tus preferencias, pero en esta versión <strong>todavía no se envían avisos</strong> (por correo o en pantalla).</p>
       <div className="divide-y divide-sep">
         <Interruptor etiqueta="Asignaciones" descripcion="Cuando te toque revisar o aprobar un documento." valor={n.asignaciones} onChange={(v) => guardar({ notificaciones: { ...n, asignaciones: v } })} />
         <Interruptor etiqueta="Vencimientos" descripcion="Cuando se acerque una fecha límite de la solicitud." valor={n.vencimientos} onChange={(v) => guardar({ notificaciones: { ...n, vencimientos: v } })} />
@@ -328,7 +320,6 @@ function Datos() {
         <p className="mt-3 text-[12px] text-muted">No pedimos tu ubicación por GPS. La dirección IP podría permitir inferir una ubicación aproximada. Detalle en el <Link className="text-accent underline" to="/legal/privacidad">aviso de privacidad</Link>.</p>
       </Bloque>
       <Bloque titulo="Ejercer mis derechos ARCO" sub="Acceso, rectificación, cancelación u oposición. Se genera un folio.">
-        <p className="mb-3 rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-muted">El formulario es una <strong>simulación</strong>: registra tu solicitud con folio, pero el flujo de atención con la unidad de transparencia aún no está definido [POR DEFINIR].</p>
         <FormTramite tipos={['ARCO_ACCESO', 'ARCO_RECTIFICACION', 'ARCO_CANCELACION', 'ARCO_OPOSICION']} etiquetaBoton="Enviar solicitud" placeholder="Qué dato quieres consultar, corregir, cancelar o por qué te opones a su uso." />
         <ListaTramites prefijo="ARCO" />
       </Bloque>
