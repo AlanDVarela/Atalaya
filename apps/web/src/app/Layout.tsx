@@ -1,17 +1,16 @@
 import type { Permiso } from '@licitaia/shared';
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
-import { Logo, Menu } from '../components/ui';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { AsistenteFlotante } from '../components/AsistenteFlotante';
+import { Avatar, Logo, Menu } from '../components/ui';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 
 const ITEMS: { to: string; label: string; permiso?: Permiso }[] = [
   { to: '/panel', label: 'Panel' },
   { to: '/solicitudes', label: 'Solicitudes de compra', permiso: 'procedimiento:ver' },
-  { to: '/asistente', label: 'Asistente', permiso: 'ia:usar' },
-  { to: '/usuarios', label: 'Usuarios', permiso: 'usuarios:gestionar' },
+  { to: '/admin', label: 'Administración', permiso: 'usuarios:gestionar' },
   { to: '/consumo-ia', label: 'Consumo IA', permiso: 'ia:uso' },
   { to: '/bitacora', label: 'Bitácora', permiso: 'bitacora:ver' },
-  { to: '/guia', label: 'Guía' },
 ];
 
 const pildora = ({ isActive }: { isActive: boolean }) =>
@@ -20,7 +19,7 @@ const pildora = ({ isActive }: { isActive: boolean }) =>
 /** Barra superior flotante en píldora (DESIGN.md §3). Solo se muestran los ítems que el rol puede usar. */
 export function Layout({ children }: { children: ReactNode }) {
   const { usuario, puede, salir } = useAuth();
-  const inicial = (usuario?.nombre ?? '?').trim().charAt(0).toUpperCase();
+  const nav = useNavigate();
   return (
     <div className="relative min-h-screen">
       <div className="rejilla pointer-events-none absolute inset-x-0 top-0 h-[480px]" aria-hidden />
@@ -37,8 +36,8 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className="text-[13px] font-medium">{usuario?.nombre}</div>
               <div className="text-[11px] text-muted">{ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol}</div>
             </div>
-            <div className="grid size-8 place-items-center rounded-full bg-primary text-[13px] font-semibold text-white" aria-hidden>{inicial}</div>
-            <Menu etiqueta="Cuenta" acciones={[{ label: 'Cerrar sesión', onClick: () => void salir(), peligro: true }]} />
+            {usuario && <Avatar usuario={usuario} />}
+            <Menu etiqueta="Cuenta" acciones={[{ label: 'Mi cuenta', onClick: () => nav('/cuenta') }, { label: 'Ayuda', onClick: () => nav('/ayuda') }, { label: 'Cerrar sesión', onClick: () => void salir(), peligro: true }]} />
           </div>
         </div>
         {/* En pantallas chicas la navegación pasa a una fila desplazable. */}
@@ -51,6 +50,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main className="relative mx-auto max-w-[1200px] px-4 pb-12 pt-8 md:px-6 md:pt-10">
         <div className="fade-in">{children}</div>
       </main>
+      {puede('ia:usar') && <AsistenteFlotante />}
     </div>
   );
 }

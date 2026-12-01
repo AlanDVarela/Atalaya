@@ -1,20 +1,35 @@
-import { ROLES, UsuarioCrearSchema } from '@licitaia/shared';
+import { ROLES, UsuarioCrearSchema, permisosDe, type Rol } from '@licitaia/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Plus, ShieldAlert } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { Button, Card, EmptyState, ErrorMsg, Field, Input, LargeTitle, Menu, Modal, Select, Sheet, StatusBadge } from '../components/ui';
+import { useRef, useState, type FormEvent } from 'react';
+import { Avatar, Button, Card, EmptyState, ErrorMsg, Field, Input, LargeTitle, Menu, Modal, Select, Sheet, StatusBadge } from '../components/ui';
+import { PERMISO_INFO } from '../lib/permisos-info';
 import { api, type Dependencia, type UsuarioAdmin } from '../lib/api';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 
 const NO_AUTO = 'No puedes modificar tu propia cuenta';
-type Accion = { tipo: 'rol' | 'restablecer' | 'desactivar'; usuario: UsuarioAdmin };
+type Accion = { tipo: 'rol' | 'restablecer' | 'desactivar' | 'sesiones' | 'permisos' | 'editar'; usuario: UsuarioAdmin };
 
-export function Usuarios() {
+export function Usuarios({ embebido = false }: { embebido?: boolean }) {
   const { usuario: yo } = useAuth();
   const qc = useQueryClient();
   const usuarios = useQuery({ queryKey: ['usuarios'], queryFn: () => api<UsuarioAdmin[]>('/usuarios') });
   const deps = useQuery({ queryKey: ['dependencias'], queryFn: () => api<Dependencia[]>('/dependencias') });
-  const refrescar = () => qc.invalidateQueries({ queryKey: ['usuarios'] });
+  const refrescar = () => { void qc.invalidateQueries({ queryKey: ['admin-resumen'] }); return qc.invalidateQueries({ queryKey: ['usuarios'] }); };
+  const archivoFoto = useRef<HTMLInputElement>(null);
+  const [fotoDe, setFotoDe] = useState<UsuarioAdmin | null>(null);
+  const subirFoto = useMutation({
+    mutationFn: ({ id, archivo }: { id: string; archivo: File }) => { const fd = new FormData(); fd.append('foto', archivo); return api(`/usuarios/${id}/foto`, { method: 'PUT', body: fd }); },
+    onSuccess: () => { void refrescar(); void qc.invalidateQueries({ queryKey: ['me'] }); },
+  });
+  const quitarFoto = useMutation({
+    mutationFn: (id: string) => api(`/usuarios/${id}/foto`, { method: 'DELETE' }),
+    onSuccess: () => { void refrescar(); void qc.invalidateQueries({ queryKey: ['me'] }); },
+  });
+  const [q, setQ] = useState('');
+  const [fRol, setFRol] = useState('');
+  const [fEstado, setFEstado] = useState('');
+  const [edicion, setEdicion] = useState({ nombre: '', dependenciaId: '' });
 
   const [creando, setCreando] = useState(false);
   const [accion, setAccion] = useState<Accion | null>(null);
@@ -38,6 +53,14 @@ export function Usuarios() {
   });
   const desactivar = useMutation({ mutationFn: (id: string) => api(`/usuarios/${id}/desactivar`, { method: 'POST', body: {} }), onSuccess: () => { setAccion(null); refrescar(); } });
   const reactivar = useMutation({ mutationFn: (id: string) => api(`/usuarios/${id}/reactivar`, { method: 'POST', body: {} }), onSuccess: refrescar });
+  const editar = useMutation({
+    mutationFn: ({ id, ...d }: { id: string; nombre: string; dependenciaId: string }) => api(`/usuarios/${id}`, { method: 'PATCH', body: d }),
+    onSuccess: () => { setAccion(null); void refrescar(); },
+  });
+  const cerrarSesiones = useMutation({
+    mutationFn: (id: string) => api(`/usuarios/${id}/cerrar-sesiones`, { method: 'POST', body: {} }),
+    onSuccess: () => { setAccion(null); void refrescar(); },
+  });
   const restablecer = useMutation({
     mutationFn: (u: UsuarioAdmin) => api<{ passwordTemporal: string }>(`/usuarios/${u.id}/restablecer-password`, { method: 'POST', body: {} }).then((r) => ({ r, u })),
     onSuccess: ({ r, u }) => { setAccion(null); mostrarClave(u.email, r.passwordTemporal); refrescar(); },
@@ -63,17 +86,33 @@ export function Usuarios() {
     setCopiada(true);
   }
 
-  const lista = usuarios.data ?? [];
+  const todos = usuarios.data ?? [];
+  const lista = todos.filter((u) =>
+    (!fRol || u.rol === fRol) && (!fEstado || (fEstado === 'activo' ? u.activo : !u.activo)) &&
+    `${u.nombre} ${u.email} ${u.dependenciaNombre}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <LargeTitle sub="Gestiona quién puede entrar y con qué rol">Usuarios</LargeTitle>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+        {embebido ? <p className="text-[14px] text-muted">Quién puede entrar, con qué rol y en qué área.</p> : <LargeTitle sub="Gestiona quién puede entrar y con qué rol">Usuarios</LargeTitle>}
         <Button onClick={() => setCreando(true)}><Plus size={16} aria-hidden />Crear usuario</Button>
       </div>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Input className="!w-64" placeholder="Buscar por nombre, correo o área" aria-label="Buscar usuarios" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Select className="!w-48" aria-label="Filtrar por rol" value={fRol} onChange={(e) => setFRol(e.target.value)}>
+          <option value="">Todos los roles</option>
+          {ROLES.map((r) => <option key={r} value={r}>{ROL_ETIQUETA[r]}</option>)}
+        </Select>
+        <Select className="!w-44" aria-label="Filtrar por estado" value={fEstado} onChange={(e) => setFEstado(e.target.value)}>
+          <option value="">Todos los estados</option><option value="activo">Activos</option><option value="inactivo">Desactivados</option>
+        </Select>
+        <span className="tabular ml-auto text-[12px] text-muted">{lista.length} de {todos.length}</span>
+      </div>
 
-      <ErrorMsg error={usuarios.error ?? reactivar.error} />
+      <ErrorMsg error={usuarios.error ?? reactivar.error ?? subirFoto.error ?? quitarFoto.error} />
+      <input ref={archivoFoto} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Elegir foto de perfil" tabIndex={-1}
+        onChange={(e) => { const f = e.target.files?.[0]; if (f && fotoDe) subirFoto.mutate({ id: fotoDe.id, archivo: f }); e.target.value = ''; }} />
       {usuarios.isLoading && <p className="text-muted">Cargando…</p>}
-      {usuarios.data && lista.length === 0 && <Card><EmptyState titulo="Aún no hay usuarios" /></Card>}
+      {usuarios.data && lista.length === 0 && <Card><EmptyState titulo={todos.length === 0 ? 'Aún no hay usuarios' : 'Sin resultados'} texto={todos.length === 0 ? undefined : 'Prueba con otra búsqueda o quita los filtros.'} /></Card>}
       {lista.length > 0 && (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[14px]">
@@ -94,8 +133,13 @@ export function Usuarios() {
                 return (
                   <tr key={u.id} className="h-[52px] border-t border-sep transition hover:bg-surface-2">
                     <td className="px-4 py-2">
-                      <div className="font-medium">{u.nombre}{soyYo && <span className="ml-2 text-[12px] font-normal text-muted">(tú)</span>}</div>
-                      <div className="text-[12px] text-muted">{u.email}</div>
+                      <div className="flex items-center gap-3">
+                        <Avatar usuario={u} tamano={36} />
+                        <div className="min-w-0">
+                          <div className="font-medium">{u.nombre}{soyYo && <span className="ml-2 text-[12px] font-normal text-muted">(tú)</span>}</div>
+                          <div className="text-[12px] text-muted">{u.email}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-2">{ROL_ETIQUETA[u.rol] ?? u.rol}</td>
                     <td className="px-4 py-2 text-ink-2">{u.dependenciaNombre}</td>
@@ -106,8 +150,13 @@ export function Usuarios() {
                     <td className="tabular px-4 py-2 text-[13px] text-muted">{u.ultimoAcceso ? new Date(u.ultimoAcceso).toLocaleString('es-MX') : 'Nunca'}</td>
                     <td className="px-2 py-2">
                       <Menu etiqueta={`Acciones para ${u.nombre}`} acciones={[
+                        { label: 'Ver permisos', onClick: () => setAccion({ tipo: 'permisos', usuario: u }) },
+                        { label: u.fotoV ? 'Cambiar foto' : 'Subir foto', onClick: () => { setFotoDe(u); archivoFoto.current?.click(); } },
+                        ...(u.fotoV ? [{ label: 'Quitar foto', onClick: () => quitarFoto.mutate(u.id) }] : []),
+                        { label: 'Editar nombre o área', onClick: () => { setEdicion({ nombre: u.nombre, dependenciaId: u.dependenciaId }); setAccion({ tipo: 'editar', usuario: u }); } },
                         { label: 'Cambiar rol', onClick: () => { setRolNuevo(u.rol); setAccion({ tipo: 'rol', usuario: u }); }, deshabilitada: soyYo ? NO_AUTO : undefined },
                         { label: 'Restablecer contraseña', onClick: () => setAccion({ tipo: 'restablecer', usuario: u }) },
+                        { label: 'Cerrar sus sesiones', onClick: () => setAccion({ tipo: 'sesiones', usuario: u }) },
                         u.activo
                           ? { label: 'Desactivar', peligro: true, onClick: () => setAccion({ tipo: 'desactivar', usuario: u }), deshabilitada: soyYo ? NO_AUTO : undefined }
                           : { label: 'Reactivar', onClick: () => reactivar.mutate(u.id) },
@@ -162,6 +211,44 @@ export function Usuarios() {
         <div className="mt-5 flex justify-end gap-2">
           <Button variante="secondary" onClick={() => setAccion(null)}>Cancelar</Button>
           <Button disabled={cambiarRol.isPending || rolNuevo === accion?.usuario.rol} onClick={() => accion && cambiarRol.mutate({ id: accion.usuario.id, rol: rolNuevo })}>Guardar</Button>
+        </div>
+      </Modal>
+
+      {/* Permisos del usuario */}
+      <Modal abierto={accion?.tipo === 'permisos'} titulo={`Permisos de ${accion?.usuario.nombre ?? ''}`} onClose={() => setAccion(null)}>
+        <p className="mb-3 text-[13px] text-muted">{accion ? ROL_ETIQUETA[accion.usuario.rol] : ''}, {accion?.usuario.dependenciaNombre}. Los permisos vienen del rol.</p>
+        <ul className="max-h-80 space-y-2 overflow-y-auto text-[14px]">
+          {accion && permisosDe(accion.usuario.rol as Rol).map((p) => (
+            <li key={p}><span className="font-medium">{PERMISO_INFO[p]?.label ?? p}</span><span className="block text-[12px] text-muted">{PERMISO_INFO[p]?.detalle}</span></li>
+          ))}
+        </ul>
+        <div className="mt-5 flex justify-end"><Button onClick={() => setAccion(null)}>Cerrar</Button></div>
+      </Modal>
+
+      {/* Editar nombre o área */}
+      <Modal abierto={accion?.tipo === 'editar'} titulo="Editar usuario" onClose={() => setAccion(null)}>
+        <div className="space-y-4">
+          <Field label="Nombre completo"><Input value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} /></Field>
+          <Field label="Área (dependencia)">
+            <Select value={edicion.dependenciaId} onChange={(e) => setEdicion({ ...edicion, dependenciaId: e.target.value })}>
+              {(deps.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+            </Select>
+          </Field>
+          {accion && edicion.dependenciaId !== accion.usuario.dependenciaId && <p className="text-[12px] text-warn">Al cambiar de área se cierran sus sesiones y pasará a ver solo lo de la nueva área.</p>}
+          <ErrorMsg error={editar.error} />
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variante="secondary" onClick={() => setAccion(null)}>Cancelar</Button>
+          <Button disabled={editar.isPending || edicion.nombre.trim().length < 2} onClick={() => accion && editar.mutate({ id: accion.usuario.id, nombre: edicion.nombre.trim(), dependenciaId: edicion.dependenciaId })}>Guardar</Button>
+        </div>
+      </Modal>
+
+      <Modal abierto={accion?.tipo === 'sesiones'} titulo="¿Cerrar sus sesiones?" onClose={() => setAccion(null)}>
+        <p className="text-[14px] text-ink-2">{accion?.usuario.nombre} tendrá que volver a iniciar sesión en todos sus dispositivos. Su contraseña no cambia.</p>
+        <div className="mt-3"><ErrorMsg error={cerrarSesiones.error} /></div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variante="secondary" onClick={() => setAccion(null)}>Cancelar</Button>
+          <Button disabled={cerrarSesiones.isPending} onClick={() => accion && cerrarSesiones.mutate(accion.usuario.id)}>Cerrar sesiones</Button>
         </div>
       </Modal>
 

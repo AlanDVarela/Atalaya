@@ -61,6 +61,8 @@ export interface Usuario {
   dependenciaId: string;
   dependenciaNombre?: string;
   debeCambiarPassword: boolean;
+  /** Versión de la foto de perfil (null si no tiene). */
+  fotoV?: string | null;
 }
 export interface UsuarioAdmin extends Usuario {
   activo: boolean;
@@ -69,6 +71,14 @@ export interface UsuarioAdmin extends Usuario {
   creadoEn: string;
 }
 export interface Dependencia { id: string; nombre: string; municipio: string | null }
+export interface MensajeEntrevista { id: string; rol: 'user' | 'assistant'; contenido: string; creadoEn: string }
+export interface ItemCaptura { id: string; paso: string; etiqueta: string; hecho: boolean }
+export interface EstadoEntrevista { mensajes: MensajeEntrevista[]; checklist: ItemCaptura[]; documentos: { listos: number; procesando: number } }
+export interface DependenciaDetalle extends Dependencia { usuarios: number; usuariosActivos: number; procedimientos: number }
+export interface ResumenAdmin {
+  usuarios: number; activos: number; desactivados: number; cambioPendiente: number; sinAcceso30d: number;
+  dependencias: number; sesionesActivas: number; fallosLogin24h: number; porRol: Record<string, number>;
+}
 export interface ProcedimientoResumen {
   id: string; folio: string; titulo: string; estado: string; creadoEn: string;
   pasosCompletos: string[]; documentos: { tipo: string; estado: string }[];

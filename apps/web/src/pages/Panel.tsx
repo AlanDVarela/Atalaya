@@ -16,7 +16,7 @@ function Hero({ children, acciones }: { children: React.ReactNode; acciones?: Re
         <div>
           <h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[44px]">Hola, {nombre}</h1>
           <p className="mt-2 text-[14px] text-hero-muted">
-            {ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol} · {usuario?.dependenciaNombre}
+            {ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol}, {usuario?.dependenciaNombre}
           </p>
         </div>
         {acciones && <div className="flex gap-2">{acciones}</div>}
@@ -54,7 +54,6 @@ function PanelProcedimientos() {
           <>
             {puede('procedimiento:crear') && <button className={botonClaro} onClick={() => nav('/solicitudes?nuevo=1')}><FilePlus2 size={16} aria-hidden />Nueva solicitud</button>}
             <Link to="/solicitudes" className={botonCristal}>Ver todos</Link>
-            <Link to="/guia" className={botonCristal}>Guía</Link>
           </>
         }
       >

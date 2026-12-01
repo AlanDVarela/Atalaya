@@ -41,7 +41,7 @@ function MaquetaSolicitud() {
 }
 function MaquetaCaptura() {
   return (
-    <Ventana titulo="Captura · Partidas">
+    <Ventana titulo="Captura, Partidas">
       <Campo etiqueta="Descripción" valor="Laptop de 16 GB de RAM" d="0.2s" w="80%" />
       <div className="g-sube" style={{ ['--d' as string]: '1.4s' }}>
         <div className="mb-1 text-[11px] font-medium text-muted">Cantidad</div>
@@ -49,7 +49,7 @@ function MaquetaCaptura() {
         <div className="mt-1 text-[12px] text-err">La cantidad debe ser mayor a 0</div>
       </div>
       <div className="g-sube flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-ink-2" style={{ ['--d' as string]: '2.4s' }}>
-        <span>Borrador guardado · 11:42</span><span className="text-warn">Falta 1 dato para completar este paso</span>
+        <span>Borrador guardado, 11:42</span><span className="text-warn">Falta 1 dato para completar este paso</span>
       </div>
     </Ventana>
   );
@@ -61,7 +61,7 @@ function MaquetaDocumentos() {
       {docs.map((n, i) => (
         <div key={n} className="g-sube flex items-center gap-3 rounded-lg border border-sep px-3 py-2.5" style={{ ['--d' as string]: `${i * 0.7}s` }}>
           <span className="grid size-8 place-items-center rounded-lg bg-surface-2 text-muted"><FileText size={16} aria-hidden /></span>
-          <span className="flex-1"><span className="block text-[13px] font-semibold">{n}</span><span className="text-[11px] text-muted">Marca BORRADOR · Word y PDF</span></span>
+          <span className="flex-1"><span className="block text-[13px] font-semibold">{n}</span><span className="text-[11px] text-muted">Marca BORRADOR, Word y PDF</span></span>
           <span className="g-sube grid size-6 place-items-center rounded-full bg-ok text-white" style={{ ['--d' as string]: `${i * 0.7 + 0.5}s` }}><Check size={13} strokeWidth={3} aria-label="Generado" /></span>
         </div>
       ))}
@@ -73,7 +73,7 @@ function MaquetaAsistente() {
     <Ventana titulo="Asistente">
       <div className="g-sube ml-auto w-fit max-w-[85%] rounded-2xl bg-primary px-3.5 py-2 text-[13px] text-white" style={{ ['--d' as string]: '0.1s' }}>¿Cuál es el calendario de la compra de cómputo?</div>
       <div className="g-sube w-fit max-w-[90%] rounded-2xl bg-surface-2 px-3.5 py-2.5 text-[13px] leading-relaxed" style={{ ['--d' as string]: '1.1s' }}>
-        La junta de aclaraciones es el <strong>23 de noviembre</strong> y la apertura el <strong>25 de noviembre</strong>. <span className="rounded bg-accent-soft px-1 text-[11px] font-medium text-accent">LPL-007 · Calendario</span>
+        La junta de aclaraciones es el <strong>23 de noviembre</strong> y la apertura el <strong>25 de noviembre</strong>. <span className="rounded bg-accent-soft px-1 text-[11px] font-medium text-accent">LPL-007, Calendario</span>
       </div>
     </Ventana>
   );
@@ -81,13 +81,13 @@ function MaquetaAsistente() {
 
 const PASOS: { icono: ReactNode; titulo: string; texto: ReactNode; maqueta: ReactNode }[] = [
   { icono: <ClipboardList size={18} />, titulo: 'Crea la solicitud de compra', maqueta: <MaquetaSolicitud />,
-    texto: <>En <Link to="/solicitudes" className="text-accent underline">Solicitudes de compra</Link> pulsa <strong>Nueva solicitud</strong> y ponle un título. Si ya tienes unas bases en PDF, súbelas en <strong>Bases de referencia</strong> y la IA precarga la captura.</> },
+    texto: <>En <Link to="/solicitudes" className="text-accent underline">Solicitudes de compra</Link> pulsa <strong>Nueva solicitud</strong> y ponle un título. Elige <strong>Captura con IA</strong> (conversas y ella llena el formulario) o <strong>Captura manual</strong>. Si ya tienes unas bases en PDF, súbelas en <strong>Documentos de apoyo</strong> y la IA las lee.</> },
   { icono: <ShieldCheck size={18} />, titulo: 'Captura con revisión en tiempo real', maqueta: <MaquetaCaptura />,
     texto: <>Son 5 pasos. Cada campo te avisa <strong>al instante</strong> si algo está mal, y lo que escribes se guarda solo como <strong>borrador</strong>: puedes dejarlo a medias y seguir otro día.</> },
   { icono: <FileText size={18} />, titulo: 'Genera Portada, Calendario y Anexo técnico', maqueta: <MaquetaDocumentos />,
     texto: <>Con los datos capturados una sola vez, Atalaya arma los tres documentos en el formato estándar, con marca BORRADOR. Descárgalos en Word o PDF.</> },
   { icono: <Bot size={18} />, titulo: 'Pregunta al asistente', maqueta: <MaquetaAsistente />,
-    texto: <>El <Link to="/asistente" className="text-accent underline">Asistente</Link> responde sobre tus solicitudes y documentos, y <strong>cita de dónde sale cada dato</strong>. Desde una solicitud, «Preguntar al asistente» limita la búsqueda a ella.</> },
+    texto: <>El <Link to="/asistente" className="text-accent underline">Asistente</Link> responde sobre tus solicitudes y documentos, y <strong>cita de dónde sale cada dato</strong>. Es el botón de abajo a la derecha: sabe en qué pantalla estás y, dentro de una solicitud, responde sobre ella.</> },
 ];
 
 const ESCENARIOS: { folio: string; que: string }[] = [
@@ -95,7 +95,7 @@ const ESCENARIOS: { folio: string; que: string }[] = [
   { folio: 'LPL-002', que: 'Servicio completamente capturado, sin documentos. Entra a «Documentos» y genera los tres.' },
   { folio: 'LPL-003', que: 'Le falta solo el paso 5. Completa «Portada y calendario» y genera los documentos.' },
   { folio: 'LPL-004', que: 'Captura a medias. Continúa con «Partidas» y prueba las plantillas de especificaciones.' },
-  { folio: 'LPL-005', que: 'Vacía, con unas bases de ejemplo cargadas. En «Bases de referencia» pulsa «Importar a la captura».' },
+  { folio: 'LPL-005', que: 'Vacía, con unas bases de ejemplo cargadas. En «Documentos de apoyo» pulsa «Importar a la captura».' },
   { folio: 'LPL-006', que: 'Igual que la anterior, con unas bases de servicios (memorándum y experiencia).' },
 ];
 
@@ -118,7 +118,7 @@ export function Guia() {
   const paso = PASOS[activo]!;
   return (
     <>
-      <LargeTitle sub="Cómo preparar el Anexo técnico, la Portada y el Calendario de una compra">Cómo funciona Atalaya</LargeTitle>
+      <LargeTitle sub="Cómo preparar el Anexo técnico, la Portada y el Calendario de una compra, y qué hace la IA">Ayuda</LargeTitle>
 
       <section className="hero mb-8 rounded-[20px] p-6 md:p-8">
         <p className="max-w-2xl text-[15px] leading-relaxed text-hero-muted">

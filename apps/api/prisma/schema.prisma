@@ -60,6 +60,9 @@ model Usuario {
   // Se incrementa al cambiar rol, desactivar o restablecer: invalida los access token vigentes.
   tokenVersion        Int             @default(0)
   ultimoAcceso        DateTime?
+  // Foto de perfil que sube el ADMIN (llave en StorageService y tipo de imagen).
+  fotoKey             String?
+  fotoMime            String?
   creadoPorId         String?
   creadoEn            DateTime        @default(now())
   sesiones            SesionRefresh[]

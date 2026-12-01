@@ -8,6 +8,7 @@ export interface AuthUser {
   email: string;
   dependenciaNombre: string;
   debeCambiarPassword: boolean;
+  fotoKey?: string | null;
 }
 
 declare global {

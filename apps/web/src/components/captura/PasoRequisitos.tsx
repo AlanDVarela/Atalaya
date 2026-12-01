@@ -20,7 +20,7 @@ export function PasoRequisitos({ form, set, err, tipo, datos }: PasoProps) {
     const nuevos: any[] = [];
     (datos.partidas ?? []).forEach((p: any, i: number) =>
       (p.especificaciones ?? []).filter((e: any) => e.obligatorio !== false && e.requisito?.trim()).forEach((e: any) => {
-        const descripcion = `Partida ${i + 1} · ${e.concepto}: ${e.requisito}`;
+        const descripcion = `Partida ${i + 1}, ${e.concepto}: ${e.requisito}`;
         if (!reqs.some((r) => r.descripcion === descripcion) && !nuevos.some((r) => r.descripcion === descripcion)) {
           nuevos.push({ categoria: 'TECNICO', descripcion, obligatorio: true, criterioEvaluacion: 'Ficha técnica del fabricante' });
         }

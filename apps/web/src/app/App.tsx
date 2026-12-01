@@ -3,17 +3,19 @@ import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Card, EmptyState } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { Admin } from '../pages/Admin';
 import { AsistenteGeneral } from '../pages/AsistenteGeneral';
 import { Bitacora } from '../pages/Bitacora';
+import { CapturaIA } from '../pages/CapturaIA';
 import { CambiarPassword } from '../pages/CambiarPassword';
 import { ConsumoIA } from '../pages/ConsumoIA';
+import { Cuenta } from '../pages/Cuenta';
 import { Cuestionario } from '../pages/Cuestionario';
 import { Expediente } from '../pages/Expediente';
 import { Guia } from '../pages/Guia';
 import { Login } from '../pages/Login';
 import { Panel } from '../pages/Panel';
 import { Procedimientos } from '../pages/Procedimientos';
-import { Usuarios } from '../pages/Usuarios';
 import { Layout } from './Layout';
 
 const Cargando = () => <div className="grid min-h-screen place-items-center text-muted">Cargando…</div>;
@@ -55,13 +57,17 @@ export function App() {
       <Route path="/cambiar-password" element={<PasswordPendiente />} />
       <Route element={<Protegido />}>
         <Route path="/panel" element={<Panel />} />
-        <Route path="/guia" element={<Guia />} />
+        <Route path="/ayuda" element={<Guia />} />
+        <Route path="/guia" element={<Navigate to="/ayuda" replace />} />
         <Route path="/asistente" element={<Requiere permiso="ia:usar"><AsistenteGeneral /></Requiere>} />
         <Route path="/procedimientos/*" element={<RedirigirSolicitudes />} />
         <Route path="/solicitudes" element={<Requiere permiso="procedimiento:ver"><Procedimientos /></Requiere>} />
         <Route path="/solicitudes/:id" element={<Requiere permiso="procedimiento:ver"><Expediente /></Requiere>} />
+        <Route path="/solicitudes/:id/captura-ia" element={<Requiere permiso="ia:importar"><CapturaIA /></Requiere>} />
         <Route path="/solicitudes/:id/cuestionario/:paso" element={<Requiere permiso="procedimiento:editar"><Cuestionario /></Requiere>} />
-        <Route path="/usuarios" element={<Requiere permiso="usuarios:gestionar"><Usuarios /></Requiere>} />
+        <Route path="/admin" element={<Requiere permiso="usuarios:gestionar"><Admin /></Requiere>} />
+        <Route path="/usuarios" element={<Navigate to="/admin?tab=usuarios" replace />} />
+        <Route path="/cuenta" element={<Cuenta />} />
         <Route path="/consumo-ia" element={<Requiere permiso="ia:uso"><ConsumoIA /></Requiere>} />
         <Route path="/bitacora" element={<Requiere permiso="bitacora:ver"><Bitacora /></Requiere>} />
       </Route>

@@ -235,6 +235,68 @@ describe('administración de usuarios', () => {
     expect((await nuevo.get('/api/procedimientos')).body).toMatchObject({ codigo: 'DEBE_CAMBIAR_PASSWORD' });
   });
 
+  it('edita nombre y área; al mover de área cierra sus sesiones', async () => {
+    const admin = await crearUsuario('ADMIN', dep.id);
+    const u = await crearUsuario('TECNICO', dep.id);
+    const otra = await crearDependencia();
+    const nu = await entrar(u.email);
+    const na = await entrar(admin.email);
+    const r = await na.patch(`/api/usuarios/${u.id}`).set(CSRF).send({ nombre: 'Nombre Nuevo', dependenciaId: otra.id });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ nombre: 'Nombre Nuevo', dependenciaId: otra.id });
+    expect((await nu.get('/api/procedimientos')).status).toBe(401);
+    expect((await na.patch(`/api/usuarios/${u.id}`).set(CSRF).send({ nombre: 'X Y', dependenciaId: 'no-existe' })).status).toBe(422);
+  });
+
+  it('cerrar sesiones saca a la persona sin cambiar su contraseña', async () => {
+    const admin = await crearUsuario('ADMIN', dep.id);
+    const u = await crearUsuario('TECNICO', dep.id);
+    const nu = await entrar(u.email);
+    const na = await entrar(admin.email);
+    expect((await na.post(`/api/usuarios/${u.id}/cerrar-sesiones`).set(CSRF)).status).toBe(200);
+    expect((await nu.get('/api/procedimientos')).status).toBe(401);
+    await entrar(u.email); // la misma contraseña sigue sirviendo
+  });
+
+  it('resumen y áreas con conteos, solo para el ADMIN', async () => {
+    const admin = await crearUsuario('ADMIN', dep.id);
+    const tec = await crearUsuario('TECNICO', dep.id);
+    const na = await entrar(admin.email);
+    const r = await na.get('/api/admin/resumen');
+    expect(r.status).toBe(200);
+    expect(r.body.activos).toBeGreaterThanOrEqual(2);
+    expect(r.body.porRol.ADMIN).toBeGreaterThanOrEqual(1);
+    const deps = await na.get('/api/dependencias');
+    expect(deps.body.find((d: { id: string }) => d.id === dep.id)).toMatchObject({ usuarios: expect.any(Number), usuariosActivos: expect.any(Number), procedimientos: expect.any(Number) });
+    const ren = await na.patch(`/api/dependencias/${dep.id}`).set(CSRF).send({ nombre: `Renombrada ${unico('d')}` });
+    expect(ren.status).toBe(200);
+    const nt = await entrar(tec.email);
+    expect((await nt.get('/api/admin/resumen')).status).toBe(403);
+    expect((await nt.patch(`/api/dependencias/${dep.id}`).set(CSRF).send({ nombre: 'Hackeada' })).status).toBe(403);
+  });
+
+  it('el ADMIN sube la foto de un usuario; solo se aceptan imágenes reales y la ven los de su dependencia', async () => {
+    const admin = await crearUsuario('ADMIN', dep.id);
+    const u = await crearUsuario('TECNICO', dep.id);
+    const compa = await crearUsuario('JURIDICO', dep.id);
+    const ajeno = await crearUsuario('TECNICO', (await crearDependencia()).id);
+    const na = await entrar(admin.email);
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)]);
+    const mala = await na.put(`/api/usuarios/${u.id}/foto`).set(CSRF).attach('foto', Buffer.from('no soy una imagen en absoluto'), 'x.png');
+    expect(mala.status).toBe(422);
+    const ok = await na.put(`/api/usuarios/${u.id}/foto`).set(CSRF).attach('foto', png, 'f.png');
+    expect(ok.status).toBe(200);
+    expect(ok.body.fotoV).toBeTruthy();
+    expect((await (await entrar(u.email)).get('/api/auth/me')).body.usuario.fotoV).toBeTruthy();
+    const ver = await (await entrar(compa.email)).get(`/api/usuarios/${u.id}/foto`);
+    expect(ver.status).toBe(200);
+    expect(ver.headers['content-type']).toContain('image/png');
+    expect((await (await entrar(ajeno.email)).get(`/api/usuarios/${u.id}/foto`)).status).toBe(404);
+    const nt = await entrar(u.email);
+    expect((await nt.put(`/api/usuarios/${u.id}/foto`).set(CSRF).attach('foto', png, 'f.png')).status).toBe(403);
+    expect((await na.delete(`/api/usuarios/${u.id}/foto`).set(CSRF)).body.fotoV).toBeNull();
+  });
+
   it('el ADMIN no puede desactivarse ni cambiarse el rol a sí mismo', async () => {
     const admin = await crearUsuario('ADMIN', dep.id);
     const n = await entrar(admin.email);

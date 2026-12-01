@@ -32,7 +32,7 @@ export function PasoFechas({ form, set, err }: PasoProps) {
                 <Input type="date" value={f[k] ?? ''} min={previa || undefined} onChange={(e) => set(['fechas', k], e.target.value)} />
               </Field>
               <p className="tabular pb-2.5 text-[12px] text-muted">
-                {f[k] ? <>{diaSemana(f[k])}{previa && f[k] > previa ? ` · ${dias(previa, f[k])} días después de ${ETIQUETA_FECHA[ORDEN[i - 1]!]}` : ''}</> : 'Sin fecha'}
+                {f[k] ? <>{diaSemana(f[k])}{previa && f[k] > previa ? `, ${dias(previa, f[k])} días después de ${ETIQUETA_FECHA[ORDEN[i - 1]!]}` : ''}</> : 'Sin fecha'}
               </p>
             </li>
           );

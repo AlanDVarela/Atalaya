@@ -238,3 +238,14 @@ export const Kpi = ({ etiqueta, valor, nota }: { etiqueta: string; valor: number
     {nota && <div className="mt-2 text-[12px] text-hero-muted">{nota}</div>}
   </div>
 );
+
+/** Foto de perfil (la sube el administrador) o, si no hay, la inicial del nombre. */
+export function Avatar({ usuario, tamano = 32 }: { usuario: { id: string; nombre: string; fotoV?: string | null }; tamano?: number }) {
+  const [falla, setFalla] = useState(false);
+  const inicial = (usuario.nombre ?? '?').trim().charAt(0).toUpperCase();
+  const px = { width: tamano, height: tamano, fontSize: Math.round(tamano * 0.4) };
+  if (usuario.fotoV && !falla) {
+    return <img src={`/api/usuarios/${usuario.id}/foto?v=${usuario.fotoV}`} alt="" onError={() => setFalla(true)} style={px} className="shrink-0 rounded-full object-cover" />;
+  }
+  return <div style={px} className="grid shrink-0 place-items-center rounded-full bg-primary font-semibold text-white" aria-hidden>{inicial}</div>;
+}

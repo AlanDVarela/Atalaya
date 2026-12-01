@@ -156,3 +156,39 @@ describe('datos de demostración', () => {
     await borrarDemo();
   }, 120_000);
 });
+
+describe('captura con IA (entrevista)', () => {
+  it('guarda una propuesta (no datos definitivos), pregunta por lo que falta y respeta permisos y aislamiento', async () => {
+    const dep = await crearDependencia();
+    const req = await crearUsuario('REQUIRENTE', dep.id);
+    const tec = await crearUsuario('TECNICO', dep.id);
+    const ajeno = await crearUsuario('REQUIRENTE', (await crearDependencia()).id);
+    const n = await entrar(req.email);
+    const id = (await n.post('/api/procedimientos').set(CSRF).send({ titulo: 'Compra de laptops' })).body.id as string;
+
+    expect((await n.post(`/api/procedimientos/${id}/ia/entrevista`).set(CSRF).send({ mensaje: '' })).status).toBe(422);
+    const r = await n.post(`/api/procedimientos/${id}/ia/entrevista`).set(CSRF).send({ mensaje: 'Necesito 20 laptops con 16 GB de RAM' });
+    expect(r.status).toBe(200);
+    expect(r.body.completo).toBe(false);
+    expect(r.body.mensaje.contenido).toContain('¿'); // hace una pregunta
+    expect(r.body.checklist.some((i: { hecho: boolean }) => !i.hecho)).toBe(true);
+
+    const p = await prisma.procedimiento.findUniqueOrThrow({ where: { id } });
+    const datos = p.datos as Record<string, unknown>;
+    expect(datos._importado).toMatchObject({ archivoNombre: 'tu conversación con la IA' });
+    expect(datos.generales).toBeUndefined(); // nada se guardó como dato definitivo
+    const ev = await prisma.bitacora.findMany({ where: { entidadId: id, accion: 'IA_ENTREVISTA' } });
+    expect(ev).toHaveLength(1);
+    expect(JSON.stringify(ev)).not.toContain('laptops');
+
+    const est = await n.get(`/api/procedimientos/${id}/ia/entrevista`);
+    expect(est.body.mensajes).toHaveLength(2);
+    expect((await n.delete(`/api/procedimientos/${id}/ia/entrevista`).set(CSRF)).status).toBe(204);
+    expect((await n.get(`/api/procedimientos/${id}/ia/entrevista`)).body.mensajes).toHaveLength(0);
+
+    const nt = await entrar(tec.email);
+    expect((await nt.post(`/api/procedimientos/${id}/ia/entrevista`).set(CSRF).send({ mensaje: 'hola, necesito algo' })).status).toBe(403);
+    const na = await entrar(ajeno.email);
+    expect((await na.post(`/api/procedimientos/${id}/ia/entrevista`).set(CSRF).send({ mensaje: 'hola, necesito algo' })).status).toBe(404);
+  });
+});

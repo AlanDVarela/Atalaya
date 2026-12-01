@@ -60,6 +60,12 @@ export const DependenciaCrearSchema = z.object({
   nombre: z.string().trim().min(3, 'Escribe el nombre de la dependencia').max(160),
   municipio: z.string().trim().max(80).optional(),
 });
+export const DependenciaEditarSchema = DependenciaCrearSchema;
+
+export const UsuarioEditarSchema = z.object({
+  nombre: z.string().trim().min(2, 'Escribe el nombre').max(120),
+  dependenciaId: z.string().min(1, 'Elige una dependencia'),
+});
 
 // ───────── Procedimiento ─────────
 export const ProcedimientoCreateSchema = z.object({
@@ -296,6 +302,7 @@ export const CeldaUpdateSchema = z.object({
   comentario: z.string().trim().max(1000).optional(),
 });
 
+export * from './checklist';
 export * from './permisos';
 export * from './plantillas';
 

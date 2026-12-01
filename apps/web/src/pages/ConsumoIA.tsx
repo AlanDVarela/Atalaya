@@ -29,7 +29,7 @@ export function ConsumoIA() {
                 <div className="tabular text-[32px] font-semibold leading-none tracking-[-0.02em]">{usd(data.gastadoUsd)}</div>
               </div>
               <div className="text-right text-[13px] text-muted">
-                de {usd(data.topeUsd)}<br />modelo {data.modelo} · {data.modo === 'mock' ? 'modo de prueba (sin costo real)' : 'modo real'}
+                de {usd(data.topeUsd)}<br />modelo {data.modelo}, {data.modo === 'mock' ? 'modo de prueba (sin costo real)' : 'modo real'}
               </div>
             </div>
             <div className="mt-4 h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={data.porcentaje} aria-valuemin={0} aria-valuemax={100} aria-label="Gasto contra el tope">
@@ -58,7 +58,7 @@ export function ConsumoIA() {
                     <li key={d.dia} className="flex items-center gap-3 text-[13px]">
                       <span className="tabular w-24 shrink-0 text-muted">{d.dia}</span>
                       <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (d.costoUsd / maxDia) * 100)}%` }} /></span>
-                      <span className="tabular w-28 shrink-0 text-right">{usd(d.costoUsd)} <span className="text-muted">· {d.llamadas}</span></span>
+                      <span className="tabular w-28 shrink-0 text-right">{usd(d.costoUsd)} <span className="text-muted">({d.llamadas})</span></span>
                     </li>
                   ))}
                 </ul>

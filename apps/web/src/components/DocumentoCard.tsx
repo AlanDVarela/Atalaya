@@ -83,7 +83,7 @@ function Generado({ tipo, documentoId, procedimientoId, puedeRegenerar, motivoNo
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {doc.versiones.length > 1 && (
             <select aria-label="Versión" value={version ?? doc.versionActual} onChange={(e) => setVersion(Number(e.target.value))} className="min-h-11 rounded-xl border border-sep bg-card px-3 text-[14px]">
-              {doc.versiones.map((v) => <option key={v.version} value={v.version}>Versión {v.version}{v.conIA ? ' · IA' : ''}</option>)}
+              {doc.versiones.map((v) => <option key={v.version} value={v.version}>Versión {v.version}{v.conIA ? ' (con IA)' : ''}</option>)}
             </select>
           )}
           <Button variante="secondary" onClick={() => frame.current?.contentWindow?.print()}><Printer size={16} aria-hidden />Imprimir / PDF</Button>

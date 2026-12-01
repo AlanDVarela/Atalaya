@@ -1,6 +1,6 @@
-import { PASOS, PASO_SCHEMAS, type Paso } from '@licitaia/shared';
+import { PASOS, PASO_SCHEMAS, checklistCaptura, type DatosProcedimiento, type Paso } from '@licitaia/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowLeft, Check, Cloud, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Circle, Cloud, Loader2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PasoFechas } from '../components/captura/PasoFechas';
@@ -99,7 +99,7 @@ export function Cuestionario() {
   const paso = (PASOS as readonly string[]).includes(pasoParam ?? '') ? (pasoParam as Paso) : 'generales';
   const nav = useNavigate();
   const qc = useQueryClient();
-  const { usuario } = useAuth();
+  const { usuario, puede } = useAuth();
   const { data } = useQuery({ queryKey: ['procedimiento', id], queryFn: () => api<ProcedimientoDetalle>(`/procedimientos/${id}`) });
   const [form, setForm] = useState<Form>({});
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -132,7 +132,7 @@ export function Cuestionario() {
     setErrores({});
     setListo(paso);
     window.scrollTo({ top: 0 });
-  }, [paso, data?.id, !!data?.datos._importado]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paso, data?.id, data?.datos._importado?.extraidoEn ?? '']); // eslint-disable-line react-hooks/exhaustive-deps
 
   const huellaForm = useMemo(() => JSON.stringify(form), [form]);
   const sucio = listo === paso && huellaForm !== base.current;
@@ -234,8 +234,25 @@ export function Cuestionario() {
   const errorVivo = (k: string) => (tocados.some((t) => t === k || k.startsWith(`${t}.`) || t.startsWith(`${k}.`)) ? vivos[k] : undefined);
   const props = useMemo(() => ({ form, set, err: (k: string) => errores[k] ?? errorVivo(k), tipo, datos: efectivos }), [form, errores, vivos, tocados, tipo, data?.datos]); // eslint-disable-line react-hooks/exhaustive-deps
   const nErrores = Object.keys(errores).length;
-  const faltan = Object.keys(vivos).length; // campos que aún impiden completar el paso
   const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  // Lista de pendientes: lo capturado en los demás pasos más lo que se está escribiendo en este, en vivo y en orden.
+  const checklist = useMemo(() => (listo === paso ? checklistCaptura({ ...efectivos, ...limpiar(paso, form) } as DatosProcedimiento) : []), [form, listo, paso, data?.datos]); // eslint-disable-line react-hooks/exhaustive-deps
+  const delPaso = checklist.filter((i) => i.paso === paso);
+  const siguiente = delPaso.find((i) => !i.hecho);
+  /** Lo que lleva el paso actual, desglosado en la barra de la izquierda. El primero pendiente va en negritas. */
+  const pendientes = (clase: string) => delPaso.length > 0 && (
+    <div className={clase}>
+      <ul aria-label={`Datos de ${TITULOS[paso].t}`} className="space-y-1.5 border-l border-sep pl-3">
+        {delPaso.map((i) => (
+          <li key={i.id} className={`flex items-start gap-2 text-[12px] leading-snug ${i.hecho ? 'text-ink-2' : i.id === siguiente?.id ? 'font-semibold text-ink' : 'text-muted'}`}>
+            {i.hecho ? <Check size={13} className="mt-px shrink-0 text-ok" aria-label="Listo" /> : <Circle size={13} className={`mt-px shrink-0 ${i.id === siguiente?.id ? 'text-accent' : ''}`} aria-label="Pendiente" />}
+            <span>{i.etiqueta}</span>
+          </li>
+        ))}
+      </ul>
+      {puede('ia:importar') && <button onClick={() => ir(`/solicitudes/${id}/captura-ia`)} className="mt-2 flex items-center gap-1 pl-3 text-[12px] text-accent hover:underline"><Sparkles size={12} aria-hidden />Seguir con la IA</button>}
+    </div>
+  );
   const sugerido = data?.datos._importado as { archivoNombre: string } | undefined;
   const descartar = useMutation({ mutationFn: () => api(`/procedimientos/${id}/importacion`, { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['procedimiento', id] }) });
 
@@ -260,22 +277,19 @@ export function Cuestionario() {
                       <span className="hidden truncate text-[12px] text-muted lg:block">{TITULOS[k].corto}</span>
                     </span>
                   </button>
+                  {actual && listo === paso && pendientes('ml-6 mt-2 hidden pb-2 lg:block')}
                 </li>
               );
             })}
           </ol>
+          {listo === paso && pendientes('mt-3 px-1 lg:hidden')}
         </nav>
         <p className="mt-2 flex items-center gap-1.5 px-3 text-[12px] text-muted lg:mt-4" role="status">
           {listo !== paso ? '' : guardandoBorrador ? <><Loader2 size={12} className="animate-spin" aria-hidden />Guardando borrador…</>
             : sinPersistir ? 'Cambios sin guardar'
-            : borrador ? <><Cloud size={12} aria-hidden />Borrador guardado · {hora(borrador.guardadoEn)}</>
+            : borrador ? <><Cloud size={12} aria-hidden />Borrador guardado, {hora(borrador.guardadoEn)}</>
             : <><Check size={12} aria-hidden />Todo guardado</>}
         </p>
-        {listo === paso && (
-          <p className={`mt-1 flex items-center gap-1.5 px-3 text-[12px] ${faltan ? 'text-warn' : 'text-ok'}`}>
-            {faltan ? <><AlertCircle size={12} aria-hidden />{faltan === 1 ? 'Falta 1 dato' : `Faltan ${faltan} datos`} para completar este paso</> : <><Check size={12} aria-hidden />Paso listo para guardar</>}
-          </p>
-        )}
       </aside>
 
       <div ref={contenido} className="min-w-0 pb-24">
@@ -302,12 +316,12 @@ export function Cuestionario() {
 
         <div className="mt-4"><ErrorMsg error={guardar.error && !(guardar.error instanceof ApiError && Array.isArray(guardar.error.detalle)) ? guardar.error : null} /></div>
 
-        <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-sep bg-bg/90 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border">
+        <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-sep bg-bg/90 py-3 pl-4 pr-24 backdrop-blur md:mx-0 md:rounded-xl md:border">
           <div className="flex items-center justify-end gap-2 sm:gap-3">
             {idx > 0 && <Button variante="secondary" onClick={() => ir(`/solicitudes/${id}/cuestionario/${PASOS[idx - 1]}`)}>Atrás</Button>}
             <span className="tabular mr-auto hidden text-[12px] text-muted sm:inline">Paso {idx + 1} de {PASOS.length}</span>
-            <Button variante="secondary" onClick={() => enviar(false)} disabled={guardar.isPending || (!sucio && !borrador)}>Guardar</Button>
-            <Button onClick={() => enviar(true)} disabled={guardar.isPending}>{idx === PASOS.length - 1 ? 'Guardar y terminar' : 'Guardar y continuar'}</Button>
+            {/* Guardar también abre el paso que sigue (o los documentos, si era el último). */}
+            <Button onClick={() => enviar(true)} disabled={guardar.isPending}>Guardar</Button>
           </div>
         </div>
       </div>

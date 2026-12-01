@@ -40,12 +40,22 @@ function armarContexto(fs: FragmentoHallado[]) {
   return { usados, texto };
 }
 
+const PASO_TXT: Record<string, string> = { generales: 'Datos generales', partidas: 'Partidas', requisitos: 'Requisitos', fechas: 'Fechas', portada: 'Portada y calendario' };
+const PANTALLA_TXT: Record<string, string> = {
+  panel: 'el Panel', solicitudes: 'la lista de solicitudes', solicitud: 'el resumen de una solicitud', captura: 'el formulario de captura', documentos: 'los documentos de una solicitud', otra: 'otra pantalla',
+};
+export interface ContextoPantalla { pantalla: string; paso?: string }
+/** Línea que le dice al modelo dónde está la persona. Se arma con valores conocidos, nunca con texto libre. */
+export const lineaPantalla = (c?: ContextoPantalla, folio?: string | null) =>
+  c ? `Pantalla actual de la persona: ${PANTALLA_TXT[c.pantalla] ?? 'Atalaya'}${folio ? ` de ${folio}` : ''}${c.paso ? `, paso «${PASO_TXT[c.paso] ?? c.paso}»` : ''}. Si la pregunta es ambigua («¿qué pongo aquí?», «¿está bien esto?»), refiérela a esa pantalla.\n\n` : '';
+
 export const AsistenteGeneralService = {
-  async preguntar(user: AuthUser, entrada: { mensaje: string; procedimientoId?: string }, signal?: AbortSignal) {
+  async preguntar(user: AuthUser, entrada: { mensaje: string; procedimientoId?: string; contexto?: ContextoPantalla }, signal?: AbortSignal) {
     const pregunta = (entrada.mensaje ?? '').trim();
     if (!pregunta) throw new HttpError(422, 'Escribe tu pregunta');
     if (pregunta.length > 1000) throw new HttpError(422, 'La pregunta no puede pasar de 1000 caracteres');
-    if (entrada.procedimientoId && !(await ProcedimientoModel.findById(entrada.procedimientoId, user.dependenciaId))) throw notFound('Procedimiento');
+    const alcanceProc = entrada.procedimientoId ? await ProcedimientoModel.findById(entrada.procedimientoId, user.dependenciaId) : null;
+    if (entrada.procedimientoId && !alcanceProc) throw notFound('Procedimiento');
 
     if ((await GastoIaService.mensajesHoy(user.id)) >= env.IA_MAX_MENSAJES_DIA_USUARIO) {
       throw new HttpError(429, `Alcanzaste el límite de ${env.IA_MAX_MENSAJES_DIA_USUARIO} mensajes de IA por día. Intenta mañana.`, undefined, 'IA_LIMITE_DIARIO');
@@ -54,7 +64,8 @@ export const AsistenteGeneralService = {
     // 1. Recuperar: índice al día + fragmentos relevantes (solo de la dependencia del usuario).
     await IndiceRagService.sincronizar(user.dependenciaId);
     const hallados = await IndiceRagService.buscar(user.dependenciaId, pregunta, { procedimientoId: entrada.procedimientoId });
-    const { usados, texto: contexto } = armarContexto(hallados);
+    const { usados, texto: textoFragmentos } = armarContexto(hallados);
+    const contexto = lineaPantalla(entrada.contexto, alcanceProc?.folio) + textoFragmentos;
 
     // 2. Generar: con los fragmentos y los últimos 6 mensajes de la conversación.
     const previos = (await prisma.mensajeIA.findMany({ where: { procedimientoId: GENERAL, usuarioId: user.id }, orderBy: { creadoEn: 'desc' }, take: HISTORIAL })).reverse();

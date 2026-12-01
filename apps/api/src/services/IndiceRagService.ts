@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { DatosProcedimiento } from '@licitaia/shared';
 import { prisma } from '../config/prisma';
 import { consultaTsquery, foliosMencionados, fragmentoGeneral, fragmentoHistorial, fragmentoResumen, fragmentosAyuda, fragmentosDeDatos, partir, type Frag } from '../lib/ia/rag';
-import { evaluar } from '../rules/evaluador';
+import { evaluarCapturado } from '../rules/evaluador';
 
 const ACCIONES_HISTORIAL = [
   'PROCEDIMIENTO_CREADO', 'CUESTIONARIO_GUARDADO', 'DOCUMENTO_GENERADO', 'DOCUMENTO_EXPORTADO', 'DOCUMENTO_ENVIAR_A_REVISION_TECNICA', 'DOCUMENTO_APROBAR_TECNICA',
@@ -59,7 +59,7 @@ export const IndiceRagService = {
             estado: p.documentos.length ? estadoMasAvanzado(p.documentos.map((d) => d.estado)) : p.estado,
             pasosCompletos: ['generales', 'partidas', 'requisitos', 'fechas', 'portada'].filter((k) => !!guardados[k]),
             documentos: p.documentos.map((d) => ({ tipo: d.tipo, estado: d.estado, versionActual: d.versionActual })),
-            alertas: evaluar(guardados as DatosProcedimiento),
+            alertas: evaluarCapturado(guardados as DatosProcedimiento),
             licitantes: p.licitantes.length,
             archivos: p.archivos.filter((a) => a.estado === 'LISTO').map((a) => a.nombre),
           }),

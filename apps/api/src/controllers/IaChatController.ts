@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { PASOS } from '@licitaia/shared';
 import { z } from 'zod';
 import { parse } from '../middlewares/validate';
 import { ChatIaService } from '../services/ChatIaService';
@@ -6,6 +7,7 @@ import { GastoIaService } from '../services/GastoIaService';
 import { env } from '../config/env';
 import { cancelar, liberar, registrar } from '../lib/cancelaciones';
 import { AsistenteGeneralService } from '../services/AsistenteGeneralService';
+import { EntrevistaIaService } from '../services/EntrevistaIaService';
 import { ImportacionIaService } from '../services/ImportacionIaService';
 
 const ChatSchema = z.object({
@@ -17,12 +19,15 @@ const ChatSchema = z.object({
 });
 
 const ImportarSchema = z.object({ archivoId: z.string().min(1) });
+const EntrevistaSchema = z.object({ mensaje: z.string().trim().min(2, 'Escribe tu mensaje').max(2000, 'El mensaje no puede pasar de 2000 caracteres') });
 
 const AsistenteSchema = z.object({
   mensaje: z.string().min(1, 'Escribe tu pregunta').max(1000, 'La pregunta no puede pasar de 1000 caracteres'),
   procedimientoId: z.string().optional(),
   /** Identifica la pregunta para poder cancelarla con «Detener». */
   peticionId: z.string().uuid().optional(),
+  /** Dónde está la persona (la ayuda a entender preguntas como «¿qué pongo aquí?»). Solo valores conocidos. */
+  contexto: z.object({ pantalla: z.enum(['panel', 'solicitudes', 'solicitud', 'captura', 'documentos', 'otra']), paso: z.enum(PASOS).optional() }).optional(),
 });
 const CancelarSchema = z.object({ peticionId: z.string().uuid() });
 
@@ -57,6 +62,16 @@ export const IaChatController = {
   },
   async importar(req: Request, res: Response) {
     res.json(await ImportacionIaService.extraer(req.user!, String(req.params.id), parse(ImportarSchema, req.body).archivoId));
+  },
+  async entrevistaEstado(req: Request, res: Response) {
+    res.json(await EntrevistaIaService.estado(req.user!, String(req.params.id)));
+  },
+  async entrevistaMensaje(req: Request, res: Response) {
+    res.json(await EntrevistaIaService.conversar(req.user!, String(req.params.id), parse(EntrevistaSchema, req.body).mensaje));
+  },
+  async entrevistaReiniciar(req: Request, res: Response) {
+    await EntrevistaIaService.reiniciar(req.user!, String(req.params.id));
+    res.status(204).end();
   },
   async descartarImportacion(req: Request, res: Response) {
     await ImportacionIaService.descartar(req.user!, String(req.params.id));

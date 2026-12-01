@@ -35,6 +35,8 @@ const schema = z.object({
   IA_MAX_TOKENS_RESPUESTA: z.coerce.number().int().positive().default(700),
   IA_MAX_MENSAJES_DIA_USUARIO: z.coerce.number().int().positive().default(30),
   IA_MAX_TOKENS_EXTRACCION: z.coerce.number().int().positive().default(3000),
+  /** La entrevista devuelve el JSON de datos más una pregunta: necesita holgura para listas largas. */
+  IA_MAX_TOKENS_ENTREVISTA: z.coerce.number().int().positive().default(4000),
   IA_MAX_TOKENS_DOCUMENTO: z.coerce.number().int().positive().default(80000),
   OCR_MAX_PAGINAS: z.coerce.number().int().positive().default(150),
   OCR_POLL_MS: z.coerce.number().int().positive().default(2000),

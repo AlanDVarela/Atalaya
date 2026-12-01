@@ -17,6 +17,7 @@ const usuarioView = (u: AuthUser) => ({
   dependenciaId: u.dependenciaId,
   dependenciaNombre: u.dependenciaNombre,
   debeCambiarPassword: u.debeCambiarPassword,
+  fotoV: u.fotoKey ? u.fotoKey.slice(0, 8) : null,
 });
 
 const respuestaSesion = (res: Response, s: Sesion) => {

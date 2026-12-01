@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { CambiarRolSchema, DependenciaCrearSchema, UsuarioCrearSchema } from '@licitaia/shared';
+import { CambiarRolSchema, DependenciaCrearSchema, DependenciaEditarSchema, UsuarioCrearSchema, UsuarioEditarSchema } from '@licitaia/shared';
 import { parse } from '../middlewares/validate';
 import { UsuarioAdminService as S } from '../services/UsuarioAdminService';
 
@@ -24,6 +24,29 @@ export const UsuariosController = {
   },
   async restablecerPassword(req: Request, res: Response) {
     res.json(await S.restablecerPassword(actor(req), id(req)));
+  },
+  async subirFoto(req: Request, res: Response) {
+    res.json(await S.subirFoto(actor(req), id(req), req.file?.buffer));
+  },
+  async quitarFoto(req: Request, res: Response) {
+    res.json(await S.quitarFoto(actor(req), id(req)));
+  },
+  async foto(req: Request, res: Response) {
+    const f = await S.foto(req.user!, id(req));
+    res.set({ 'Content-Type': f.mime, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', ETag: `"${f.version}"` });
+    res.send(f.buffer);
+  },
+  async editar(req: Request, res: Response) {
+    res.json(await S.editar(actor(req), id(req), parse(UsuarioEditarSchema, req.body)));
+  },
+  async cerrarSesiones(req: Request, res: Response) {
+    res.json(await S.cerrarSesiones(actor(req), id(req)));
+  },
+  async resumen(_req: Request, res: Response) {
+    res.json(await S.resumen());
+  },
+  async editarDependencia(req: Request, res: Response) {
+    res.json(await S.editarDependencia(id(req), parse(DependenciaEditarSchema, req.body)));
   },
   async listarDependencias(_req: Request, res: Response) {
     res.json(await S.listarDependencias());

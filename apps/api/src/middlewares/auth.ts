@@ -27,6 +27,7 @@ async function cargarUsuario(req: Request) {
     nombre: u.nombre,
     email: u.email,
     debeCambiarPassword: u.debeCambiarPassword,
+    fotoKey: u.fotoKey,
   };
 }
 

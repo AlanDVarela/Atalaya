@@ -5,7 +5,7 @@ import { HttpError, notFound } from '../lib/errors';
 import { parse } from '../middlewares/validate';
 import { ProcedimientoModel } from '../models/ProcedimientoModel';
 import { BitacoraService } from '../services/BitacoraService';
-import { evaluar } from '../rules/evaluador';
+import { evaluarCapturado } from '../rules/evaluador';
 import { DocumentoService } from '../services/DocumentoService';
 import { procedimientoDetalleView, procedimientoView } from '../views/serializers';
 
@@ -68,6 +68,6 @@ export const ProcedimientosController = {
 
   async alertas(req: Request, res: Response) {
     const p = await cargar(req);
-    res.json(evaluar(p.datos as DatosProcedimiento));
+    res.json(evaluarCapturado(p.datos as DatosProcedimiento));
   },
 };
