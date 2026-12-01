@@ -1,0 +1,70 @@
+import { CLASIFICACIONES, CLASIFICACION_ETIQUETA, type Clasificacion } from '@licitaia/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Lock, ShieldAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { ErrorMsg } from './ui';
+
+const ESTILO: Record<Clasificacion, string> = {
+  PUBLICA: 'bg-ok/10 text-ok',
+  RESERVADA: 'bg-warn/10 text-warn',
+  CONFIDENCIAL: 'bg-err text-white',
+};
+
+/** Indicador de la clasificación de la información: texto + color (el color nunca va solo). */
+export function ClasificacionBadge({ valor }: { valor?: string }) {
+  const c = (valor ?? 'RESERVADA') as Clasificacion;
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${ESTILO[c] ?? ESTILO.RESERVADA}`}>
+      {c === 'CONFIDENCIAL' && <Lock size={11} aria-hidden />}{CLASIFICACION_ETIQUETA[c] ?? c}
+    </span>
+  );
+}
+
+/** Quien captura la solicitud puede cambiar su clasificación; cada cambio queda en la bitácora. */
+export function SelectorClasificacion({ procedimientoId, valor }: { procedimientoId: string; valor: string }) {
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: (clasificacion: string) => api(`/procedimientos/${procedimientoId}/clasificacion`, { method: 'PATCH', body: { clasificacion } }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['procedimiento', procedimientoId] }); void qc.invalidateQueries({ queryKey: ['procedimientos'] }); },
+  });
+  return (
+    <div>
+      <label className="flex items-center gap-2 text-[13px] text-muted">
+        Clasificación
+        <select value={valor} disabled={m.isPending} onChange={(e) => m.mutate(e.target.value)} className="min-h-9 rounded-lg border border-line-strong bg-card px-2 text-[13px] text-ink">
+          {CLASIFICACIONES.map((c) => <option key={c} value={c}>{CLASIFICACION_ETIQUETA[c]}</option>)}
+        </select>
+      </label>
+      <ErrorMsg error={m.error} />
+    </div>
+  );
+}
+
+const svgMarca = (texto: string) => {
+  const t = texto.replace(/[<>&"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="110" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="14" fill="rgba(120,0,0,0.13)">${t}</text></svg>`;
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+};
+
+/**
+ * Información CONFIDENCIAL: aviso permanente, marca de agua con el nombre y la hora de quien consulta, sin copiar ni menú contextual,
+ * y no se imprime desde esta pantalla. Es un disuasivo (no impide una captura de pantalla); la bitácora es el control real.
+ */
+export function Proteccion({ clasificacion, children }: { clasificacion?: string; children: ReactNode }) {
+  const { usuario } = useAuth();
+  if (clasificacion !== 'CONFIDENCIAL') return <>{children}</>;
+  const marca = `${usuario?.email ?? ''}  ${new Date().toLocaleString('es-MX')}  CONFIDENCIAL`;
+  const bloquear = (e: { preventDefault: () => void }) => e.preventDefault();
+  return (
+    <div className="confidencial" onContextMenu={bloquear} onCopy={bloquear} onCut={bloquear} onDragStart={bloquear}>
+      <p role="note" className="mb-4 flex items-start gap-2 rounded-lg border border-err/40 bg-err/10 px-4 py-3 text-[13px] font-medium text-err">
+        <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
+        Información confidencial. Tu consulta queda registrada a tu nombre. No la copies, imprimas ni compartas fuera de los canales oficiales.
+      </p>
+      {children}
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-20" style={{ backgroundImage: svgMarca(marca), backgroundRepeat: 'repeat' }} />
+    </div>
+  );
+}

@@ -3,7 +3,7 @@ import { Download, Printer, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, type DocumentoDetalle, type ProcedimientoDetalle, type TipoDoc } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { BarraEstado, Button, Card, EmptyState, ErrorMsg, StatusBadge, Textarea } from './ui';
+import { BarraEstado, Button, Card, EmptyState, ErrorMsg, Modal, StatusBadge, Textarea } from './ui';
 
 const INFO: Record<TipoDoc, { titulo: string; descripcion: string }> = {
   PORTADA: { titulo: 'Portada', descripcion: 'Los datos de la solicitud: número, carácter, adjudicación, plazos, recursos y contacto. Se genera con la captura.' },
@@ -45,17 +45,18 @@ export function DocumentoCard({ tipo, p }: { tipo: TipoDoc; p: ProcedimientoDeta
       </Card>
     );
   }
-  return <Generado tipo={tipo} documentoId={doc.id} procedimientoId={p.id} puedeRegenerar={puedeGenerar && pre.ok} motivoNo={!pre.ok ? pre.motivo : undefined} onRegenerar={() => generar.mutate()} regenerando={generar.isPending} errorGen={generar.error} />;
+  return <Generado tipo={tipo} documentoId={doc.id} procedimientoId={p.id} confidencial={p.clasificacion === 'CONFIDENCIAL'} puedeRegenerar={puedeGenerar && pre.ok} motivoNo={!pre.ok ? pre.motivo : undefined} onRegenerar={() => generar.mutate()} regenerando={generar.isPending} errorGen={generar.error} />;
 }
 
-function Generado({ tipo, documentoId, procedimientoId, puedeRegenerar, motivoNo, onRegenerar, regenerando, errorGen }: {
-  tipo: TipoDoc; documentoId: string; procedimientoId: string; puedeRegenerar: boolean; motivoNo?: string; onRegenerar: () => void; regenerando: boolean; errorGen: unknown;
+function Generado({ tipo, documentoId, procedimientoId, confidencial, puedeRegenerar, motivoNo, onRegenerar, regenerando, errorGen }: {
+  tipo: TipoDoc; documentoId: string; procedimientoId: string; confidencial: boolean; puedeRegenerar: boolean; motivoNo?: string; onRegenerar: () => void; regenerando: boolean; errorGen: unknown;
 }) {
   const qc = useQueryClient();
   const frame = useRef<HTMLIFrameElement>(null);
   const [version, setVersion] = useState<number | undefined>();
   const [motivo, setMotivo] = useState('');
   const [rechazando, setRechazando] = useState(false);
+  const [confirmar, setConfirmar] = useState<(() => void) | null>(null);
 
   const { data: doc } = useQuery({ queryKey: ['documento', documentoId], queryFn: () => api<DocumentoDetalle>(`/documentos/${documentoId}`) });
   const { data: prev } = useQuery({
@@ -71,6 +72,8 @@ function Generado({ tipo, documentoId, procedimientoId, puedeRegenerar, motivoNo
     },
   });
   if (!doc) return <p className="text-muted">Cargando…</p>;
+  /** En información confidencial, imprimir o descargar pide confirmar: la acción queda en la bitácora. */
+  const pedir = (accion: () => void) => (confidencial ? setConfirmar(() => accion) : accion());
 
   const rechazo = doc.accionesDisponibles.find((a) => a.accion === 'RECHAZAR');
   const avance = doc.accionesDisponibles.filter((a) => a.accion !== 'RECHAZAR');
@@ -78,6 +81,10 @@ function Generado({ tipo, documentoId, procedimientoId, puedeRegenerar, motivoNo
 
   return (
     <Card className="overflow-hidden">
+      <Modal abierto={!!confirmar} titulo="Información confidencial" onClose={() => setConfirmar(null)}>
+        <p className="text-[14px] text-ink-2">Este documento es <strong>confidencial</strong>. Al imprimirlo o descargarlo queda registrado a tu nombre y asumes la responsabilidad de su resguardo.</p>
+        <div className="mt-5 flex justify-end gap-2"><Button variante="secondary" onClick={() => setConfirmar(null)}>Cancelar</Button><Button onClick={() => { const a = confirmar; setConfirmar(null); a?.(); }}>Entiendo, continuar</Button></div>
+      </Modal>
       <div className="flex flex-wrap items-center gap-3 border-b border-sep p-4">
         <div><div className="text-[17px] font-semibold">{INFO[tipo].titulo}</div><div className="mt-0.5"><StatusBadge estado={doc.estado} /></div></div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -86,8 +93,8 @@ function Generado({ tipo, documentoId, procedimientoId, puedeRegenerar, motivoNo
               {doc.versiones.map((v) => <option key={v.version} value={v.version}>Versión {v.version}{v.conIA ? ' (con IA)' : ''}</option>)}
             </select>
           )}
-          <Button variante="secondary" onClick={() => frame.current?.contentWindow?.print()}><Printer size={16} aria-hidden />Imprimir / PDF</Button>
-          <Button variante="secondary" onClick={() => { window.location.href = urlDocx; }}><Download size={16} aria-hidden />Word</Button>
+          <Button variante="secondary" onClick={() => pedir(() => frame.current?.contentWindow?.print())}><Printer size={16} aria-hidden />Imprimir / PDF</Button>
+          <Button variante="secondary" onClick={() => pedir(() => { window.location.href = urlDocx; })}><Download size={16} aria-hidden />Word</Button>
           {puedeRegenerar && doc.estado === 'BORRADOR' && <Button variante="secondary" disabled={regenerando} onClick={onRegenerar}>Regenerar</Button>}
         </div>
       </div>

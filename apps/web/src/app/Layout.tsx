@@ -2,6 +2,7 @@ import type { Permiso } from '@licitaia/shared';
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AsistenteFlotante } from '../components/AsistenteFlotante';
+import { Inactividad } from '../components/Inactividad';
 import { Avatar, Logo, Menu } from '../components/ui';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 
@@ -37,7 +38,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className="text-[11px] text-muted">{ROL_ETIQUETA[usuario?.rol ?? ''] ?? usuario?.rol}</div>
             </div>
             {usuario && <Avatar usuario={usuario} />}
-            <Menu etiqueta="Cuenta" acciones={[{ label: 'Mi cuenta', onClick: () => nav('/cuenta') }, { label: 'Ayuda', onClick: () => nav('/ayuda') }, { label: 'Cerrar sesión', onClick: () => void salir(), peligro: true }]} />
+            <Menu etiqueta="Cuenta" acciones={[{ label: 'Ajustes', onClick: () => nav('/ajustes') }, { label: 'Ayuda', onClick: () => nav('/ayuda') }, { label: 'Cerrar sesión', onClick: () => void salir(), peligro: true }]} />
           </div>
         </div>
         {/* En pantallas chicas la navegación pasa a una fila desplazable. */}
@@ -51,6 +52,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="fade-in">{children}</div>
       </main>
       {puede('ia:usar') && <AsistenteFlotante />}
+      <Inactividad />
     </div>
   );
 }

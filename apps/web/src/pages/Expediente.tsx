@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { PASOS } from '@licitaia/shared';
 import { ArrowLeft, CheckCircle2, Circle } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ClasificacionBadge, Proteccion, SelectorClasificacion } from '../components/Clasificacion';
 import { DocumentoCard } from '../components/DocumentoCard';
 import { TabArchivos } from '../components/TabArchivos';
+import { useAuth } from '../lib/auth';
 import { ErrorMsg, GroupedList, LargeTitle, ListRow, Segmented, StatusBadge } from '../components/ui';
 import { api, type ProcedimientoDetalle } from '../lib/api';
 
@@ -18,6 +20,7 @@ type Tab = (typeof TABS)[number]['id'];
 export function Expediente() {
   const { id } = useParams();
   const nav = useNavigate();
+  const { puede } = useAuth();
   const [sp, setSp] = useSearchParams();
   const t = sp.get('tab');
   const tab: Tab = TABS.some((x) => x.id === t) ? (t as Tab) : 'resumen';
@@ -30,10 +33,11 @@ export function Expediente() {
   const estadoGlobal = estados.length ? (estados.includes('AUTORIZADO') && estados.length === 3 ? 'AUTORIZADO' : estados[estados.length - 1]!) : p.estado;
 
   return (
-    <>
+    <Proteccion clasificacion={p.clasificacion}>
       <button onClick={() => nav('/solicitudes')} className="mb-4 -ml-1 flex min-h-11 items-center gap-1 text-[15px] text-accent"><ArrowLeft size={18} aria-hidden />Solicitudes de compra</button>
       <div className="flex items-start justify-between gap-4">
-        <LargeTitle sub={<span className="flex items-center gap-2">{p.folio}<StatusBadge estado={estadoGlobal} /></span>}>{p.titulo}</LargeTitle>
+        <LargeTitle sub={<span className="flex flex-wrap items-center gap-2">{p.folio}<StatusBadge estado={estadoGlobal} /><ClasificacionBadge valor={p.clasificacion} /></span>}>{p.titulo}</LargeTitle>
+        {puede('procedimiento:editar') && <SelectorClasificacion procedimientoId={p.id} valor={p.clasificacion ?? 'RESERVADA'} />}
       </div>
       <div className="mb-6 max-w-full overflow-x-auto"><Segmented opciones={TABS.map((x) => ({ id: x.id, label: x.label }))} valor={tab} onChange={(v) => setSp(v === 'resumen' ? {} : { tab: v })} /></div>
 
@@ -58,6 +62,6 @@ export function Expediente() {
           {(['PORTADA', 'CALENDARIO', 'ANEXO_TECNICO'] as const).map((tipo) => <DocumentoCard key={tipo} tipo={tipo} p={p} />)}
         </div>
       )}
-    </>
+    </Proteccion>
   );
 }

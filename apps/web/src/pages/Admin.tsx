@@ -1,17 +1,17 @@
-import { PERMISOS, ROLES, permisosDe, type Rol } from '@licitaia/shared';
+import { ESTADOS_TRAMITE, PERMISOS, ROLES, TRAMITE_ETIQUETA, permisosDe, type Rol, type TipoTramite } from '@licitaia/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, KeyRound, Pencil, Plus, ShieldCheck, UserCheck, UserX, Users } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Card, EmptyState, ErrorMsg, Field, Input, LargeTitle, Modal, Segmented } from '../components/ui';
-import { api, type DependenciaDetalle, type ResumenAdmin } from '../lib/api';
+import { api, type DependenciaDetalle, type ResumenAdmin, type TramiteAdmin } from '../lib/api';
 import { ROL_ETIQUETA, useAuth } from '../lib/auth';
 import { PERMISO_INFO, ROL_DESCRIPCION } from '../lib/permisos-info';
 import { Usuarios } from './Usuarios';
 
-type Tab = 'resumen' | 'usuarios' | 'areas' | 'roles';
+type Tab = 'resumen' | 'usuarios' | 'areas' | 'roles' | 'tramites';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'resumen', label: 'Resumen' }, { id: 'usuarios', label: 'Usuarios' }, { id: 'areas', label: 'Áreas' }, { id: 'roles', label: 'Roles y permisos' },
+  { id: 'resumen', label: 'Resumen' }, { id: 'usuarios', label: 'Usuarios' }, { id: 'areas', label: 'Áreas' }, { id: 'roles', label: 'Roles y permisos' }, { id: 'tramites', label: 'Trámites' },
 ];
 
 /** Panel de administración: cifras, usuarios, áreas (dependencias) y la matriz de roles y permisos. */
@@ -29,6 +29,7 @@ export function Admin() {
       {tab === 'usuarios' && <Usuarios embebido />}
       {tab === 'areas' && <Areas />}
       {tab === 'roles' && <Roles />}
+      {tab === 'tramites' && <Tramites />}
     </>
   );
 }
@@ -82,7 +83,7 @@ function Resumen({ irA }: { irA: (t: Tab) => void }) {
         <ul className="space-y-1 text-ink-2">
           <li><Link className="text-accent underline" to="/bitacora">Bitácora</Link>: registro inalterable de cada cambio de cuenta.</li>
           <li><Link className="text-accent underline" to="/consumo-ia">Consumo de IA</Link>: gasto y tope.</li>
-          <li><Link className="text-accent underline" to="/cuenta">Mi cuenta</Link>: cambiar tu contraseña.</li>
+          <li><Link className="text-accent underline" to="/ajustes">Ajustes</Link>: tu cuenta, seguridad y preferencias.</li>
         </ul>
       </Card>
     </div>
@@ -196,6 +197,42 @@ function FilasGrupo({ grupo, claves }: { grupo: string; claves: (keyof typeof PE
           })}
         </tr>
       ))}
+    </>
+  );
+}
+
+/** Derechos ARCO, incidentes de seguridad y soporte que registraron las personas. */
+function Tramites() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['admin-tramites'], queryFn: () => api<TramiteAdmin[]>('/admin/tramites') });
+  const estado = useMutation({
+    mutationFn: ({ id, estado }: { id: string; estado: string }) => api(`/admin/tramites/${id}`, { method: 'PATCH', body: { estado } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-tramites'] }),
+  });
+  const lista = q.data ?? [];
+  return (
+    <>
+      <p className="mb-4 text-[14px] text-muted">Solicitudes de derechos ARCO, reportes de incidentes de seguridad y soporte. El flujo de atención formal está por definir; aquí se consultan y se marca su avance.</p>
+      <ErrorMsg error={q.error ?? estado.error} />
+      {q.data && lista.length === 0 && <Card><EmptyState titulo="Aún no hay trámites" /></Card>}
+      {lista.length > 0 && (
+        <Card className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-[14px]">
+            <caption className="sr-only">Trámites de las personas usuarias</caption>
+            <thead className="bg-surface-2 text-[12px] font-medium text-muted"><tr><th scope="col" className="px-4 py-3">Folio</th><th scope="col" className="px-4 py-3">Tipo</th><th scope="col" className="px-4 py-3">Persona y detalle</th><th scope="col" className="px-4 py-3">Estado</th></tr></thead>
+            <tbody>
+              {lista.map((t) => (
+                <tr key={t.id} className="border-t border-sep align-top">
+                  <td className="tabular px-4 py-3 font-medium">{t.folio}<div className="text-[12px] font-normal text-muted">{new Date(t.creadoEn).toLocaleDateString('es-MX')}</div></td>
+                  <td className="px-4 py-3">{TRAMITE_ETIQUETA[t.tipo as TipoTramite] ?? t.tipo}</td>
+                  <td className="max-w-md px-4 py-3"><div className="font-medium">{t.nombre}</div><div className="text-[12px] text-muted">{t.email}</div><p className="mt-1 text-[13px] text-ink-2">{t.detalle}</p></td>
+                  <td className="px-4 py-3"><select aria-label={`Estado de ${t.folio}`} value={t.estado} disabled={estado.isPending} onChange={(e) => estado.mutate({ id: t.id, estado: e.target.value })} className="min-h-9 rounded-lg border border-line-strong bg-card px-2 text-[13px]">{ESTADOS_TRAMITE.map((e) => <option key={e} value={e}>{e.replace('_', ' ').toLowerCase()}</option>)}</select></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </>
   );
 }

@@ -6,13 +6,15 @@ import { useAuth } from '../lib/auth';
 import { Admin } from '../pages/Admin';
 import { AsistenteGeneral } from '../pages/AsistenteGeneral';
 import { Bitacora } from '../pages/Bitacora';
+import { AceptarLegal } from '../pages/AceptarLegal';
+import { Ajustes } from '../pages/Ajustes';
 import { CapturaIA } from '../pages/CapturaIA';
 import { CambiarPassword } from '../pages/CambiarPassword';
 import { ConsumoIA } from '../pages/ConsumoIA';
-import { Cuenta } from '../pages/Cuenta';
 import { Cuestionario } from '../pages/Cuestionario';
 import { Expediente } from '../pages/Expediente';
 import { Guia } from '../pages/Guia';
+import { Legal } from '../pages/Legal';
 import { Login } from '../pages/Login';
 import { Panel } from '../pages/Panel';
 import { Procedimientos } from '../pages/Procedimientos';
@@ -26,6 +28,7 @@ function Protegido() {
   if (cargando) return <Cargando />;
   if (!usuario) return <Navigate to="/login" replace />;
   if (usuario.debeCambiarPassword) return <Navigate to="/cambiar-password" replace />;
+  if (usuario.legalPendiente?.length) return <Navigate to="/aceptar-terminos" replace />;
   return <Layout><Outlet /></Layout>;
 }
 
@@ -50,10 +53,22 @@ function PasswordPendiente() {
   return <CambiarPassword />;
 }
 
+/** Solo para quien ya inició sesión y aún debe aceptar lo legal. */
+function LegalPendiente() {
+  const { usuario, cargando } = useAuth();
+  if (cargando) return <Cargando />;
+  if (!usuario) return <Navigate to="/login" replace />;
+  if (usuario.debeCambiarPassword) return <Navigate to="/cambiar-password" replace />;
+  if (!usuario.legalPendiente?.length) return <Navigate to="/panel" replace />;
+  return <AceptarLegal />;
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/legal/:doc" element={<Legal />} />
+      <Route path="/aceptar-terminos" element={<LegalPendiente />} />
       <Route path="/cambiar-password" element={<PasswordPendiente />} />
       <Route element={<Protegido />}>
         <Route path="/panel" element={<Panel />} />
@@ -67,7 +82,8 @@ export function App() {
         <Route path="/solicitudes/:id/cuestionario/:paso" element={<Requiere permiso="procedimiento:editar"><Cuestionario /></Requiere>} />
         <Route path="/admin" element={<Requiere permiso="usuarios:gestionar"><Admin /></Requiere>} />
         <Route path="/usuarios" element={<Navigate to="/admin?tab=usuarios" replace />} />
-        <Route path="/cuenta" element={<Cuenta />} />
+        <Route path="/ajustes" element={<Ajustes />} />
+        <Route path="/cuenta" element={<Navigate to="/ajustes" replace />} />
         <Route path="/consumo-ia" element={<Requiere permiso="ia:uso"><ConsumoIA /></Requiere>} />
         <Route path="/bitacora" element={<Requiere permiso="bitacora:ver"><Bitacora /></Requiere>} />
       </Route>

@@ -118,3 +118,20 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Accesibilidad (Ajustes → Accesibilidad e idioma). El zoom escala también los tamaños en px. */
+html.texto-grande { zoom: 1.125; }
+html.texto-muy-grande { zoom: 1.25; }
+html.alto-contraste {
+  --muted: #3f3f46; --ink-2: #18181b; --sep: #71717a; --line-strong: #3f3f46;
+  --accent: #1d4ed8; --accent-soft: #dbe7ff; --ok: #166534; --warn: #92400e; --err: #991b1b;
+}
+html.alto-contraste :focus-visible { outline-width: 3px; }
+
+/* Información confidencial: sin selección de texto (salvo campos de captura) y sin impresión desde la pantalla. */
+.confidencial { -webkit-user-select: none; user-select: none; }
+.confidencial input, .confidencial textarea, .confidencial select { -webkit-user-select: text; user-select: text; }
+@media print {
+  .confidencial > * { display: none !important; }
+  .confidencial::before { content: "Contenido confidencial: no se imprime desde esta pantalla."; display: block; font-size: 16px; }
+}

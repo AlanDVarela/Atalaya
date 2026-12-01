@@ -3,6 +3,7 @@ import { ProcedimientoCreateSchema } from '@licitaia/shared';
 import { ArrowLeft, FileText, PencilLine, Plus, Sparkles, Upload, X } from 'lucide-react';
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ClasificacionBadge } from '../components/Clasificacion';
 import { Button, Card, EmptyState, ErrorMsg, Field, GroupedList, Input, LargeTitle, ListRow, StatusBadge } from '../components/ui';
 import { api, type ProcedimientoResumen } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -137,7 +138,7 @@ export function Procedimientos() {
           {data.map((p) => (
             <ListRow key={p.id} onClick={() => nav(`/solicitudes/${p.id}`)}
               label={<span><span className="block font-semibold">{p.titulo}</span><span className="text-[13px] text-muted">{p.folio}</span></span>}
-              value={<StatusBadge estado={estadoVisible(p)} />} />
+              value={<span className="flex items-center gap-2"><ClasificacionBadge valor={p.clasificacion} /><StatusBadge estado={estadoVisible(p)} /></span>} />
           ))}
         </GroupedList>
       )}

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Circle, Cloud, Loader2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ClasificacionBadge, Proteccion } from '../components/Clasificacion';
 import { PasoFechas } from '../components/captura/PasoFechas';
 import { PasoGenerales } from '../components/captura/PasoGenerales';
 import { PasoPartidas } from '../components/captura/PasoPartidas';
@@ -257,9 +258,11 @@ export function Cuestionario() {
   const descartar = useMutation({ mutationFn: () => api(`/procedimientos/${id}/importacion`, { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['procedimiento', id] }) });
 
   return (
+    <Proteccion clasificacion={data?.clasificacion}>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
       <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <button onClick={() => ir(`/solicitudes/${id}`)} className="mb-4 flex min-h-9 items-center gap-1 text-[14px] text-accent hover:underline"><ArrowLeft size={16} aria-hidden />{data?.folio ?? 'Solicitudento'}</button>
+        <button onClick={() => ir(`/solicitudes/${id}`)} className="mb-4 flex min-h-9 items-center gap-1 text-[14px] text-accent hover:underline"><ArrowLeft size={16} aria-hidden />{data?.folio ?? 'Solicitud'}</button>
+        {data && <div className="mb-3"><ClasificacionBadge valor={data.clasificacion} /></div>}
         <nav aria-label="Pasos de la captura">
           <ol className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
             {PASOS.map((k, i) => {
@@ -326,5 +329,6 @@ export function Cuestionario() {
         </div>
       </div>
     </div>
+    </Proteccion>
   );
 }

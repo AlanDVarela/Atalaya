@@ -29,7 +29,7 @@ export function Usuarios({ embebido = false }: { embebido?: boolean }) {
   const [q, setQ] = useState('');
   const [fRol, setFRol] = useState('');
   const [fEstado, setFEstado] = useState('');
-  const [edicion, setEdicion] = useState({ nombre: '', dependenciaId: '' });
+  const [edicion, setEdicion] = useState({ nombre: '', cargo: '', dependenciaId: '' });
 
   const [creando, setCreando] = useState(false);
   const [accion, setAccion] = useState<Accion | null>(null);
@@ -54,7 +54,7 @@ export function Usuarios({ embebido = false }: { embebido?: boolean }) {
   const desactivar = useMutation({ mutationFn: (id: string) => api(`/usuarios/${id}/desactivar`, { method: 'POST', body: {} }), onSuccess: () => { setAccion(null); refrescar(); } });
   const reactivar = useMutation({ mutationFn: (id: string) => api(`/usuarios/${id}/reactivar`, { method: 'POST', body: {} }), onSuccess: refrescar });
   const editar = useMutation({
-    mutationFn: ({ id, ...d }: { id: string; nombre: string; dependenciaId: string }) => api(`/usuarios/${id}`, { method: 'PATCH', body: d }),
+    mutationFn: ({ id, ...d }: { id: string; nombre: string; cargo: string; dependenciaId: string }) => api(`/usuarios/${id}`, { method: 'PATCH', body: d }),
     onSuccess: () => { setAccion(null); void refrescar(); },
   });
   const cerrarSesiones = useMutation({
@@ -153,7 +153,7 @@ export function Usuarios({ embebido = false }: { embebido?: boolean }) {
                         { label: 'Ver permisos', onClick: () => setAccion({ tipo: 'permisos', usuario: u }) },
                         { label: u.fotoV ? 'Cambiar foto' : 'Subir foto', onClick: () => { setFotoDe(u); archivoFoto.current?.click(); } },
                         ...(u.fotoV ? [{ label: 'Quitar foto', onClick: () => quitarFoto.mutate(u.id) }] : []),
-                        { label: 'Editar nombre o área', onClick: () => { setEdicion({ nombre: u.nombre, dependenciaId: u.dependenciaId }); setAccion({ tipo: 'editar', usuario: u }); } },
+                        { label: 'Editar nombre, cargo o área', onClick: () => { setEdicion({ nombre: u.nombre, cargo: (u as { cargo?: string | null }).cargo ?? '', dependenciaId: u.dependenciaId }); setAccion({ tipo: 'editar', usuario: u }); } },
                         { label: 'Cambiar rol', onClick: () => { setRolNuevo(u.rol); setAccion({ tipo: 'rol', usuario: u }); }, deshabilitada: soyYo ? NO_AUTO : undefined },
                         { label: 'Restablecer contraseña', onClick: () => setAccion({ tipo: 'restablecer', usuario: u }) },
                         { label: 'Cerrar sus sesiones', onClick: () => setAccion({ tipo: 'sesiones', usuario: u }) },
@@ -229,6 +229,7 @@ export function Usuarios({ embebido = false }: { embebido?: boolean }) {
       <Modal abierto={accion?.tipo === 'editar'} titulo="Editar usuario" onClose={() => setAccion(null)}>
         <div className="space-y-4">
           <Field label="Nombre completo"><Input value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} /></Field>
+          <Field label="Cargo"><Input value={edicion.cargo} onChange={(e) => setEdicion({ ...edicion, cargo: e.target.value })} /></Field>
           <Field label="Área (dependencia)">
             <Select value={edicion.dependenciaId} onChange={(e) => setEdicion({ ...edicion, dependenciaId: e.target.value })}>
               {(deps.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
@@ -239,7 +240,7 @@ export function Usuarios({ embebido = false }: { embebido?: boolean }) {
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button variante="secondary" onClick={() => setAccion(null)}>Cancelar</Button>
-          <Button disabled={editar.isPending || edicion.nombre.trim().length < 2} onClick={() => accion && editar.mutate({ id: accion.usuario.id, nombre: edicion.nombre.trim(), dependenciaId: edicion.dependenciaId })}>Guardar</Button>
+          <Button disabled={editar.isPending || edicion.nombre.trim().length < 2} onClick={() => accion && editar.mutate({ id: accion.usuario.id, nombre: edicion.nombre.trim(), cargo: edicion.cargo.trim(), dependenciaId: edicion.dependenciaId })}>Guardar</Button>
         </div>
       </Modal>
 
