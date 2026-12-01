@@ -1,6 +1,10 @@
 import type { Request, Response } from 'express';
 import { CambiarRolSchema, DependenciaCrearSchema, DependenciaEditarSchema, UsuarioCrearSchema, UsuarioEditarSchema } from '@licitaia/shared';
+import { ESTADOS_TRAMITE } from '@licitaia/shared';
+import { z } from 'zod';
+import { HttpError } from '../lib/errors';
 import { parse } from '../middlewares/validate';
+import { CuentaService } from '../services/CuentaService';
 import { UsuarioAdminService as S } from '../services/UsuarioAdminService';
 
 const id = (req: Request) => String(req.params.id);
@@ -24,6 +28,15 @@ export const UsuariosController = {
   },
   async restablecerPassword(req: Request, res: Response) {
     res.json(await S.restablecerPassword(actor(req), id(req)));
+  },
+  async tramites(_req: Request, res: Response) {
+    res.json(await CuentaService.tramitesTodos());
+  },
+  async estadoTramite(req: Request, res: Response) {
+    const { estado } = parse(z.object({ estado: z.enum(ESTADOS_TRAMITE) }), req.body);
+    if (!ESTADOS_TRAMITE.includes(estado)) throw new HttpError(422, 'Estado no válido');
+    await CuentaService.estadoTramite(req.user!, id(req), estado);
+    res.status(204).end();
   },
   async subirFoto(req: Request, res: Response) {
     res.json(await S.subirFoto(actor(req), id(req), req.file?.buffer));

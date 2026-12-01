@@ -23,6 +23,7 @@ export const usuarioAdminView = (u: ConDependencia) => ({
   nombre: u.nombre,
   email: u.email,
   rol: u.rol,
+  cargo: u.cargo,
   activo: u.activo,
   dependenciaId: u.dependenciaId,
   dependenciaNombre: u.dependencia.nombre,
@@ -159,13 +160,14 @@ export const UsuarioAdminService = {
   },
 
   /** Cambia nombre y dependencia. Al mover de dependencia se cierran sus sesiones (cambia a qué datos accede). */
-  async editar(actorId: string, id: string, d: { nombre: string; dependenciaId: string }) {
+  async editar(actorId: string, id: string, d: { nombre: string; cargo?: string; dependenciaId: string }) {
     const antes = await cargar(id);
     if (!(await prisma.dependencia.findUnique({ where: { id: d.dependenciaId } }))) throw new HttpError(422, 'La dependencia no existe');
     const cambioDep = antes.dependenciaId !== d.dependenciaId;
-    if (!cambioDep && antes.nombre === d.nombre) return usuarioAdminView(antes);
+    const cargo = d.cargo === undefined ? antes.cargo : d.cargo || null;
+    if (!cambioDep && antes.nombre === d.nombre && cargo === antes.cargo) return usuarioAdminView(antes);
     await prisma.$transaction(async (tx) => {
-      await tx.usuario.update({ where: { id }, data: { nombre: d.nombre, dependenciaId: d.dependenciaId } });
+      await tx.usuario.update({ where: { id }, data: { nombre: d.nombre, cargo, dependenciaId: d.dependenciaId } });
       if (cambioDep) await invalidarSesiones(tx, id);
     });
     await evento(actorId, antes, 'USUARIO_EDITADO', { nombreAnterior: antes.nombre, nombreNuevo: d.nombre, ...(cambioDep ? { dependenciaAnterior: antes.dependenciaId, dependenciaNueva: d.dependenciaId } : {}) });

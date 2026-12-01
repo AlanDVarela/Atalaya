@@ -15,6 +15,10 @@ const schema = z.object({
   PASSWORD_MIN: z.coerce.number().int().min(12).default(12),
   ADMIN_EMAIL: z.string().email().optional().or(z.literal('').transform(() => undefined)),
   ADMIN_PASSWORD_INICIAL: z.string().optional(),
+  /** Cierre de sesión por inactividad (minutos). Lo fija la política; la persona no lo cambia. [POR DEFINIR con Seguridad] */
+  INACTIVIDAD_MINUTOS: z.coerce.number().int().min(1).default(15),
+  /** Exige aceptar términos y aviso de privacidad (por versión) antes de usar la plataforma. */
+  LEGAL_ACEPTACION_OBLIGATORIA: bool.default('true'),
   COOKIE_SECURE: bool.default('false'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   AI_ENABLED: bool.default('true'),

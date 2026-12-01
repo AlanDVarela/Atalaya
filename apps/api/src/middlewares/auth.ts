@@ -2,7 +2,9 @@ import type { Request, RequestHandler } from 'express';
 import { ACCESS_COOKIE } from '../auth/cookies';
 import { verificarAccess } from '../auth/tokens';
 import { prisma } from '../config/prisma';
+import { env } from '../config/env';
 import { HttpError } from '../lib/errors';
+import { CuentaService } from '../services/CuentaService';
 
 /** Valida el access token contra la base: usuario activo y tokenVersion vigente. */
 async function cargarUsuario(req: Request) {
@@ -28,6 +30,9 @@ async function cargarUsuario(req: Request) {
     email: u.email,
     debeCambiarPassword: u.debeCambiarPassword,
     fotoKey: u.fotoKey,
+    cargo: u.cargo,
+    preferencias: u.preferencias,
+    legalPendiente: await CuentaService.legalPendiente(u.id),
   };
 }
 
@@ -36,6 +41,9 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   await cargarUsuario(req);
   if (req.user!.debeCambiarPassword) {
     throw new HttpError(403, 'Debes cambiar tu contraseña para continuar', undefined, 'DEBE_CAMBIAR_PASSWORD');
+  }
+  if (env.LEGAL_ACEPTACION_OBLIGATORIA && req.user!.legalPendiente?.length) {
+    throw new HttpError(403, 'Debes aceptar los términos de uso y el aviso de privacidad para continuar', undefined, 'LEGAL_PENDIENTE');
   }
   next();
 };

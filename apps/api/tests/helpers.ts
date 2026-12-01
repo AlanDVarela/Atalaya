@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { DOCUMENTOS_LEGALES, LEGAL } from '@licitaia/shared';
 import type { Rol } from '@prisma/client';
 import request from 'supertest';
 import { createApp } from '../src/app';
@@ -13,7 +14,7 @@ export const unico = (p: string) => `${p}-${randomUUID().slice(0, 8)}`;
 
 export const crearDependencia = (nombre = unico('Dep')) => prisma.dependencia.create({ data: { nombre } });
 
-export async function crearUsuario(rol: Rol, dependenciaId: string, extra: { debeCambiarPassword?: boolean; password?: string } = {}) {
+export async function crearUsuario(rol: Rol, dependenciaId: string, extra: { debeCambiarPassword?: boolean; password?: string; sinAceptarLegal?: boolean } = {}) {
   const email = `${unico(rol.toLowerCase())}@test.local`;
   const u = await prisma.usuario.create({
     data: {
@@ -22,6 +23,9 @@ export async function crearUsuario(rol: Rol, dependenciaId: string, extra: { deb
       debeCambiarPassword: extra.debeCambiarPassword ?? false,
     },
   });
+  if (extra.sinAceptarLegal !== true) {
+    await prisma.aceptacionLegal.createMany({ data: DOCUMENTOS_LEGALES.map((d) => ({ usuarioId: u.id, documento: d, version: LEGAL[d].version })) });
+  }
   return { ...u, password: extra.password ?? PASSWORD };
 }
 

@@ -64,6 +64,7 @@ export const DependenciaEditarSchema = DependenciaCrearSchema;
 
 export const UsuarioEditarSchema = z.object({
   nombre: z.string().trim().min(2, 'Escribe el nombre').max(120),
+  cargo: z.string().trim().max(120).optional(),
   dependenciaId: z.string().min(1, 'Elige una dependencia'),
 });
 
@@ -333,3 +334,42 @@ export const ImportacionSchema = z.object({
   calendario: z.object({ fechaLimitePreguntas: sx, horaLimitePreguntas: sx, medioPreguntas: sx, junta: ActoImp, apertura: ActoImp }).optional(),
 });
 export type Importacion = z.infer<typeof ImportacionSchema>;
+
+// ───── Controles de sistema gubernamental ─────
+export const CLASIFICACIONES = ['PUBLICA', 'RESERVADA', 'CONFIDENCIAL'] as const;
+export type Clasificacion = (typeof CLASIFICACIONES)[number];
+export const CLASIFICACION_ETIQUETA: Record<Clasificacion, string> = { PUBLICA: 'Pública', RESERVADA: 'Reservada', CONFIDENCIAL: 'Confidencial' };
+export const ClasificacionSchema = z.object({ clasificacion: z.enum(CLASIFICACIONES, { errorMap: () => ({ message: 'Elige una clasificación' }) }) });
+
+/** Versión vigente de cada documento legal. Al cambiarla, todas las personas deben volver a aceptar. */
+export const LEGAL = {
+  TERMINOS: { version: '0.1-borrador', fecha: '2026-12-01' },
+  PRIVACIDAD: { version: '0.1-borrador', fecha: '2026-12-01' },
+} as const;
+export type DocumentoLegal = keyof typeof LEGAL;
+export const DOCUMENTOS_LEGALES = Object.keys(LEGAL) as DocumentoLegal[];
+
+export const TIPOS_TRAMITE = ['ARCO_ACCESO', 'ARCO_RECTIFICACION', 'ARCO_CANCELACION', 'ARCO_OPOSICION', 'INCIDENTE_SEGURIDAD', 'SOPORTE'] as const;
+export type TipoTramite = (typeof TIPOS_TRAMITE)[number];
+export const TRAMITE_ETIQUETA: Record<TipoTramite, string> = {
+  ARCO_ACCESO: 'Acceso a mis datos', ARCO_RECTIFICACION: 'Rectificación de mis datos', ARCO_CANCELACION: 'Cancelación de mis datos', ARCO_OPOSICION: 'Oposición al uso de mis datos',
+  INCIDENTE_SEGURIDAD: 'Incidente de seguridad', SOPORTE: 'Soporte',
+};
+export const ESTADOS_TRAMITE = ['RECIBIDO', 'EN_ATENCION', 'ATENDIDO'] as const;
+export const TramiteCrearSchema = z.object({
+  tipo: z.enum(TIPOS_TRAMITE, { errorMap: () => ({ message: 'Elige el tipo de solicitud' }) }),
+  detalle: z.string().trim().min(10, 'Cuéntanos con un poco más de detalle (mínimo 10 caracteres)').max(2000, 'Máximo 2000 caracteres'),
+});
+
+/** Preferencias de la persona. Las alertas de seguridad no se pueden apagar. */
+export const PreferenciasSchema = z.object({
+  textoTamano: z.enum(['normal', 'grande', 'muy-grande']).default('normal'),
+  altoContraste: z.boolean().default(false),
+  idioma: z.enum(['es-MX']).default('es-MX'),
+  notificaciones: z.object({
+    asignaciones: z.boolean().default(true),
+    vencimientos: z.boolean().default(true),
+    ocultarContenidoSensible: z.boolean().default(true),
+  }).default({}),
+});
+export type Preferencias = z.infer<typeof PreferenciasSchema>;

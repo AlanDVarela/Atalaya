@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { PASOS, PASO_SCHEMAS, ProcedimientoCreateSchema, TIPO_PROCEDIMIENTO, type Paso, type DatosProcedimiento } from '@licitaia/shared';
+import { ClasificacionSchema, PASOS, PASO_SCHEMAS, ProcedimientoCreateSchema, TIPO_PROCEDIMIENTO, type Paso, type DatosProcedimiento } from '@licitaia/shared';
 import { HttpError, notFound } from '../lib/errors';
 import { parse } from '../middlewares/validate';
 import { ProcedimientoModel } from '../models/ProcedimientoModel';
 import { BitacoraService } from '../services/BitacoraService';
 import { evaluarCapturado } from '../rules/evaluador';
+import { CuentaService } from '../services/CuentaService';
 import { DocumentoService } from '../services/DocumentoService';
 import { procedimientoDetalleView, procedimientoView } from '../views/serializers';
 
@@ -33,7 +34,14 @@ export const ProcedimientosController = {
 
   async get(req: Request, res: Response) {
     const p = await cargar(req);
+    await CuentaService.registrarConsulta(req.user!, 'PROCEDIMIENTO_CONSULTADO', 'Procedimiento', p.id, { clasificacion: p.clasificacion });
     res.json(procedimientoDetalleView(p, await DocumentoService.precondiciones(p)));
+  },
+
+  async clasificar(req: Request, res: Response) {
+    const { clasificacion } = parse(ClasificacionSchema, req.body);
+    const p = await CuentaService.cambiarClasificacion(req.user!, String(req.params.id), clasificacion);
+    res.json({ clasificacion: p.clasificacion });
   },
 
   async guardarPaso(req: Request, res: Response) {
