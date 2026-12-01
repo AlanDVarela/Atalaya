@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
-import { ChevronRight, MoreHorizontal, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, BadgeCheck, Ban, CheckCircle2, ClipboardCheck, Loader2, MoreHorizontal, PencilLine, Scale, Stamp, X, ChevronRight, type LucideIcon } from 'lucide-react';
 
 type Variante = 'primary' | 'secondary' | 'plain' | 'danger';
 const VARIANTES: Record<Variante, string> = {
@@ -78,36 +78,47 @@ export const ETIQUETA_ESTADO: Record<string, string> = {
   EN_REVISION_JURIDICA: 'Revisión jurídica', PENDIENTE_AUTORIZACION: 'Por autorizar', AUTORIZADO: 'Autorizado',
   ERROR: 'Error', ADVERTENCIA: 'Advertencia', ACTIVO: 'Activo', DESACTIVADO: 'Desactivado', PROCESANDO: 'Procesando', LISTO: 'Listo',
 };
-/** Texto + punto + color: el estado nunca se comunica solo con color. */
-export const StatusBadge = ({ estado }: { estado: string }) => (
-  <span className={`inline-flex h-[22px] items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ${COLORES[estado] ?? 'bg-surface-2 text-muted'}`}>
-    <span className="size-1.5 rounded-full bg-current" aria-hidden />
-    {ETIQUETA_ESTADO[estado] ?? estado}
-  </span>
-);
+/** Cada estado tiene su propio ícono: dice qué es de un vistazo, sin depender del color. */
+const ICONO_ESTADO: Record<string, LucideIcon> = {
+  BORRADOR: PencilLine, CAPTURA: PencilLine,
+  EN_REVISION: ClipboardCheck, EN_REVISION_TECNICA: ClipboardCheck, EN_REVISION_JURIDICA: Scale,
+  PENDIENTE_AUTORIZACION: Stamp, AUTORIZADO: BadgeCheck,
+  PROCESANDO: Loader2, LISTO: CheckCircle2, ERROR: AlertCircle, ADVERTENCIA: AlertTriangle, ACTIVO: CheckCircle2, DESACTIVADO: Ban,
+};
+/** Ícono + texto + color: el estado nunca se comunica solo con color. */
+export const StatusBadge = ({ estado }: { estado: string }) => {
+  const Icono = ICONO_ESTADO[estado];
+  return (
+    <span className={`inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-[11px] font-semibold ring-1 ring-inset ring-current/20 ${COLORES[estado] ?? 'bg-surface-2 text-muted'}`}>
+      {Icono ? <Icono size={13} strokeWidth={2.25} className={estado === 'PROCESANDO' ? 'animate-spin' : undefined} aria-hidden /> : <span className="size-1.5 rounded-full bg-current" aria-hidden />}
+      {ETIQUETA_ESTADO[estado] ?? estado}
+    </span>
+  );
+};
 
 const ETAPAS = ['BORRADOR', 'EN_REVISION_TECNICA', 'EN_REVISION_JURIDICA', 'PENDIENTE_AUTORIZACION', 'AUTORIZADO'] as const;
 const ETAPA_CORTA = ['Borrador', 'Revisión técnica', 'Revisión jurídica', 'Por autorizar', 'Autorizado'];
+const ETAPA_ICONO: LucideIcon[] = [PencilLine, ClipboardCheck, Scale, Stamp, BadgeCheck];
 
 /** Barra de avance del documento por sus etapas: lo hecho se llena, la etapa actual se resalta y el resto queda vacío. */
-export function BarraEstado({ estado }: { estado: string }) {
+export function BarraEstado({ estado, compacta = false }: { estado: string; compacta?: boolean }) {
   const actual = Math.max(0, ETAPAS.indexOf(estado as (typeof ETAPAS)[number]));
   const fin = actual === ETAPAS.length - 1;
   return (
     <div role="progressbar" aria-valuemin={1} aria-valuemax={ETAPAS.length} aria-valuenow={actual + 1} aria-valuetext={`Etapa ${actual + 1} de ${ETAPAS.length}: ${ETAPA_CORTA[actual]}`}>
       <div className="flex gap-1.5">
         {ETAPAS.map((e, i) => (
-          <div key={e} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2 ring-1 ring-inset ring-sep">
-            <div className={`h-full rounded-full transition-all duration-700 ease-out ${fin ? 'bg-ok' : 'bg-primary'} ${i === actual && !fin ? 'opacity-60' : ''}`} style={{ width: i <= actual ? '100%' : '0%' }} />
+          <div key={e} className="h-1.5 flex-1 overflow-hidden rounded-sm bg-surface-2 ring-1 ring-inset ring-sep">
+            <div className={`h-full rounded-sm transition-all duration-700 ease-out ${fin ? 'bg-ok' : 'bg-primary'} ${i === actual && !fin ? 'opacity-60' : ''}`} style={{ width: i <= actual ? '100%' : '0%' }} />
           </div>
         ))}
       </div>
-      <ol className="mt-2 hidden justify-between gap-1.5 text-[11px] sm:flex">
+      <ol className={`mt-2 hidden justify-between gap-1.5 text-[11px] ${compacta ? '' : 'sm:flex'}`}>
         {ETAPAS.map((e, i) => (
-          <li key={e} className={`flex-1 ${i === actual ? 'font-semibold text-ink' : i < actual ? 'text-ink-2' : 'text-muted'}`}>{ETAPA_CORTA[i]}</li>
+          <li key={e} className={`flex flex-1 items-center gap-1 ${i === actual ? 'font-semibold text-ink' : i < actual ? 'text-ink-2' : 'text-muted'}`}>{(() => { const I = ETAPA_ICONO[i]!; return <I size={13} className={i === actual ? (fin ? 'text-ok' : 'text-accent') : undefined} aria-hidden />; })()}{ETAPA_CORTA[i]}</li>
         ))}
       </ol>
-      <p className="mt-2 text-[12px] font-medium text-ink sm:hidden">Etapa {actual + 1} de {ETAPAS.length}: {ETAPA_CORTA[actual]}</p>
+      <p className={`mt-2 flex items-center gap-1.5 text-[12px] font-medium text-ink ${compacta ? '' : 'sm:hidden'}`}>{(() => { const I = ETAPA_ICONO[actual]!; return <I size={13} className={fin ? 'text-ok' : 'text-accent'} aria-hidden />; })()}Etapa {actual + 1} de {ETAPAS.length}: {ETAPA_CORTA[actual]}</p>
     </div>
   );
 }
@@ -156,7 +167,7 @@ export function Sheet({ abierto, titulo, onClose, children }: { abierto: boolean
       <div className="fade-in relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-sep bg-card p-6 text-ink shadow-2xl">
         <div className="mb-5 flex items-start justify-between gap-3">
           <h2 className="text-[18px] font-semibold leading-tight tracking-[-0.01em]">{titulo}</h2>
-          <button onClick={onClose} aria-label="Cerrar" autoFocus className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><X size={16} /></button>
+          <button onClick={onClose} aria-label="Cerrar" autoFocus className="grid size-9 shrink-0 place-items-center rounded-sm bg-surface-2 text-muted"><X size={16} /></button>
         </div>
         {children}
       </div>
@@ -172,8 +183,9 @@ export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => (
 );
 
 /** Logotipo: cuadro con glifo + nombre. */
-export const Logo = ({ claro = false }: { claro?: boolean }) => (
-  <span className="flex"><img src={claro ? '/atalaya-logo-claro.png' : '/atalaya-logo.png'} alt="Atalaya" className="h-8 w-auto max-w-none object-contain" /></span>
+/** Logotipo de Atalaya (derivado de atalaya.png). Es uno solo, para todo. */
+export const Logo = () => (
+  <span className="flex"><img src="/atalaya-logo.png" alt="Atalaya" className="h-8 w-auto max-w-none object-contain" /></span>
 );
 
 /** Diálogo centrado. Foco al abrir, Esc cierra (si `onClose`). */
@@ -238,3 +250,14 @@ export const Kpi = ({ etiqueta, valor, nota }: { etiqueta: string; valor: number
     {nota && <div className="mt-2 text-[12px] text-hero-muted">{nota}</div>}
   </div>
 );
+
+/** Foto de perfil (la sube el administrador) o, si no hay, la inicial del nombre. */
+export function Avatar({ usuario, tamano = 32 }: { usuario: { id: string; nombre: string; fotoV?: string | null }; tamano?: number }) {
+  const [falla, setFalla] = useState(false);
+  const inicial = (usuario.nombre ?? '?').trim().charAt(0).toUpperCase();
+  const px = { width: tamano, height: tamano, fontSize: Math.round(tamano * 0.4) };
+  if (usuario.fotoV && !falla) {
+    return <img src={`/api/usuarios/${usuario.id}/foto?v=${usuario.fotoV}`} alt="" onError={() => setFalla(true)} style={px} className="shrink-0 rounded-full object-cover" />;
+  }
+  return <div style={px} className="grid shrink-0 place-items-center rounded-full bg-primary font-semibold text-white" aria-hidden>{inicial}</div>;
+}

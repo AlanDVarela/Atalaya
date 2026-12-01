@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atalaya — presentación interactiva</title>
+<meta name="description" content="Qué es Atalaya, qué hace hoy el MVP con IA y Claude, y cómo fluye la información. Corre en local; después, en AWS.">
+<style>
+:root{--bg:#0b0d12;--bg2:#10141d;--panel:#141925;--panel2:#1a2030;--line:#283043;--line2:#3a4459;--text:#f4f4f5;--muted:#9aa3b2;--accent:#5b8df8;--accent2:#2563eb;--ok:#4ade80;--warn:#fbbf24;--err:#f87171;--ia:#a78bfa;--r:2px;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* marco */
+header{position:fixed;inset:0 0 auto 0;height:60px;display:flex;align-items:center;gap:16px;padding:0 clamp(16px,3vw,40px);background:linear-gradient(var(--bg),rgba(11,13,18,.88));border-bottom:1px solid var(--line);z-index:20}
+header .placa{padding:4px 12px}header img{height:26px;display:block}
+.placa{background:#fff;display:inline-block}
+#titulo{flex:1;text-align:center;color:var(--muted);font-size:13px;letter-spacing:.02em}
+#cuenta{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+#progreso{position:fixed;top:60px;left:0;height:2px;background:var(--accent);width:0;transition:width .5s var(--ease);z-index:21}
+footer{position:fixed;inset:auto 0 0 0;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(16px,3vw,40px);background:linear-gradient(rgba(11,13,18,.88),var(--bg));border-top:1px solid var(--line);z-index:20}
+#puntos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#puntos button{width:26px;height:6px;border:0;background:var(--line2);transition:background .3s,width .3s}
+#puntos button[aria-current=true]{background:var(--accent);width:44px}
+.nav{background:var(--panel);border:1px solid var(--line2);padding:8px 16px;transition:background .2s}
+.nav:hover:not(:disabled){background:var(--panel2)}.nav:disabled{opacity:.35;cursor:default}
+.slide{position:fixed;inset:60px 0 56px 0;overflow:auto;padding:clamp(20px,3.5vw,44px) clamp(18px,5vw,84px);opacity:0;visibility:hidden;transform:translateX(28px);transition:opacity .45s var(--ease),transform .45s var(--ease),visibility 0s .45s}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.slide.antes{transform:translateX(-28px)}
+
+/* tipografía y piezas */
+h1{font-size:clamp(30px,4.6vw,56px);line-height:1.08;letter-spacing:-.03em;font-weight:650}
+h2{font-size:clamp(24px,3vw,36px);line-height:1.15;letter-spacing:-.02em;font-weight:650;margin-bottom:6px}
+h3{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.lede{color:var(--muted);font-size:clamp(15px,1.5vw,18px);max-width:70ch;margin-top:10px}
+.eyebrow{color:var(--accent);font-size:12px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.card{background:var(--panel);border:1px solid var(--line);padding:18px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);padding:3px 10px;font-size:12px;color:var(--muted);background:var(--panel)}
+.chip.ia{border-color:var(--ia);color:var(--ia)}.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.warn{border-color:var(--warn);color:var(--warn)}
+.btn{background:var(--panel);border:1px solid var(--line2);padding:8px 14px;font-size:14px;transition:background .2s,border-color .2s}
+.btn:hover{background:var(--panel2)}.btn[aria-pressed=true],.btn.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+.btn.pri{background:var(--accent2);border-color:var(--accent);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}.small{font-size:13px}.mt{margin-top:16px}.mt2{margin-top:28px}
+.marco{border:1px solid var(--line2);background:#fff;display:block;width:100%}
+.regla{height:2px;width:40px;background:var(--line2);margin-bottom:12px;transform-origin:left;transform:scaleX(0);transition:transform .9s var(--ease) .2s}
+.slide.on .regla{transform:scaleX(1)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(18px,3vw,44px);align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:1fr}}
+ul.puntos{list-style:none;padding:0;display:grid;gap:10px}
+ul.puntos li{display:flex;gap:10px}ul.puntos li::before{content:"";flex:0 0 6px;height:6px;margin-top:9px;background:var(--accent)}
+
+/* portada */
+#s1{display:grid;place-items:center;text-align:center;background:radial-gradient(60% 70% at 80% 0%,rgba(37,99,235,.28),transparent 70%)}
+#s1::before{content:"";position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.04) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(70% 70% at 50% 40%,#000,transparent);mask-image:radial-gradient(70% 70% at 50% 40%,#000,transparent)}
+#s1 .in{position:relative;max-width:900px}
+#s1 .logo{height:clamp(48px,8vw,84px);display:block}
+.radar{position:absolute;left:50%;top:50%;width:140px;height:140px;margin:-70px;border:1px solid var(--accent);opacity:0;animation:radar 4s var(--ease) infinite}
+.radar:nth-child(2){animation-delay:1.3s}.radar:nth-child(3){animation-delay:2.6s}
+@keyframes radar{0%{transform:scale(.4);opacity:.5}100%{transform:scale(7);opacity:0}}
+
+/* diagramas */
+svg text{font-family:inherit}
+.dg{width:100%;height:auto;display:block;background:var(--bg2);border:1px solid var(--line)}
+.nodo rect{fill:var(--panel);stroke:var(--line2);stroke-width:1.2;transition:stroke .3s,fill .3s}
+.nodo text.t{fill:var(--text);font-size:12.5px;font-weight:650}
+.nodo text.s{fill:var(--muted);font-size:10.5px}
+.nodo{cursor:pointer}
+.nodo.k-ia rect{stroke:var(--ia)}.nodo.k-user rect{stroke:var(--muted)}.nodo.k-web rect{stroke:var(--accent)}.nodo.k-api rect{stroke:var(--ok)}
+.nodo.act rect{fill:#1d2a4a;stroke:var(--accent);stroke-width:2}
+.nodo.k-ia.act rect{fill:#2a2140;stroke:var(--ia)}
+.nodo:hover rect,.nodo:focus rect{stroke:var(--text)}
+.arista{fill:none;stroke:var(--line2);stroke-width:1.6;transition:stroke .3s}
+.arista.act{stroke:var(--accent);stroke-width:2.4}
+.paquete{fill:var(--accent)}.paquete.ia{fill:var(--ia)}
+.etq{fill:var(--text);font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--bg2);stroke-width:4px}
+.pulso{animation:pulsoN .9s var(--ease)}
+@keyframes pulsoN{0%{stroke-width:2}50%{stroke-width:7;stroke:var(--accent)}100%{stroke-width:2}}
+ol.pasos{list-style:none;padding:0;display:grid;gap:6px;counter-reset:p}
+ol.pasos li{counter-increment:p;display:flex;gap:10px;padding:8px 10px;border-left:2px solid var(--line);color:var(--muted);transition:all .3s;font-size:13.5px}
+ol.pasos li::before{content:counter(p);flex:0 0 20px;color:var(--muted);font-variant-numeric:tabular-nums}
+ol.pasos li.on{border-color:var(--accent);color:var(--text);background:var(--panel)}
+ol.pasos li.hecho{color:var(--text);border-color:var(--ok)}
+
+/* controles */
+.bitacora .bloque{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.bl{border:1px solid var(--line2);background:var(--panel);padding:10px 12px;transition:border-color .3s,background .3s}
+.bl.mal{border-color:var(--err);background:#2a1519}.bl.ok{border-color:var(--ok)}
+.hash{font:11px ui-monospace,Menlo,monospace;color:var(--muted);word-break:break-all}
+.bl input{width:100%;background:var(--bg);border:1px solid var(--line2);color:var(--text);padding:5px 8px;font:inherit;font-size:13px;margin:4px 0}
+.estado{padding:10px 14px;border:1px solid;font-weight:600}.estado.ok{border-color:var(--ok);color:var(--ok)}.estado.mal{border-color:var(--err);color:var(--err)}
+.etapas{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.etapa{padding:10px 8px;border-top:3px solid var(--line2);background:var(--panel);font-size:12px;color:var(--muted);transition:all .4s var(--ease)}
+.etapa.hecha{border-color:var(--accent);color:var(--text)}.etapa.act{border-color:var(--ok);color:var(--text);background:var(--panel2)}
+.hoja{position:relative;background:#fff;color:#111;padding:16px 18px;min-height:150px;overflow:hidden}
+.hoja i{display:block;height:6px;background:#d4d4d8;margin:8px 0}.hoja b{font-size:13px}
+.hoja .marca{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;font-weight:800;color:rgba(185,28,28,.14);transform:rotate(-18deg);transition:opacity .8s;pointer-events:none}
+.hoja.aut .marca{opacity:0}
+.sello{position:absolute;right:12px;bottom:10px;border:2px solid #15803d;color:#15803d;padding:2px 8px;font-weight:800;font-size:12px;opacity:0;transform:scale(1.8) rotate(-8deg);transition:all .5s var(--ease)}
+.hoja.aut .sello{opacity:1;transform:rotate(-8deg)}
+.chat{display:grid;gap:10px;max-height:340px;overflow:auto}
+.msg{padding:9px 12px;font-size:13.5px;max-width:92%;animation:entra .4s var(--ease)}
+.msg.u{background:var(--accent2);justify-self:end}.msg.a{background:var(--panel2);border:1px solid var(--line2)}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.campo{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px}
+.campo span:last-child{color:var(--text);text-align:right}.campo.vacio span:last-child{color:var(--muted)}
+.campo.nuevo{animation:nuevo 1.6s var(--ease);background:rgba(167,139,250,.14)}
+@keyframes nuevo{0%{background:rgba(167,139,250,.5)}100%{background:rgba(167,139,250,.0)}}
+.barra{height:4px;background:var(--line)}.barra>div{height:100%;background:var(--ok);transition:width .6s var(--ease)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:18px 0}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--text);border-color:var(--accent)}
+.flujo{display:flex;flex-wrap:wrap;gap:0;align-items:stretch}
+.flujo>div{flex:1 1 150px;border:1px solid var(--line2);background:var(--panel);padding:12px;position:relative;margin-right:18px;animation:entra .5s var(--ease) both}
+.flujo>div::after{content:"→";position:absolute;right:-17px;top:50%;margin-top:-11px;color:var(--accent)}
+.flujo>div:last-child{margin-right:0}.flujo>div:last-child::after{content:""}
+.flujo b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.flujo>div.ia{border-color:var(--ia)}.flujo>div.ia b{color:var(--ia)}
+/* arquitectura */
+.arq .nodo rect{transition:stroke .5s,fill .5s}
+.arq.aws .nodo rect{stroke:#ff9900}
+.arq text.s,.arq text.t{transition:opacity .25s}
+.cambia{opacity:0}
+/* galería */
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.galeria button{border:1px solid var(--line2);background:var(--panel);padding:0;text-align:left;overflow:hidden;transition:transform .3s var(--ease),border-color .3s}
+.galeria button:hover{transform:translateY(-3px);border-color:var(--accent)}
+.galeria img{width:100%;display:block;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.galeria span{display:block;padding:8px 10px;font-size:12.5px}
+#luz{position:fixed;inset:0;background:rgba(5,6,9,.92);z-index:50;display:none;grid-template-rows:1fr auto;padding:20px;gap:10px}
+#luz.on{display:grid}#luz img{max-width:100%;max-height:100%;margin:auto;border:1px solid var(--line2);object-fit:contain;min-height:0}
+#luz .pie{display:flex;justify-content:space-between;gap:10px;align-items:center}
+/* alcance y ruta */
+.col-h{border-top:3px solid var(--ok)}.col-s{border-top:3px solid var(--warn)}.col-n{border-top:3px solid var(--accent)}
+.item{padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;display:flex;gap:8px;justify-content:space-between}
+.item .c{color:var(--muted);font-size:11px;white-space:nowrap}
+.ruta{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.ruta button{text-align:left;background:var(--panel);border:1px solid var(--line2);padding:16px;margin-right:-1px;transition:background .3s}
+.ruta button[aria-selected=true]{background:var(--panel2);border-color:var(--accent);position:relative;z-index:1}
+.ruta .n{font-size:11px;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+@media(max-width:760px){.ruta{grid-template-columns:1fr}.etapas{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="placa"><img src="../../apps/web/public/atalaya-logo.png" alt="Atalaya"></span>
+  <div id="titulo" aria-live="polite"></div>
+  <div id="cuenta"></div>
+</header>
+<div id="progreso" aria-hidden="true"></div>
+
+<!-- 1 · Portada -->
+<section class="slide" id="s1" data-t="Atalaya" aria-label="Portada">
+  <div class="in">
+    <span class="radar"></span><span class="radar"></span><span class="radar"></span>
+    <span class="placa" style="padding:18px 30px;margin-bottom:28px"><img class="logo" src="../../apps/web/public/atalaya-logo.png" alt="Atalaya" style="margin:0"></span>
+    <h1>Apoyo documental para las compras públicas de Jalisco</h1>
+    <p class="lede" style="margin-inline:auto">Una sola captura. Tres documentos. Revisión humana en cada etapa y un registro que no se puede alterar.</p>
+    <div class="row mt2" style="justify-content:center"><span class="chip">Proyecto integrador · ITESO</span><span class="chip ia">IA con Claude</span><span class="chip ok">MVP funcionando en local</span></div>
+    <p class="muted small mt2">Usa ← → o los puntos de abajo. Los diagramas se pueden tocar.</p>
+  </div>
+</section>
+
+<!-- 2 · Problema -->
+<section class="slide" id="s2" data-t="El problema" aria-label="El problema">
+  <div class="regla"></div><div class="eyebrow">La problemática</div>
+  <h2>Los documentos de una compra pública se arman a mano, entre cuatro áreas</h2>
+  <p class="lede">Anexos técnicos, dictámenes y fallos viajan por correo, hojas de cálculo y formatos distintos. Cada traspaso es una oportunidad de error.</p>
+  <div class="cols mt2">
+    <svg class="dg" id="dgProblema" viewBox="0 0 560 400" role="img" aria-label="Cuatro áreas se pasan un documento por correo y hojas de cálculo, con errores en el camino">
+      <defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3a4459"/></marker></defs>
+      <g stroke="#3a4459" stroke-width="1.4" stroke-dasharray="6 6" fill="none">
+        <path id="pa" d="M110 70 C 200 70, 230 150, 280 190"/><path id="pb" d="M450 70 C 360 70, 330 150, 280 190"/>
+        <path id="pc" d="M110 330 C 200 330, 230 250, 280 210"/><path id="pd" d="M450 330 C 360 330, 330 250, 280 210"/>
+        <path d="M110 70 C 160 200, 160 200, 110 330"/><path d="M450 70 C 400 200, 400 200, 450 330"/>
+      </g>
+      <g id="roles" font-size="12" font-weight="650">
+        <rect x="30" y="40" width="160" height="56" fill="#141925" stroke="#3a4459"/><text x="110" y="64" text-anchor="middle" fill="#f4f4f5">Área requirente</text><text x="110" y="82" text-anchor="middle" fill="#9aa3b2" font-size="10.5" font-weight="400">qué se necesita</text>
+        <rect x="370" y="40" width="160" height="56" fill="#141925" stroke="#3a4459"/><text x="450" y="64" text-anchor="middle" fill="#f4f4f5">Área técnica</text><text x="450" y="82" text-anchor="middle" fill="#9aa3b2" font-size="10.5" font-weight="400">especificaciones</text>
+        <rect x="30" y="304" width="160" height="56" fill="#141925" stroke="#3a4459"/><text x="110" y="328" text-anchor="middle" fill="#f4f4f5">Área administrativa</text><text x="110" y="346" text-anchor="middle" fill="#9aa3b2" font-size="10.5" font-weight="400">plazos y recursos</text>
+        <rect x="370" y="304" width="160" height="56" fill="#141925" stroke="#3a4459"/><text x="450" y="328" text-anchor="middle" fill="#f4f4f5">Área jurídica</text><text x="450" y="346" text-anchor="middle" fill="#9aa3b2" font-size="10.5" font-weight="400">fundamento</text>
+      </g>
+      <rect x="215" y="165" width="130" height="70" fill="#fff"/><text x="280" y="192" text-anchor="middle" fill="#111" font-size="12" font-weight="700">Anexo técnico</text>
+      <rect x="232" y="203" width="96" height="5" fill="#d4d4d8"/><rect x="232" y="215" width="70" height="5" fill="#d4d4d8"/>
+      <g id="sobres" fill="#5b8df8"><circle r="5"><animateMotion dur="5s" repeatCount="indefinite" rotate="0"><mpath href="#pa"/></animateMotion></circle><circle r="5"><animateMotion dur="6s" begin="1s" repeatCount="indefinite"><mpath href="#pb"/></animateMotion></circle><circle r="5"><animateMotion dur="5.5s" begin="2s" repeatCount="indefinite"><mpath href="#pc"/></animateMotion></circle><circle r="5"><animateMotion dur="6.5s" begin="3s" repeatCount="indefinite"><mpath href="#pd"/></animateMotion></circle></g>
+      <g id="errores" font-size="11" font-weight="700">
+        <g class="e e1"><rect x="170" y="120" width="92" height="20" fill="#2a1519" stroke="#f87171"/><text x="216" y="134" text-anchor="middle" fill="#f87171">falta la garantía</text></g>
+        <g class="e e2"><rect x="318" y="120" width="112" height="20" fill="#2a1519" stroke="#f87171"/><text x="374" y="134" text-anchor="middle" fill="#f87171">fechas sin orden</text></g>
+        <g class="e e3"><rect x="150" y="262" width="108" height="20" fill="#2a1519" stroke="#f87171"/><text x="204" y="276" text-anchor="middle" fill="#f87171">otro formato</text></g>
+        <g class="e e4"><rect x="318" y="262" width="122" height="20" fill="#2a1519" stroke="#f87171"/><text x="379" y="276" text-anchor="middle" fill="#f87171">¿quién lo cambió?</text></g>
+      </g>
+    </svg>
+    <div class="grid" id="dolores">
+      <button class="card" data-e="e1" style="text-align:left"><h3>Omisiones</h3><p class="muted small">Un dato obligatorio que nadie notó hasta que ya salió la convocatoria.</p></button>
+      <button class="card" data-e="e2" style="text-align:left"><h3>Inconsistencias</h3><p class="muted small">Fechas, cantidades o requisitos que no coinciden entre el anexo, la portada y el calendario.</p></button>
+      <button class="card" data-e="e3" style="text-align:left"><h3>Formatos distintos</h3><p class="muted small">Cada área y cada dependencia arma el documento a su manera.</p></button>
+      <button class="card" data-e="e4" style="text-align:left"><h3>Poca trazabilidad</h3><p class="muted small">Es difícil saber quién decidió qué, cuándo y con qué fundamento.</p></button>
+      <p class="muted small">La mayoría de las herramientas sirven a los proveedores que quieren ganar licitaciones. <strong style="color:var(--text)">Casi ninguna sirve al lado comprador</strong>, que es el que redacta los documentos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Qué es -->
+<section class="slide" id="s3" data-t="Qué es Atalaya" aria-label="Qué es Atalaya">
+  <div class="regla"></div><div class="eyebrow">La solución</div>
+  <h2>Capturas una vez; Atalaya arma, revisa y registra</h2>
+  <p class="lede">Plataforma interna para el personal de una dependencia (no para la ciudadanía). Todo sale como <em>borrador</em> hasta que una persona competente lo autoriza.</p>
+  <div class="cols mt2">
+    <ul class="puntos">
+      <li><span><strong>Guía la captura</strong> en 5 pasos y valida en vivo con reglas fijas, con una lista de pendientes en orden.</span></li>
+      <li><span><strong>Genera los documentos</strong> en el formato estándar: Portada, Calendario y Anexo técnico (Word o PDF).</span></li>
+      <li><span><strong>Lleva la autorización</strong>: revisión técnica, jurídica y autoridad, con rechazo con motivo.</span></li>
+      <li><span><strong>La IA ayuda, no decide</strong>: captura conversando, lee PDF, responde preguntas con citas. Nunca guarda ni aprueba.</span></li>
+      <li><span><strong>Registra todo</strong> en una bitácora de solo adición con cadena de hashes.</span></li>
+    </ul>
+    <button class="marco-b" data-img="02-panel" aria-label="Ampliar la captura del panel" style="border:0;background:none;padding:0"><img class="marco" src="../capturas/02-panel.png" alt="Panel del área requirente con sus solicitudes de compra"></button>
+  </div>
+</section>
+
+<!-- 4 · Flujo de información -->
+<section class="slide" id="s4" data-t="Flujo de información" aria-label="Flujo de información">
+  <div class="regla"></div><div class="eyebrow">Cómo viaja la información</div>
+  <h2>Elige un recorrido y mira qué pasa con los datos</h2>
+  <p class="lede">Cada botón anima un flujo real de la aplicación. Toca un componente para ver qué hace y con qué está hecho.</p>
+  <div class="row mt" id="selFlujo" role="group" aria-label="Recorridos"></div>
+  <div class="cols mt" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)">
+    <div>
+      <svg class="dg" id="dgFlujo" viewBox="0 36 960 380" role="img" aria-label="Diagrama de flujo de información de Atalaya"></svg>
+      <div class="row mt"><button class="btn" id="fPrev" aria-label="Paso anterior">◀</button><button class="btn pri" id="fPlay">Pausar</button><button class="btn" id="fNext" aria-label="Paso siguiente">▶</button><span class="muted small" id="fEstado"></span></div>
+    </div>
+    <div>
+      <ol class="pasos" id="fPasos"></ol>
+      <div class="card mt" id="fNodo" aria-live="polite"><h3>Componentes</h3><p class="muted small">Toca un recuadro del diagrama.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Arquitectura -->
+<section class="slide" id="s5" data-t="Arquitectura" aria-label="Arquitectura">
+  <div class="regla"></div><div class="eyebrow">Dónde corre</div>
+  <h2>Hoy corre en local con Docker; después, en AWS con el mismo código</h2>
+  <p class="lede">Cambia el entorno, no la aplicación: la misma imagen de la API, y solo cambian variables de entorno. Cambia el interruptor.</p>
+  <div class="row mt" role="group" aria-label="Entorno"><button class="btn on" id="eLocal" aria-pressed="true">Hoy: en local (Docker Compose)</button><button class="btn" id="eAws" aria-pressed="false">Después: en AWS (propuesta)</button></div>
+  <div class="cols mt" style="grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)">
+    <svg class="dg arq" id="dgArq" viewBox="0 0 960 460" role="img" aria-label="Arquitectura de Atalaya, en local y en AWS"></svg>
+    <div><div class="card" id="aNodo" aria-live="polite"><h3>Componentes</h3><p class="muted small">Toca un recuadro. La línea punteada es opcional.</p></div>
+      <div class="card mt small"><strong>Lo que ya está listo para migrar</strong><ul class="puntos mt"><li>Archivos detrás de <code>StorageService</code> (disco, s3mock o S3).</li><li>La IA detrás de <code>ProveedorIA</code> (mock, Anthropic directa o Bedrock).</li><li>Migraciones de Prisma que se aplican al arrancar.</li></ul></div></div>
+  </div>
+</section>
+
+<!-- 6 · IA con Claude -->
+<section class="slide" id="s6" data-t="IA con Claude" aria-label="IA con Claude">
+  <div class="regla"></div><div class="eyebrow">Inteligencia artificial</div>
+  <h2>Claude propone; las personas deciden</h2>
+  <p class="lede">Modelo Claude Haiku detrás de una interfaz propia. Tres usos hoy, todos como apoyo, y con reglas que la propia plataforma hace cumplir.</p>
+  <div class="tabs" role="tablist" id="tabsIA">
+    <button role="tab" aria-selected="true" data-t="captura">Captura con IA</button>
+    <button role="tab" aria-selected="false" data-t="pdf">Documentos de apoyo</button>
+    <button role="tab" aria-selected="false" data-t="asistente">Asistente con citas</button>
+    <button role="tab" aria-selected="false" data-t="reglas">Reglas de la IA</button>
+  </div>
+  <div id="paneIA"></div>
+</section>
+
+<!-- 7 · Revisión -->
+<section class="slide" id="s7" data-t="Revisión y autorización" aria-label="Revisión y autorización">
+  <div class="regla"></div><div class="eyebrow">Control humano</div>
+  <h2>Un documento avanza por etapas, y cada paso lo da una persona</h2>
+  <p class="lede">Prueba el flujo: elige la acción disponible. Cada movimiento queda en la bitácora, con su huella.</p>
+  <div class="etapas mt" id="etapas"></div>
+  <div class="cols mt" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div>
+      <div class="hoja" id="hoja"><b>ANEXO 1 · ANEXO TÉCNICO</b><i></i><i style="width:80%"></i><i style="width:60%"></i><i style="width:90%"></i><div class="marca">BORRADOR</div><div class="sello">AUTORIZADO</div></div>
+      <div class="card mt" id="quien"></div>
+      <div class="row mt" id="acciones"></div>
+      <div class="row mt" id="motivoBox" hidden><input id="motivo" placeholder="Motivo del rechazo (obligatorio)" style="flex:1;min-width:200px;background:var(--bg);border:1px solid var(--line2);color:var(--text);padding:8px"><button class="btn" id="motivoOk">Confirmar rechazo</button></div>
+    </div>
+    <div><h3>Bitácora de este documento</h3><ul class="puntos mt" id="bitDoc" style="max-height:290px;overflow:auto"></ul></div>
+  </div>
+</section>
+
+<!-- 8 · Controles -->
+<section class="slide" id="s8" data-t="Controles de gobierno" aria-label="Controles de gobierno">
+  <div class="regla"></div><div class="eyebrow">Seguridad y control</div>
+  <h2>Cada acción deja huella, y alterarla se nota</h2>
+  <p class="lede">Prueba la bitácora: cambia un dato y mira qué ocurre con la cadena de huellas SHA-256.</p>
+  <div class="cols mt" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+    <div class="bitacora"><div id="estadoCadena" class="estado ok"></div><div class="grid mt" id="cadena"></div>
+      <div class="row mt"><button class="btn" id="recalc">Recalcular la huella del registro editado</button><button class="btn" id="reinicio">Reiniciar</button></div>
+      <p class="muted small mt" id="notaCadena"></p></div>
+    <div class="grid">
+      <div class="card"><h3>Quién puede qué</h3><p class="muted small mt">6 roles con permisos como datos, validados en el servidor. El administrador gestiona cuentas y no ve el contenido de las solicitudes. Cada consulta se limita a la dependencia de la persona.</p></div>
+      <div class="card"><h3>Sesión y acceso</h3><p class="muted small mt">Cookies httpOnly, renovación rotatoria, CSRF, bloqueo por intentos, cierre por inactividad y sesiones que se pueden cerrar a distancia.</p></div>
+      <div class="card"><h3>Información clasificada</h3><p class="muted small mt">Pública, reservada o confidencial; lo confidencial muestra marca de agua y pide confirmar antes de descargar. Todo queda en bitácora.</p></div>
+      <div class="card"><h3>Legal</h3><p class="muted small mt">Términos y aviso de privacidad aceptados por versión. Textos en borrador, con marcadores <code>[POR DEFINIR]</code> para Jurídico y Transparencia.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Pantallas -->
+<section class="slide" id="s9" data-t="La aplicación" aria-label="La aplicación">
+  <div class="regla"></div><div class="eyebrow">La aplicación hoy</div>
+  <h2>Así se ve</h2>
+  <p class="lede">Capturas reales del MVP corriendo en local con datos de demostración. Toca una para verla grande.</p>
+  <div class="galeria mt2" id="galeria"></div>
+</section>
+
+<!-- 10 · Alcance -->
+<section class="slide" id="s10" data-t="Alcance del MVP" aria-label="Alcance del MVP">
+  <div class="regla"></div><div class="eyebrow">Alcance del MVP actual</div>
+  <h2>Qué funciona hoy, qué es simulado y qué sigue</h2>
+  <p class="lede">Alcance: un solo tipo de procedimiento, la licitación pública de bienes y servicios generales. Sin maquillaje: lo simulado está marcado.</p>
+  <div class="row mt" id="filtros" role="group" aria-label="Filtrar por área"></div>
+  <div class="grid g3 mt" id="alcance"></div>
+</section>
+
+<!-- 11 · Ruta -->
+<section class="slide" id="s11" data-t="Ruta" aria-label="Ruta">
+  <div class="regla"></div><div class="eyebrow">Hacia dónde vamos</div>
+  <h2>De la laptop al piloto en la nube</h2>
+  <p class="lede">Primero hacerlo bien para un tipo de procedimiento y validarlo con casos reales; después, escalar.</p>
+  <div class="ruta mt2" role="tablist" id="ruta"></div>
+  <div class="card mt" id="rutaDet" aria-live="polite"></div>
+</section>
+
+<!-- 12 · Cierre -->
+<section class="slide" id="s12" data-t="Cierre" aria-label="Cierre">
+  <div class="cols" style="align-items:center">
+    <div>
+      <span class="placa" style="padding:12px 22px;margin-bottom:24px"><img src="../../apps/web/public/atalaya-logo.png" alt="Atalaya" style="height:52px;display:block"></span>
+      <h1 style="font-size:clamp(28px,3.6vw,44px)">Todo sale como borrador. Lo autoriza una persona.</h1>
+      <p class="lede">Atalaya apoya a quien compra: menos errores, mismo formato, y un registro de quién decidió qué.</p>
+      <div class="row mt2"><a class="btn pri" href="../../README.md" style="text-decoration:none">README del proyecto</a><a class="btn" href="../GUION_VIDEO.md" style="text-decoration:none">Guion del video</a><a class="btn" href="../CONTROLES_GOBIERNO.md" style="text-decoration:none">Controles de gobierno</a></div>
+      <p class="muted small mt2">Video de presentación (2 min, con voz en off y subtítulos):</p>
+    </div>
+    <video controls preload="metadata" poster="../video/atalaya-presentacion-completo.jpg" style="width:100%;border:1px solid var(--line2);background:#000"><source src="../video/atalaya-presentacion-completo.mp4" type="video/mp4">Tu navegador no reproduce video.</video>
+  </div>
+</section>
+
+<div id="luz" role="dialog" aria-modal="true" aria-label="Captura ampliada"><img alt=""><div class="pie"><span id="luzPie"></span><span class="row"><button class="btn" id="luzPrev" aria-label="Anterior">◀</button><button class="btn" id="luzNext" aria-label="Siguiente">▶</button><button class="btn" id="luzX">Cerrar</button></span></div></div>
+
+<footer>
+  <button class="nav" id="prev">← Anterior</button>
+  <div id="puntos" role="tablist" aria-label="Diapositivas"></div>
+  <button class="nav" id="next">Siguiente →</button>
+</footer>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ───── SHA-256 (para la demostración de la cadena; sin dependencias ni contexto seguro) ───── */
+const K=[],H0=[];(()=>{let n=2,c=0;while(c<64){let p=true;for(let i=2;i*i<=n;i++)if(n%i===0){p=false;break}if(p){K.push(Math.floor((Math.cbrt(n)%1)*2**32)|0);if(c<8)H0.push(Math.floor((Math.sqrt(n)%1)*2**32)|0);c++}n++}})();
+function sha256(msg){const b=[...new TextEncoder().encode(msg)],l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);const hi=Math.floor(l/2**32),lo=l>>>0;b.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);const h=H0.slice(),w=new Array(64),rr=(x,n)=>(x>>>n)|(x<<(32-n));
+for(let i=0;i<b.length;i+=64){for(let t=0;t<16;t++)w[t]=(b[i+t*4]<<24)|(b[i+t*4+1]<<16)|(b[i+t*4+2]<<8)|b[i+t*4+3];for(let t=16;t<64;t++){const s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3),s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);w[t]=(w[t-16]+s0+w[t-7]+s1)|0}
+let [a,b2,c,d,e,f,g,hh]=h;for(let t=0;t<64;t++){const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[t]+w[t])|0,S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&b2)^(a&c)^(b2&c),t2=(S0+mj)|0;hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}
+h[0]=(h[0]+a)|0;h[1]=(h[1]+b2)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+hh)|0}
+return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+
+/* ───── Diapositivas ───── */
+const slides=$$('.slide');let actual=0;
+const puntos=$('#puntos');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.setAttribute('role','tab');b.setAttribute('aria-label',`${i+1}. ${s.dataset.t}`);b.title=s.dataset.t;b.onclick=()=>ir(i);puntos.appendChild(b)});
+function ir(n,sinHash){n=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>{s.classList.toggle('on',i===n);s.classList.toggle('antes',i<n)});
+ $$('button',puntos).forEach((b,i)=>b.setAttribute('aria-current',i===n));actual=n;$('#titulo').textContent=slides[n].dataset.t;$('#cuenta').textContent=`${n+1} / ${slides.length}`;
+ $('#progreso').style.width=`${((n+1)/slides.length)*100}%`;$('#prev').disabled=n===0;$('#next').disabled=n===slides.length-1;slides[n].scrollTop=0;if(!sinHash)history.replaceState(null,'','#'+(n+1));
+ if(n===3)flujo.entrar();else flujo.salir();if(n===5)ia.entrar();if(n===6)rev.entrar();}
+$('#prev').onclick=()=>ir(actual-1);$('#next').onclick=()=>ir(actual+1);
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if($('#luz').classList.contains('on'))return;
+ if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();ir(actual+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();ir(actual-1)}else if(e.key==='Home')ir(0);else if(e.key==='End')ir(slides.length-1)});
+
+/* ───── 2 · Problema: resaltar el error que corresponde ───── */
+$$('#dolores button').forEach(b=>{const on=()=>$$('#dgProblema .e').forEach(g=>g.style.opacity=g.classList.contains(b.dataset.e)?1:.18);const off=()=>$$('#dgProblema .e').forEach(g=>g.style.opacity='');b.onmouseenter=on;b.onfocus=on;b.onmouseleave=off;b.onblur=off});
+$$('#dgProblema .e').forEach((g,i)=>{g.style.transition='opacity .4s';g.animate([{opacity:0},{opacity:1}],{duration:500,delay:900+i*700,fill:'backwards'})});
+
+/* ───── 4 · Flujo interactivo ───── */
+const NODOS={
+ persona:{x:20,y:200,w:110,h:56,t:'Persona usuaria',s:'servidora pública',k:'user',d:{que:'Quien captura, revisa o autoriza. Entra con su cuenta institucional; no hay acceso del público.',tec:'Roles: requirente, técnica, jurídica, autoridad, control interno y administrador.'}},
+ web:{x:190,y:200,w:120,h:56,t:'Interfaz web',s:'React + Vite',k:'web',d:{que:'Formularios con validación en vivo, lista de pendientes, miniaturas de documentos y asistente flotante.',tec:'React 18, Vite, Tailwind 4. Usa los mismos esquemas Zod que el servidor (paquete compartido).',aws:'S3 + CloudFront'}},
+ api:{x:380,y:200,w:130,h:56,t:'API',s:'Express + Prisma + Zod',k:'api',d:{que:'Autentica, aplica roles, valida cada dato, orquesta el flujo de revisión y llama a la IA. Todo se limita a la dependencia de la persona.',tec:'Express, Prisma, Zod, cookies httpOnly, CSRF, aceptación legal.',aws:'ECS Fargate (mismo contenedor)'}},
+ db:{x:580,y:200,w:130,h:56,t:'PostgreSQL',s:'datos, texto, índice',k:'',d:{que:'Solicitudes y sus datos, usuarios, versiones de documentos, texto de los PDF por página, índice de búsqueda y costo de la IA.',tec:'PostgreSQL 16 con pgvector (aún no usado para búsqueda semántica).',aws:'Amazon RDS for PostgreSQL'}},
+ bit:{x:790,y:200,w:140,h:56,t:'Bitácora',s:'solo adición + SHA-256',k:'',d:{que:'Registra quién hizo qué y cuándo. Cada evento incluye la huella del anterior: si alguien altera uno, la cadena se rompe.',tec:'Tabla con disparador que rechaza editar o borrar; verificación que recorre la cadena.'}},
+ plant:{x:380,y:60,w:130,h:56,t:'Plantillas',s:'Handlebars',k:'',d:{que:'Convierten los datos capturados en la Portada, el Calendario y el Anexo técnico, con marca BORRADOR.',tec:'Plantillas .hbs; HTML imprimible y exportación a Word.'}},
+ claude:{x:580,y:60,w:130,h:56,t:'Claude',s:'API de Anthropic',k:'ia',d:{que:'Modelo de lenguaje que propone datos, lee texto de PDF y redacta respuestas con citas. No guarda ni decide nada.',tec:'Claude Haiku detrás de ProveedorIA; hay una versión de prueba (mock) sin internet. Tope de gasto en USD.',aws:'Anthropic directa o Amazon Bedrock'}},
+ s3:{x:380,y:340,w:130,h:56,t:'Archivos',s:'PDF y versiones',k:'',d:{que:'Guarda los PDF de apoyo y los documentos. La llave del archivo la genera el servidor (nunca la persona).',tec:'Detrás de StorageService: disco, s3mock o S3.',aws:'Amazon S3 (cifrado con KMS)'}},
+ ocr:{x:580,y:340,w:130,h:56,t:'Lector OCR',s:'Tesseract + poppler',k:'',d:{que:'Lee cada página: texto nativo o, si es escaneada, reconocimiento óptico en español.',tec:'Proceso en la API con cola en Postgres; Tesseract y poppler.',aws:'Segunda tarea Fargate (misma imagen)'}},
+};
+const C=n=>({x:NODOS[n].x+NODOS[n].w/2,y:NODOS[n].y+NODOS[n].h/2});
+const ARISTAS={'persona-web':[[130,228],[190,228]],'web-api':[[310,228],[380,228]],'api-db':[[510,228],[580,228]],'db-bit':[[710,228],[790,228]],'api-plant':[[420,200],[420,116]],'api-claude':[[480,200],[480,150],[645,150],[645,116]],'api-s3':[[445,256],[445,340]],'s3-ocr':[[510,368],[580,368]],'ocr-db':[[645,340],[645,256]]};
+const arista=(a,b)=>{const k=ARISTAS[a+'-'+b];if(k)return k;const r=ARISTAS[b+'-'+a];return r?[...r].reverse():null};
+const FLUJOS={
+ captura:{n:'Captura manual',p:[
+  ['persona','web','Escribe el paso del formulario','texto y valores'],['web','web','Valida al escribir, con el mismo esquema que el servidor','Zod en el navegador'],['web','api','Guarda el paso','PUT /cuestionario/:paso (JSON)'],['api','api','Revisa sesión, rol y dependencia; valida otra vez','autorización + Zod'],['api','db','Guarda el paso y borra su borrador','datos validados'],['db','bit','Registra CUESTIONARIO_GUARDADO','huella SHA-256'],['api','web','Responde: el paso se palomea y se abre el que sigue','ok']]},
+ ia:{n:'Captura con IA',p:[
+  ['persona','web','Cuenta con sus palabras qué necesita','mensaje'],['web','api','Envía el mensaje','POST /ia/entrevista'],['api','db','Arma el contexto: lo ya entendido y lo que falta, en orden','solo de su dependencia'],['api','claude','Pide a Claude extraer datos y hacer UNA pregunta','JSON esperado','ia'],['claude','api','Devuelve datos propuestos y la pregunta','JSON','ia'],['api','db','Guarda como PROPUESTA (no definitiva) y cuenta el costo','tope de gasto'],['api','web','Se palomean los datos y llega la siguiente pregunta','lista de pendientes']]},
+ pdf:{n:'Documento de apoyo (PDF)',p:[
+  ['persona','web','Sube un PDF de bases, oficio o anexo','archivo'],['web','api','Envía el archivo','POST /archivos'],['api','s3','Verifica que sea PDF y lo guarda con llave propia','bytes'],['s3','ocr','El lector procesa cada página','texto o escaneo'],['ocr','db','Guarda el texto por página y lo indexa','texto + índice'],['api','claude','Si se pide «Importar», Claude propone los datos del formulario','texto del PDF','ia'],['api','web','La propuesta aparece como «Sugerido por la IA»','sin guardar']]},
+ docs:{n:'Generar documentos',p:[
+  ['persona','web','Pide generar Portada, Calendario y Anexo','clic'],['web','api','Solicita la generación','POST /documentos/:tipo'],['api','db','Lee los datos capturados y revisa que estén completos','datos'],['api','plant','Aplica las plantillas','datos → HTML'],['plant','api','Devuelve el documento con marca BORRADOR','HTML'],['api','db','Guarda la versión y registra el evento','versión N'],['api','web','Muestra miniaturas; se amplían, se imprimen o van a Word','HTML/Word']]},
+ revision:{n:'Revisión y autorización',p:[
+  ['persona','web','Aprueba o rechaza el documento','acción'],['web','api','Envía la acción','POST /transiciones'],['api','api','Comprueba que su rol puede dar ese paso en esta etapa','reglas del flujo'],['api','db','Cambia el estado del documento','nuevo estado'],['db','bit','Registra la acción con quién y por qué','huella SHA-256'],['api','web','La barra de etapas avanza (o vuelve a borrador)','estado']]},
+ asistente:{n:'Pregunta al asistente',p:[
+  ['persona','web','Pregunta (el asistente sabe en qué pantalla está)','texto + pantalla'],['web','api','Envía la pregunta','POST /ia/asistente'],['api','db','Busca fragmentos relevantes, solo de su dependencia','búsqueda de texto'],['api','claude','Envía los fragmentos y la pregunta','fragmentos [F1] [F2]','ia'],['claude','api','Responde citando los fragmentos','texto + citas','ia'],['api','web','Muestra la respuesta con fuentes que abren su origen','respuesta']]}
+};
+const flujo=(()=>{
+ const svg=$('#dgFlujo');let nodos={},aristas={},ya=false,fk='captura',paso=-1,reproduciendo=true,timer=0,raf=0,runId=0;
+ function dibujar(){svg.innerHTML='';for(const k in ARISTAS){const [a,b]=k.split('-');const pts=ARISTAS[k];aristas[k]=el('path',{class:'arista',d:'M'+pts.map(p=>p.join(' ')).join(' L')},svg)}
+  for(const id in NODOS){const n=NODOS[id],g=el('g',{class:'nodo k-'+n.k,tabindex:0,role:'button','aria-label':n.t+': '+n.s},svg);el('rect',{x:n.x,y:n.y,width:n.w,height:n.h},g);const t=el('text',{class:'t',x:n.x+n.w/2,y:n.y+24,'text-anchor':'middle'},g);t.textContent=n.t;const s=el('text',{class:'s',x:n.x+n.w/2,y:n.y+42,'text-anchor':'middle'},g);s.textContent=n.s;nodos[id]=g;g.onclick=()=>detalle(id);g.onkeydown=e=>{if(e.key==='Enter'){e.stopPropagation();detalle(id)}}}
+  ['paquetes'].forEach(x=>el('g',{id:x},svg))}
+ function detalle(id){const n=NODOS[id];$('#fNodo').innerHTML=`<h3>${esc(n.t)}</h3><p class="small mt">${esc(n.d.que)}</p><p class="muted small mt"><strong style="color:var(--text)">Con qué:</strong> ${esc(n.d.tec)}</p>${n.d.aws?`<p class="muted small mt"><strong style="color:var(--text)">En AWS:</strong> ${esc(n.d.aws)}</p>`:''}`;$$('.nodo',svg).forEach(g=>g.classList.remove('act'));nodos[id].classList.add('act')}
+ function elegir(k){fk=k;paso=-1;runId++;cancelAnimationFrame(raf);clearTimeout(timer);$$('#selFlujo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('#fPasos').innerHTML=FLUJOS[k].p.map((p,i)=>`<li data-i="${i}" tabindex="0"><span>${esc(p[2])}<br><span class="muted" style="font-size:12px">${esc(p[3])}</span></span></li>`).join('');$$('#fPasos li').forEach(li=>{li.onclick=()=>{reproduciendo=false;$('#fPlay').textContent='Seguir';mostrar(+li.dataset.i)}});limpiar();siguiente()}
+ function limpiar(){$$('.nodo',svg).forEach(g=>g.classList.remove('act'));$$('.arista',svg).forEach(a=>a.classList.remove('act'));$('#paquetes').innerHTML='';$$('#fPasos li').forEach(l=>l.classList.remove('on','hecho'))}
+ function mostrar(i){const F=FLUJOS[fk].p;paso=i;const my=++runId;cancelAnimationFrame(raf);clearTimeout(timer);$('#paquetes').innerHTML='';$$('.nodo',svg).forEach(g=>g.classList.remove('act'));$$('.arista',svg).forEach(a=>a.classList.remove('act'));
+  $$('#fPasos li').forEach((l,j)=>{l.classList.toggle('on',j===i);l.classList.toggle('hecho',j<i)});$('#fEstado').textContent=`Paso ${i+1} de ${F.length}`;
+  const [a,b,,dato,tipo]=F[i];nodos[a].classList.add('act');nodos[b].classList.add('act');
+  const fin=()=>{if(my!==runId)return;if(reproduciendo)timer=setTimeout(()=>{if(my===runId)siguiente()},1100)};
+  if(a===b){const r=$('rect',nodos[a]);r.classList.remove('pulso');void r.getBBox();r.classList.add('pulso');timer=setTimeout(fin,900);return}
+  const pts=arista(a,b);if(!pts){fin();return}const clave=ARISTAS[a+'-'+b]?a+'-'+b:b+'-'+a;aristas[clave].classList.add('act');
+  const d='M'+pts.map(p=>p.join(' ')).join(' L'),ruta=el('path',{d,fill:'none'}),L=ruta.getTotalLength(),g=$('#paquetes'),c=el('circle',{r:7,class:'paquete '+(tipo||'')},g),e=el('text',{class:'etq','text-anchor':'middle'},g);e.textContent=dato;
+  const t0=performance.now(),dur=1100;(function f(t){if(my!==runId)return;const k=Math.min(1,(t-t0)/dur),q=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,p=ruta.getPointAtLength(L*q);c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);e.setAttribute('x',p.x);e.setAttribute('y',p.y-26);if(k<1)raf=requestAnimationFrame(f);else fin()})(t0)}
+ function siguiente(){const F=FLUJOS[fk].p;if(paso+1>=F.length){if(reproduciendo){timer=setTimeout(()=>{if(!reproduciendo)return;limpiar();paso=-1;siguiente()},1800)}return}mostrar(paso+1)}
+ return{entrar(){if(!ya){ya=true;dibujar();$('#selFlujo').innerHTML=Object.keys(FLUJOS).map(k=>`<button class="btn" data-k="${k}" aria-pressed="false">${esc(FLUJOS[k].n)}</button>`).join('');$$('#selFlujo button').forEach(b=>b.onclick=()=>{reproduciendo=true;$('#fPlay').textContent='Pausar';elegir(b.dataset.k)});
+  $('#fPlay').onclick=()=>{reproduciendo=!reproduciendo;$('#fPlay').textContent=reproduciendo?'Pausar':'Seguir';if(reproduciendo)siguiente();else{clearTimeout(timer)}};
+  $('#fNext').onclick=()=>{reproduciendo=false;$('#fPlay').textContent='Seguir';const F=FLUJOS[fk].p;mostrar(Math.min(F.length-1,paso+1))};$('#fPrev').onclick=()=>{reproduciendo=false;$('#fPlay').textContent='Seguir';mostrar(Math.max(0,paso-1))};elegir('captura')}else if(reproduciendo){siguiente()}},
+  salir(){clearTimeout(timer);cancelAnimationFrame(raf);runId++}}})();
+
+/* ───── 5 · Arquitectura: local ⇄ AWS ───── */
+const ARQ={
+ nav:{x:20,y:190,w:110,h:56,loc:['Navegador','personal de la dependencia'],aws:['Navegador','HTTPS'],d:['Quien usa la plataforma desde su equipo.','']},
+ web:{x:190,y:190,w:130,h:56,loc:['Web (SPA)','Vite · :5173'],aws:['CloudFront + S3','sitio estático + TLS'],d:['La interfaz React.','Hoy la sirve Vite en un contenedor; en AWS es un sitio estático detrás de CloudFront.']},
+ edge:{x:190,y:60,w:130,h:56,loc:['—','sin borde'],aws:['WAF + ALB','reglas y límite de tasa'],d:['Protección en el borde.','Solo existe en AWS: firewall de aplicaciones, balanceador y certificados (ACM).'],soloAws:true},
+ api:{x:380,y:190,w:140,h:56,loc:['API (Docker)','Express · :3100'],aws:['ECS Fargate · API','el mismo contenedor'],d:['Todo el servidor: sesión, roles, reglas, flujo, IA y bitácora.','Es la misma imagen en ambos entornos; solo cambian las variables de entorno.']},
+ db:{x:600,y:190,w:150,h:56,loc:['PostgreSQL 16','Docker · :5433 · pgvector'],aws:['Amazon RDS','PostgreSQL 16 · Multi-AZ · KMS'],d:['Solicitudes, usuarios, bitácora, texto de PDF e índice.','Hoy un contenedor con pgvector; en AWS un servicio administrado con respaldos y cifrado.']},
+ s3:{x:600,y:330,w:150,h:56,loc:['s3mock','S3 simulado · :9090'],aws:['Amazon S3','SSE-KMS · versionado'],d:['PDF de apoyo y versiones de documentos.','Detrás de StorageService: cambia solo una variable de entorno.']},
+ ocr:{x:380,y:330,w:140,h:56,loc:['OCR en la API','Tesseract + poppler'],aws:['Tarea Fargate aparte','worker de OCR'],d:['Lectura de PDF escaneados.','Hoy corre dentro del proceso de la API; en AWS puede ser su propia tarea para no competir con las peticiones.']},
+ sec:{x:800,y:190,w:140,h:56,loc:['.env','variables locales'],aws:['Secrets Manager','JWT y llaves de IA'],d:['Secretos y configuración.','Hoy un archivo .env fuera de git; en AWS, un gestor de secretos con rotación.']},
+ ia:{x:800,y:60,w:140,h:56,loc:['Claude (Anthropic)','solo con IA_MODO=real'],aws:['Anthropic o Bedrock','salida controlada'],d:['El modelo de lenguaje.','Hoy se llama a la API de Anthropic desde la API local (o se usa el mock sin internet). En AWS se decide entre Anthropic directa o Amazon Bedrock según residencia de datos.'],opcional:true},
+ red:{x:800,y:330,w:140,h:56,loc:['Redis 7','levantado, sin uso'],aws:['NAT Gateway','salida a internet'],d:['Hoy Redis está levantado pero la cola de OCR vive en Postgres.','En AWS se necesita una salida controlada hacia el proveedor de IA.'],opcional:true}
+};
+const ARQ_ARISTAS=[
+ ['nav','web',[[130,218],[190,218]]],['web','api',[[320,218],[380,218]]],['api','db',[[520,218],[600,218]]],['api','ocr',[[450,246],[450,330]]],['ocr','s3',[[520,358],[600,358]]],
+ ['api','s3',[[505,246],[505,290],[640,290],[640,330]]],
+ ['api','ia',[[490,190],[490,150],[870,150],[870,116]],1],['api','sec',[[510,190],[510,165],[830,165],[830,190]],1],['web','edge',[[255,190],[255,116]],0,1]];
+const arq=(()=>{const svg=$('#dgArq');let aws=false;const N={},A=[];
+ const cen=n=>({x:ARQ[n].x+ARQ[n].w/2,y:ARQ[n].y+ARQ[n].h/2});
+ function build(){svg.innerHTML='';ARQ_ARISTAS.forEach(([a,b,pts,op,soloAws])=>{const l=el('path',{class:'arista',d:'M'+pts.map(q=>q.join(' ')).join(' L'),'stroke-dasharray':op?'6 6':'0'},svg);A.push({l,a,b,soloAws})});
+  for(const id in ARQ){const n=ARQ[id],g=el('g',{class:'nodo',tabindex:0,role:'button'},svg);el('rect',{x:n.x,y:n.y,width:n.w,height:n.h},g);const t=el('text',{class:'t',x:n.x+n.w/2,y:n.y+24,'text-anchor':'middle'},g),s=el('text',{class:'s',x:n.x+n.w/2,y:n.y+42,'text-anchor':'middle'},g);N[id]={g,t,s};g.onclick=()=>det(id);g.onkeydown=e=>{if(e.key==='Enter')det(id)}}
+  const lg=el('text',{x:20,y:440,fill:'#9aa3b2','font-size':12},svg);lg.id='arqLeg'}
+ function det(id){const n=ARQ[id];$('#aNodo').innerHTML=`<h3>${esc(n[aws?'aws':'loc'][0])}</h3><p class="small mt">${esc(n.d[0])}</p>${n.d[1]?`<p class="muted small mt">${esc(n.d[1])}</p>`:''}<p class="muted small mt"><strong style="color:var(--text)">${aws?'Antes (local)':'Después (AWS)'}:</strong> ${esc(n[aws?'loc':'aws'][0])}</p>`;$$('.nodo',svg).forEach(g=>g.classList.remove('act'));N[id].g.classList.add('act')}
+ function pintar(){svg.classList.toggle('aws',aws);for(const id in ARQ){const n=ARQ[id],v=n[aws?'aws':'loc'];const oculto=n.soloAws&&!aws;N[id].g.style.opacity=oculto?.18:1;N[id].g.style.transition='opacity .4s';
+   [N[id].t,N[id].s].forEach((e,i)=>{e.animate([{opacity:0},{opacity:1}],{duration:450});e.textContent=v[i]})}
+  A.forEach(x=>{x.l.style.opacity=(x.soloAws&&!aws)?.1:1});$('#arqLeg').textContent=aws?'Propuesta: nada de esto está desplegado todavía. El código ya es portable.':'Hoy: npm run up levanta todo en tu equipo. Línea punteada: opcional.'}
+ build();pintar();
+ $('#eLocal').onclick=()=>{aws=false;$('#eLocal').setAttribute('aria-pressed',true);$('#eLocal').classList.add('on');$('#eAws').classList.remove('on');$('#eAws').setAttribute('aria-pressed',false);pintar()};
+ $('#eAws').onclick=()=>{aws=true;$('#eAws').setAttribute('aria-pressed',true);$('#eAws').classList.add('on');$('#eLocal').classList.remove('on');$('#eLocal').setAttribute('aria-pressed',false);pintar()}})();
+
+/* ───── 6 · IA con Claude ───── */
+const ia=(()=>{let pestana='captura',sim={t:0};
+ const TURNOS=[
+  {u:'Necesito 30 chalecos balísticos para policías, de nivel 3 y con garantía de 2 años.',campos:{objeto:'Adquisición de chalecos balísticos para personal policial',partida:'Chaleco balístico, nivel de protección III',cantidad:'30 piezas',garantia:'2 años'},a:'Entendido: 30 chalecos, nivel III, garantía de 2 años. ¿Qué área lo solicita y por qué se necesita?',pend:[21,16]},
+  {u:'Lo pide el área de seguridad para reponer equipo con la vida útil vencida.',campos:{area:'Área de seguridad',justificacion:'Reponer equipo con la vida útil vencida'},a:'Perfecto. ¿Cuáles son las fechas de publicación, junta de aclaraciones, apertura y fallo?',pend:[16,13]},
+  {u:'Publicamos el 7 de diciembre, junta el 10, apertura el 14 y fallo el 18.',campos:{publicacion:'7 dic 2026',junta:'10 dic 2026',apertura:'14 dic 2026',fallo:'18 dic 2026'},a:'Listo. Falta un requisito para los licitantes y los datos de la portada. ¿Seguimos?',pend:[13,8]}];
+ const ETQ={objeto:'Objeto',partida:'Partida',cantidad:'Cantidad',garantia:'Garantía',area:'Área requirente',justificacion:'Justificación',publicacion:'Publicación',junta:'Junta de aclaraciones',apertura:'Apertura',fallo:'Fallo'};
+ const PANES={
+  pdf:`<div class="flujo"><div><b>Entrada</b>PDF de bases, oficio o anexo (hasta 25 MB)</div><div><b>Lectura</b>Texto nativo u OCR en español, página por página</div><div class="ia"><b>Claude</b>Propone los datos de los 5 pasos, solo lo que está escrito</div><div><b>Salida</b>Aparece como «Sugerido por la IA», sin guardar</div><div><b>Persona</b>Revisa, corrige y guarda</div></div><p class="muted small mt">Se llama «Documentos de apoyo»: es opcional. Sirve para precargar el formulario y para que el asistente pueda citar sus páginas.</p>`,
+  asistente:`<div class="flujo"><div><b>Pregunta</b>Desde cualquier pantalla; sabe dónde estás</div><div><b>Búsqueda</b>Fragmentos de datos, PDF e historial de <u>tu</u> dependencia</div><div class="ia"><b>Claude</b>Responde solo con esos fragmentos y los cita [F1]</div><div><b>Respuesta</b>Con fuentes que abren su origen</div></div><div class="cols mt"><div class="muted small">Si la respuesta no está en los datos, dice «No tengo esa información en Atalaya». Las dudas jurídicas se marcan «POR VERIFICAR con Derecho». La búsqueda es por palabras (todavía no semántica).</div><img class="marco" src="../capturas/08-asistente.png" alt="Asistente flotante con preguntas rápidas según la pantalla"></div>`,
+  reglas:`<div class="grid g3"><div class="card"><h3>Solo propone</h3><p class="muted small mt">Nunca guarda, aprueba, valida ni autoriza. Lo que propone lo revisa y lo guarda una persona.</p></div><div class="card"><h3>Aislada por dependencia</h3><p class="muted small mt">Solo lee los datos de la dependencia de la persona, y según su rol. El administrador no ve contenido.</p></div><div class="card"><h3>Con tope de gasto</h3><p class="muted small mt">Antes de cada llamada se reserva su costo máximo; si pasaría del tope, se bloquea. Hay límite diario por persona.</p></div><div class="card"><h3>Sin secretos en el navegador</h3><p class="muted small mt">La llave de la API vive solo en el servidor. Los errores no revelan datos.</p></div><div class="card"><h3>Auditada</h3><p class="muted small mt">Cada uso queda en bitácora con metadatos (no se guarda lo que escribiste ni lo que respondió).</p></div><div class="card"><h3>Reglas fijas aparte</h3><p class="muted small mt">Las validaciones son reglas deterministas, no IA. Una cosa es proponer; otra, comprobar.</p></div></div>`};
+ function pintar(){const p=$('#paneIA');if(pestana!=='captura'){p.innerHTML=PANES[pestana];return}
+  p.innerHTML=`<div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="chat" id="chat" aria-live="polite"></div><div class="row mt"><button class="btn pri" id="simNext">Siguiente mensaje</button><button class="btn" id="simReset">Reiniciar</button><span class="chip ia">Ejemplo ilustrativo</span></div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Lo que lleva el formulario</h3><span class="small muted" id="pend"></span></div><div class="barra mt"><div id="barra" style="width:0"></div></div><div id="campos" class="mt"></div><p class="muted small mt">Todo queda como <em>propuesta</em>. Nada se guarda hasta que la persona revisa el formulario y pulsa Guardar.</p></div></div>`;
+  $('#simNext').onclick=sig;$('#simReset').onclick=()=>{sim.t=0;pintar()};estado()}
+ function estado(){const campos=$('#campos'),chat=$('#chat');if(!campos)return;const acum={};chat.innerHTML='';for(let i=0;i<sim.t;i++){const T=TURNOS[i];Object.assign(acum,T.campos);chat.insertAdjacentHTML('beforeend',`<div class="msg u">${esc(T.u)}</div><div class="msg a">${esc(T.a)}</div>`)}
+  if(!sim.t)chat.innerHTML='<div class="msg a">Cuéntame con tus palabras qué necesitas contratar. Yo voy llenando el formulario y te pregunto lo que falte, una cosa a la vez.</div>';
+  campos.innerHTML=Object.keys(ETQ).map(k=>`<div class="campo ${acum[k]?'':'vacio'}" data-k="${k}"><span>${ETQ[k]}</span><span>${esc(acum[k]||'pendiente')}</span></div>`).join('');
+  const p=sim.t?TURNOS[sim.t-1].pend[1]:21;$('#pend').textContent=`${p} datos por llenar`;$('#barra').style.width=((21-p)/21*100)+'%';chat.scrollTop=chat.scrollHeight;$('#simNext').disabled=sim.t>=TURNOS.length}
+ function sig(){if(sim.t>=TURNOS.length)return;const T=TURNOS[sim.t];sim.t++;estado();Object.keys(T.campos).forEach(k=>$(`.campo[data-k=${k}]`)?.classList.add('nuevo'))}
+ $$('#tabsIA button').forEach(b=>b.onclick=()=>{pestana=b.dataset.t;$$('#tabsIA button').forEach(x=>x.setAttribute('aria-selected',x===b));pintar()});
+ return{entrar(){if(!$('#paneIA').innerHTML)pintar()}}})();
+
+/* ───── 7 · Revisión y autorización ───── */
+const rev=(()=>{const ET=[['BORRADOR','Borrador'],['EN_REVISION_TECNICA','Revisión técnica'],['EN_REVISION_JURIDICA','Revisión jurídica'],['PENDIENTE_AUTORIZACION','Por autorizar'],['AUTORIZADO','Autorizado']];
+ const REGLAS={BORRADOR:{rol:'Área requirente o técnica',acc:[['Enviar a revisión técnica',1,false]]},EN_REVISION_TECNICA:{rol:'Área técnica',acc:[['Aprobar y pasar a jurídico',2,false],['Rechazar',0,true]]},EN_REVISION_JURIDICA:{rol:'Área jurídica',acc:[['Aprobar y pasar a autorización',3,false],['Rechazar',0,true]]},PENDIENTE_AUTORIZACION:{rol:'Autoridad',acc:[['Autorizar documento',4,false],['Rechazar',0,true]]},AUTORIZADO:{rol:'Nadie más: ya está autorizado',acc:[]}};
+ let est=0,cad=[],prev='0'.repeat(64),ya=false,pendienteRech=false;
+ function reg(accion,det){const h=sha256(prev+accion+det+cad.length);cad.unshift({accion,det,h:h.slice(0,10)});prev=h}
+ function pintar(){const e=ET[est][0],R=REGLAS[e];$('#etapas').innerHTML=ET.map((x,i)=>`<div class="etapa ${i<est?'hecha':i===est?'act':''}">${i+1}. ${x[1]}</div>`).join('');$('#hoja').classList.toggle('aut',est===4);
+  $('#quien').innerHTML=`<span class="muted small">Quién actúa ahora</span><br><strong>${R.rol}</strong>`;const a=$('#acciones');a.innerHTML='';$('#motivoBox').hidden=!pendienteRech;
+  if(!pendienteRech)R.acc.forEach(([t,hacia,rech])=>{const b=document.createElement('button');b.className='btn'+(rech?'':' pri');b.textContent=t;b.onclick=()=>{if(rech){pendienteRech=true;pintar();$('#motivo').focus();return}reg(t,ET[est][1]+' → '+ET[hacia][1]);est=hacia;pintar()};a.appendChild(b)});
+  if(est===4){const b=document.createElement('button');b.className='btn';b.textContent='Reiniciar el ejemplo';b.onclick=reiniciar;a.appendChild(b)}
+  $('#bitDoc').innerHTML=cad.map(c=>`<li><span><strong>${esc(c.accion)}</strong><br><span class="muted small">${esc(c.det)} · huella <code>${c.h}</code></span></span></li>`).join('')||'<li class="muted">Sin eventos todavía.</li>'}
+ function reiniciar(){est=0;cad=[];prev='0'.repeat(64);reg('Documento generado','Anexo técnico, versión 1');pintar()}
+ $('#motivoOk').onclick=()=>{const m=$('#motivo').value.trim();if(m.length<3){$('#motivo').focus();return}reg('Rechazado con motivo',ET[est][1]+' → Borrador: '+m);est=0;pendienteRech=false;$('#motivo').value='';pintar()};
+ return{entrar(){if(!ya){ya=true;reiniciar()}}}})();
+
+/* ───── 8 · Bitácora encadenada ───── */
+(()=>{const BASE=[['Requirente','LOGIN','inicio de sesión'],['Requirente','PROCEDIMIENTO_CREADO','LPL-001/2026'],['Requirente','CUESTIONARIO_GUARDADO','paso: partidas'],['Técnica','DOCUMENTO_APROBAR_TECNICA','Anexo técnico'],['Autoridad','DOCUMENTO_AUTORIZAR','Anexo técnico']];
+ let B=[];const calc=(p,b)=>sha256(p+'|'+b.quien+'|'+b.accion+'|'+b.datos);
+ function iniciar(){B=[];let p='0'.repeat(32);BASE.forEach(([q,a,d])=>{const b={quien:q,accion:a,datos:d,previo:p};b.hash=calc(p,b);B.push(b);p=b.hash});pintar()}
+ function verificar(){let prev='0'.repeat(32);for(let i=0;i<B.length;i++){const b=B[i];if(b.previo!==prev||b.hash!==calc(b.previo,b))return i;prev=b.hash}return -1}
+ function pintar(){const mal=verificar();$('#estadoCadena').className='estado '+(mal<0?'ok':'mal');$('#estadoCadena').textContent=mal<0?`Integridad verificada: ${B.length} registros encadenados`:`Cadena alterada en el registro ${mal+1}`;
+  $('#cadena').innerHTML=B.map((b,i)=>`<div class="bloque"><div class="muted small" style="padding-top:12px">${i+1}</div><div class="bl ${mal===i?'mal':mal<0||i<mal?'ok':''}"><div class="small"><strong>${esc(b.accion)}</strong> · ${esc(b.quien)}</div><label class="sr" for="d${i}">Dato del registro ${i+1}</label><input id="d${i}" value="${esc(b.datos)}" data-i="${i}"><div class="hash">previo ${b.previo.slice(0,16)}…<br>huella ${b.hash.slice(0,16)}…</div></div></div>`).join('');
+  $$('#cadena input').forEach(inp=>inp.oninput=()=>{B[+inp.dataset.i].datos=inp.value;const pos=inp.selectionStart,id=inp.id;pintar();const n=$('#'+id);n.focus();n.setSelectionRange(pos,pos)});
+  $('#notaCadena').textContent=mal<0?'Edita el dato de cualquier registro (por ejemplo cambia «paso: partidas»).':mal===B.length||true?'Cambiar un dato sin rehacer su huella se detecta de inmediato. Si además recalculas esa huella, el registro siguiente ya no coincide, y habría que rehacer toda la cadena hacia adelante.':''}
+ $('#recalc').onclick=()=>{const mal=verificar();if(mal<0)return;B[mal].hash=calc(B[mal].previo,B[mal]);pintar()};$('#reinicio').onclick=iniciar;iniciar()})();
+
+/* ───── 9 · Galería ───── */
+const PANTALLAS=[['01-login','Inicio de sesión'],['02-panel','Panel del área requirente'],['03-nueva-solicitud','Nueva solicitud: manual, con IA y documentos de bases'],['04-captura-ia','Captura con IA: conversación y lista de lo que falta'],['05-captura-manual','Captura manual con lista de pendientes en orden'],['06-documentos','Documentos en cuadrícula, con su etapa'],['07-documento-ampliado','Un documento ampliado, con acciones del flujo'],['08-asistente','Asistente flotante con contexto de pantalla'],['09-confidencial','Información confidencial con marca de agua'],['10-ayuda','Ayuda: qué es Atalaya y cómo se usa'],['11-ajustes-seguridad','Ajustes: seguridad y sesiones'],['12-bitacora','Bitácora con verificación de integridad'],['13-admin-panel','Panel del administrador'],['14-admin-usuarios','Administración de usuarios'],['15-admin-roles','Roles y permisos']];
+let luz=0;const abrir=i=>{luz=(i+PANTALLAS.length)%PANTALLAS.length;const [f,t]=PANTALLAS[luz];$('#luz img').src=`../capturas/${f}.png`;$('#luz img').alt=t;$('#luzPie').textContent=`${luz+1} / ${PANTALLAS.length}: ${t}`;$('#luz').classList.add('on')};
+$('#galeria').innerHTML=PANTALLAS.map(([f,t],i)=>`<button data-i="${i}" aria-label="Ver en grande: ${esc(t)}"><img loading="lazy" src="../capturas/${f}.png" alt="${esc(t)}"><span>${esc(t)}</span></button>`).join('');
+$$('#galeria button').forEach(b=>b.onclick=()=>abrir(+b.dataset.i));$$('.marco-b').forEach(b=>b.onclick=()=>abrir(PANTALLAS.findIndex(p=>p[0]===b.dataset.img)));
+$('#luzX').onclick=()=>$('#luz').classList.remove('on');$('#luzPrev').onclick=()=>abrir(luz-1);$('#luzNext').onclick=()=>abrir(luz+1);
+addEventListener('keydown',e=>{if(!$('#luz').classList.contains('on'))return;if(e.key==='Escape')$('#luz').classList.remove('on');if(e.key==='ArrowRight')abrir(luz+1);if(e.key==='ArrowLeft')abrir(luz-1)});
+
+/* ───── 10 · Alcance ───── */
+const ALC=[
+ ['hoy','Producto','Captura guiada en 5 pasos con validación en vivo y borrador automático'],['hoy','Producto','Lista de pendientes en orden en la captura manual'],['hoy','Producto','Portada, Calendario y Anexo técnico con marca BORRADOR (Word y PDF)'],['hoy','Producto','Revisión técnica, jurídica y autoridad, con rechazo con motivo'],
+ ['hoy','IA','Captura con IA: conversación que propone datos y pregunta lo que falta'],['hoy','IA','Importar datos desde PDF (texto nativo u OCR en español)'],['hoy','IA','Asistente con citas y contexto de pantalla (búsqueda por palabras)'],['hoy','IA','Tope de gasto y consumo de IA visible para el administrador'],
+ ['hoy','Seguridad','Roles y permisos, con aislamiento por dependencia en cada consulta'],['hoy','Seguridad','Bitácora de solo adición con cadena de hashes y verificación'],['hoy','Seguridad','Sesión segura, bloqueo por intentos, cierre por inactividad y sesiones remotas'],['hoy','Seguridad','Términos y privacidad aceptados por versión; clasificación de la información'],
+ ['hoy','Plataforma','Administración de usuarios, áreas, fotos y trámites; 149 pruebas automáticas de la API'],
+ ['sim','Seguridad','Segundo factor (MFA): se muestra obligatorio pero aún no pide código'],['sim','Seguridad','Dispositivos, notificaciones y derechos ARCO: sin flujo de atención todavía'],['sim','Seguridad','Textos legales en borrador, con [POR DEFINIR] para Jurídico y Transparencia'],['sim','Producto','Matriz comparativa y dictamen: el servidor existe, la interfaz los oculta'],['sim','IA','Búsqueda por palabras, no semántica (pgvector está listo, sin usar)'],
+ ['sig','Producto','Matriz comparativa, dictamen técnico y proyecto de fallo'],['sig','Producto','Consulta del padrón de proveedores y más tipos de procedimiento'],['sig','Producto','Bases generales y anexos 2 a 15 (con textos aprobados por Derecho)'],['sig','IA','Búsqueda semántica con embeddings'],['sig','Seguridad','MFA real (TOTP) y SSO institucional'],['sig','Plataforma','Despliegue en AWS: Fargate, RDS, S3, CloudFront y WAF'],['sig','Plataforma','Piloto en modo sombra con una dependencia (12 semanas)']];
+let filtro='Todo';const AREAS=['Todo','Producto','IA','Seguridad','Plataforma'];
+$('#filtros').innerHTML=AREAS.map(a=>`<button class="btn" aria-pressed="${a===filtro}" data-a="${a}">${a}</button>`).join('');
+function pintarAlc(){const col=(k,t,c,sub)=>`<div class="card ${c}"><h3>${t} <span class="muted small">(${ALC.filter(x=>x[0]===k&&(filtro==='Todo'||x[1]===filtro)).length})</span></h3><p class="muted small">${sub}</p><div class="mt">${ALC.filter(x=>x[0]===k&&(filtro==='Todo'||x[1]===filtro)).map(x=>`<div class="item"><span>${esc(x[2])}</span><span class="c">${x[1]}</span></div>`).join('')||'<p class="muted small">Nada en esta área.</p>'}</div></div>`;
+ $('#alcance').innerHTML=col('hoy','Funciona hoy','col-h','Probado en local con datos de demostración')+col('sim','Simulado o limitado','col-s','Se ve, pero aún no hace todo')+col('sig','Sigue','col-n','No existe todavía');
+ $$('#filtros button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===filtro))}
+$$('#filtros button').forEach(b=>b.onclick=()=>{filtro=b.dataset.a;pintarAlc()});pintarAlc();
+
+/* ───── 11 · Ruta ───── */
+const RUTA=[
+ ['Hoy','MVP en local','Docker Compose en un equipo: web, API, Postgres, s3mock y (opcional) Claude. Un tipo de procedimiento.',['Captura manual y con IA, documentos, revisión y bitácora funcionando','Roles, aislamiento por dependencia y controles de gobierno base','Documentación y guion de video listos']],
+ ['Siguiente','Validar y desplegar','Probar con casos públicos, pasar a la nube y revisar con Jurídico, Transparencia y Ciberseguridad.',['Etapa A: maqueta con 20 a 30 expedientes públicos para medir exactitud de extracción y de citas','Despliegue en AWS (Fargate, RDS, S3, CloudFront, WAF) con la misma imagen','Textos legales validados, MFA real y revisión de seguridad','Decidir proveedor de IA (Anthropic directa o Bedrock) y región']],
+ ['Después','Piloto y escala','Piloto en modo sombra y, si funciona, más dependencias y procedimientos.',['Etapa B: piloto de 12 semanas con una dependencia, midiendo tiempo ahorrado y observaciones con fuente','Matriz comparativa, dictamen técnico y proyecto de fallo','Consulta del padrón de proveedores y más tipos de procedimiento','Más dependencias y municipios con aislamiento por cliente']]];
+$('#ruta').innerHTML=RUTA.map((r,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><div class="n">${r[0]}</div><h3>${r[1]}</h3></button>`).join('');
+function pintarRuta(i){$$('#ruta button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));const r=RUTA[i];$('#rutaDet').innerHTML=`<h3>${esc(r[1])}</h3><p class="muted small mt">${esc(r[2])}</p><ul class="puntos mt">${r[3].map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ul>`}
+$$('#ruta button').forEach(b=>b.onclick=()=>pintarRuta(+b.dataset.i));pintarRuta(0);
+
+ir(Math.max(0,(parseInt(location.hash.slice(1))||1)-1),true);
+</script>
+</body>
+</html>

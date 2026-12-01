@@ -40,7 +40,7 @@ export const Escribiendo = (_props: { fases?: string[] }) => (
     <Avatar />
     <div className="flex items-center gap-2.5 rounded-2xl rounded-tl-md border border-sep bg-surface-2 px-4 py-3 text-[13px] text-muted">
       <span className="flex items-center gap-1" aria-hidden>
-        {[0, 150, 300].map((d) => <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${d}ms` }} />)}
+        {[0, 150, 300].map((d) => <span key={d} className="size-1.5 animate-bounce rounded-sm bg-muted" style={{ animationDelay: `${d}ms` }} />)}
       </span>
       Pensando…
     </div>

@@ -42,7 +42,7 @@ export const DocumentosController = {
     const buf = await DocumentoService.exportarDocx(d, version);
     await BitacoraService.registrar({
       dependenciaId: req.user!.dependenciaId, usuarioId: req.user!.id, accion: 'DOCUMENTO_EXPORTADO',
-      entidad: 'Documento', entidadId: d.id, datos: { formato: 'docx', version: version ?? d.versionActual },
+      entidad: 'Documento', entidadId: d.id, datos: { formato: 'docx', version: version ?? d.versionActual, clasificacion: d.procedimiento.clasificacion },
     });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     res.setHeader('Content-Disposition', `attachment; filename="${DocumentoService.folioArchivo(d.procedimiento, d.tipo)}.docx"`);

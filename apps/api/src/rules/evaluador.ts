@@ -85,6 +85,25 @@ function cumple(c: Check, d: DatosProcedimiento): boolean {
   }
 }
 
+/** Claves de `datos` que llena cada paso de la captura. */
+const CLAVES_PASO: Record<Paso, string[]> = {
+  generales: ['generales'], partidas: ['partidas'], requisitos: ['requisitos', 'obligaciones', 'experiencia'], fechas: ['fechas'], portada: ['portada', 'calendario'],
+};
+const lleno = (v: unknown): boolean => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : !vacio(v));
+
+/** Pasos de la captura que ya tienen algo guardado. */
+export const pasosCapturados = (d: DatosProcedimiento): Paso[] =>
+  (Object.keys(CLAVES_PASO) as Paso[]).filter((p) => CLAVES_PASO[p].some((k) => lleno((d as Record<string, unknown>)[k])));
+
+/**
+ * Alertas para mostrar a la persona: solo de los pasos que ya capturó. Un expediente vacío no tiene nada que validar;
+ * conforme se guardan los pasos aparecen las alertas de cada uno. (La generación de documentos sigue usando `evaluar`.)
+ */
+export function evaluarCapturado(d: DatosProcedimiento, reglas: Regla[] = reglasJson as Regla[]): Alerta[] {
+  const hechos = new Set(pasosCapturados(d));
+  return evaluar(d, reglas.filter((r) => hechos.has(r.paso)));
+}
+
 export function evaluar(d: DatosProcedimiento, reglas: Regla[] = reglasJson as Regla[]): Alerta[] {
   return reglas
     .filter((r) => !cumple(r.check, d))

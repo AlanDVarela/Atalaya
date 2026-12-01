@@ -30,7 +30,7 @@ export function PasoPartidas({ form, set, err, tipo }: PasoProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sep bg-card p-4 shadow-card">
         <div className="tabular text-[13px] text-ink-2">
-          <strong className="text-[15px] text-ink">{partidas.length}</strong> {partidas.length === 1 ? 'partida' : 'partidas'} · {piezas.toLocaleString('es-MX')} {piezas === 1 ? 'unidad' : 'unidades'}
+          <strong className="text-[15px] text-ink">{partidas.length}</strong> {partidas.length === 1 ? 'partida' : 'partidas'}, {piezas.toLocaleString('es-MX')} {piezas === 1 ? 'unidad' : 'unidades'}
         </div>
         {bienes ? (
           <div className="flex items-center gap-2">
@@ -51,10 +51,10 @@ export function PasoPartidas({ form, set, err, tipo }: PasoProps) {
         return (
           <article key={i} className="rounded-xl border border-sep bg-card shadow-card">
             <header className="flex items-center gap-3 px-5 py-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-[12px] font-semibold text-white" aria-hidden>{i + 1}</span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-primary text-[12px] font-semibold text-white" aria-hidden>{i + 1}</span>
               <button type="button" onClick={() => setCerradas((c) => ({ ...c, [i]: !c[i] }))} aria-expanded={!cerrada} className="min-w-0 flex-1 text-left">
                 <span className="block truncate text-[15px] font-semibold">{p.descripcion || `Partida ${i + 1}`}</span>
-                <span className="tabular block truncate text-[12px] text-muted">{p.cantidad || 0} {p.unidad}{bienes && ` · ${specs.length} especificaciones`}{plantilla && ' · plantilla por validar'}</span>
+                <span className="tabular block truncate text-[12px] text-muted">{p.cantidad || 0} {p.unidad}{bienes && `, ${specs.length} especificaciones`}{plantilla && ', plantilla por validar'}</span>
               </button>
               <div className="flex items-center">
                 <button type="button" aria-label={`Subir partida ${i + 1}`} disabled={i === 0} onClick={() => mover(i, -1)} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 disabled:opacity-30"><ChevronUp size={16} aria-hidden /></button>

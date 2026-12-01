@@ -14,6 +14,7 @@ export const procedimientoView = (p: ProcConDocs) => {
     titulo: p.titulo,
     tipo: p.tipo,
     estado: p.estado,
+    clasificacion: p.clasificacion,
     creadoEn: p.creadoEn,
     pasosCompletos: PASOS.filter((k) => !!datos[k]),
     documentos: (p.documentos ?? []).map((d) => ({ tipo: d.tipo, estado: d.estado })),

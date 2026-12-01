@@ -1,0 +1,1 @@
+ALTER TABLE "Usuario" ADD COLUMN "fotoKey" TEXT, ADD COLUMN "fotoMime" TEXT;

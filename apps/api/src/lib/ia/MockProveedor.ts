@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { estimarTokens } from './costo';
+import { MARCA_ENTREVISTA } from './entrevista';
 import { MARCA_EXTRACCION, extraerHeuristico } from './extraccion';
 import { MARCA_RAG, terminos } from './rag';
 import type { ProveedorIA, RespuestaIA, SolicitudIA } from './ProveedorIA';
@@ -21,7 +22,9 @@ export class MockProveedor implements ProveedorIA {
     const extraccion = s.sistemaBase.startsWith(MARCA_EXTRACCION);
     const marca = /\[(?:D\d+ )?p\. \d+\]/.exec(s.documentos)?.[0] ?? '[p. 1]';
     const pregunta = s.mensajes[s.mensajes.length - 1]?.contenido ?? '';
-    const texto = s.sistemaBase.startsWith(MARCA_RAG)
+    const texto = s.sistemaBase.startsWith(MARCA_ENTREVISTA)
+      ? respuestaEntrevistaDePrueba(s.documentos, pregunta)
+      : s.sistemaBase.startsWith(MARCA_RAG)
       ? respuestaRagDePrueba(s.documentos, pregunta)
       : extraccion
       ? JSON.stringify(extraerHeuristico(s.documentos))
@@ -39,6 +42,12 @@ export class MockProveedor implements ProveedorIA {
       },
     };
   }
+}
+
+/** Entrevista de prueba: saca lo que pueda del mensaje con las mismas expresiones regulares y pregunta por lo primero que falta. */
+function respuestaEntrevistaDePrueba(contexto: string, mensaje: string): string {
+  const primero = /Lo que aún falta, en orden:\n1\. ([^\n]+)/.exec(contexto)?.[1];
+  return JSON.stringify({ datos: extraerHeuristico(mensaje), respuesta: primero ? `[MOCK] ¿Me puedes decir: ${primero.toLowerCase()}?` : 'Ya tengo todo.' });
 }
 
 /** Respuesta de prueba del asistente general: devuelve el fragmento que más coincide con la pregunta, con su cita. */

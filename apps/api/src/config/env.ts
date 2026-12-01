@@ -15,6 +15,10 @@ const schema = z.object({
   PASSWORD_MIN: z.coerce.number().int().min(12).default(12),
   ADMIN_EMAIL: z.string().email().optional().or(z.literal('').transform(() => undefined)),
   ADMIN_PASSWORD_INICIAL: z.string().optional(),
+  /** Cierre de sesión por inactividad (minutos). Lo fija la política; la persona no lo cambia. [POR DEFINIR con Seguridad] */
+  INACTIVIDAD_MINUTOS: z.coerce.number().int().min(1).default(15),
+  /** Exige aceptar términos y aviso de privacidad (por versión) antes de usar la plataforma. */
+  LEGAL_ACEPTACION_OBLIGATORIA: bool.default('true'),
   COOKIE_SECURE: bool.default('false'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   AI_ENABLED: bool.default('true'),
@@ -35,6 +39,8 @@ const schema = z.object({
   IA_MAX_TOKENS_RESPUESTA: z.coerce.number().int().positive().default(700),
   IA_MAX_MENSAJES_DIA_USUARIO: z.coerce.number().int().positive().default(30),
   IA_MAX_TOKENS_EXTRACCION: z.coerce.number().int().positive().default(3000),
+  /** La entrevista devuelve el JSON de datos más una pregunta: necesita holgura para listas largas. */
+  IA_MAX_TOKENS_ENTREVISTA: z.coerce.number().int().positive().default(4000),
   IA_MAX_TOKENS_DOCUMENTO: z.coerce.number().int().positive().default(80000),
   OCR_MAX_PAGINAS: z.coerce.number().int().positive().default(150),
   OCR_POLL_MS: z.coerce.number().int().positive().default(2000),

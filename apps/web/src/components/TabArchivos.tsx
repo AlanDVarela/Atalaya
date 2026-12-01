@@ -9,7 +9,7 @@ import { Button, Card, EmptyState, ErrorMsg, StatusBadge } from './ui';
 
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
-/** Bases de referencia de la solicitud: texto nativo por página y OCR (Tesseract) para páginas escaneadas. */
+/** Documentos de apoyo de la solicitud: texto nativo por página y OCR (Tesseract) para páginas escaneadas. */
 export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
   const { puede } = useAuth();
   const qc = useQueryClient();
@@ -54,6 +54,7 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
 
   return (
     <div className="fade-in space-y-5">
+      <p className="text-[14px] text-ink-2"><strong>Opcional.</strong> Si ya tienes un PDF con unas bases parecidas, un oficio o un anexo, súbelo aquí. Atalaya lo lee (con OCR si está escaneado) y sirve para dos cosas: que la IA <strong>proponga los datos del formulario</strong> a partir de él, y que el asistente pueda <strong>responder preguntas sobre su contenido</strong> citando la página. No es un requisito para avanzar.</p>
       <ol className="grid gap-3 sm:grid-cols-3" aria-label="Cómo funciona">
         {[
           ['1', 'Sube las bases', 'Un PDF de bases, oficio o anexo (aunque esté escaneado: se lee con OCR).'],
@@ -61,7 +62,7 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
           ['3', 'Revisa y guarda', 'Tú corriges en cada paso. La IA solo propone: no genera ni aprueba nada.'],
         ].map(([n, t, d], i) => (
           <li key={n} className="fade-in flex gap-3 rounded-xl border border-sep bg-card p-4 shadow-card" style={{ animationDelay: `${i * 80}ms` }}>
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-semibold text-white">{n}</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-primary text-[13px] font-semibold text-white">{n}</span>
             <span><span className="block text-[14px] font-semibold">{t}</span><span className="text-[13px] text-ink-2">{d}</span></span>
           </li>
         ))}
@@ -107,8 +108,8 @@ export function TabArchivos({ procedimientoId }: { procedimientoId: string }) {
                 <div className="truncate font-medium">{a.nombre}</div>
                 <div className="text-[12px] text-muted">
                   {kb(a.tamano)}
-                  {a.estado === 'LISTO' && <> · {a.totalPaginas} páginas · {a.paginasNativas ?? 0} con texto · {a.paginasOcr ?? 0} por OCR</>}
-                  {a.estado === 'PROCESANDO' && ' · leyendo páginas…'}
+                  {a.estado === 'LISTO' && <>, {a.totalPaginas} páginas, {a.paginasNativas ?? 0} con texto, {a.paginasOcr ?? 0} por OCR</>}
+                  {a.estado === 'PROCESANDO' && ', leyendo páginas…'}
                 </div>
                 {a.estado === 'ERROR' && <div className="mt-1 flex items-start gap-1 text-[12px] text-err"><AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />{a.error ?? 'No se pudo procesar el archivo'}</div>}
               </div>

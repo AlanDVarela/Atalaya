@@ -11,7 +11,7 @@ export function OpcionCard({ titulo, texto, activa, onClick, icono, deshabilitad
         <span className="block text-[14px] font-semibold">{titulo}</span>
         {texto && <span className="mt-0.5 block text-[12px] leading-snug text-muted">{texto}</span>}
       </span>
-      {activa && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-white" aria-hidden><Check size={12} strokeWidth={3} /></span>}
+      {activa && <span className="grid size-5 shrink-0 place-items-center rounded-sm bg-primary text-white" aria-hidden><Check size={12} strokeWidth={3} /></span>}
     </button>
   );
 }

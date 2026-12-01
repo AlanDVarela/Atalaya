@@ -61,6 +61,11 @@ export interface Usuario {
   dependenciaId: string;
   dependenciaNombre?: string;
   debeCambiarPassword: boolean;
+  /** Versión de la foto de perfil (null si no tiene). */
+  fotoV?: string | null;
+  cargo?: string | null;
+  /** Documentos legales sin aceptar en su versión vigente. */
+  legalPendiente?: string[];
 }
 export interface UsuarioAdmin extends Usuario {
   activo: boolean;
@@ -69,8 +74,26 @@ export interface UsuarioAdmin extends Usuario {
   creadoEn: string;
 }
 export interface Dependencia { id: string; nombre: string; municipio: string | null }
+export interface MensajeEntrevista { id: string; rol: 'user' | 'assistant'; contenido: string; creadoEn: string }
+export interface ItemCaptura { id: string; paso: string; etiqueta: string; hecho: boolean }
+export interface EstadoEntrevista { mensajes: MensajeEntrevista[]; checklist: ItemCaptura[]; documentos: { listos: number; procesando: number } }
+export interface Sesion { id: string; agente: string; ip: string; creadoEn: string; activa: boolean; actual: boolean }
+export interface Tramite { id: string; folio: string; tipo: string; estado: string; creadoEn: string }
+export interface TramiteAdmin extends Tramite { detalle: string; nombre: string; email: string }
+export interface MisDatos {
+  identidad: { nombre: string; correo: string; cargo: string | null; rol: string; dependencia: string };
+  cuenta: { creadaEn: string; ultimoAcceso: string | null; tieneFoto: boolean };
+  dispositivos: { sesiones: number; direccionesIp: string[]; navegadores: number };
+  bitacora: { eventos: number };
+  aceptaciones: { documento: string; version: string; aceptadoEn: string }[];
+}
+export interface DependenciaDetalle extends Dependencia { usuarios: number; usuariosActivos: number; procedimientos: number }
+export interface ResumenAdmin {
+  usuarios: number; activos: number; desactivados: number; cambioPendiente: number; sinAcceso30d: number;
+  dependencias: number; sesionesActivas: number; fallosLogin24h: number; porRol: Record<string, number>;
+}
 export interface ProcedimientoResumen {
-  id: string; folio: string; titulo: string; estado: string; creadoEn: string;
+  id: string; folio: string; titulo: string; estado: string; clasificacion?: string; creadoEn: string;
   pasosCompletos: string[]; documentos: { tipo: string; estado: string }[];
 }
 export type TipoDoc = 'PORTADA' | 'CALENDARIO' | 'ANEXO_TECNICO';

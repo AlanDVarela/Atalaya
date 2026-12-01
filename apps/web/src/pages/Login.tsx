@@ -1,12 +1,13 @@
 import { LoginSchema } from '@licitaia/shared';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button, ErrorMsg, Field, Input, Logo } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
 export function Login() {
   const { usuario, entrar } = useAuth();
+  const [sp] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [ver, setVer] = useState(false);
@@ -35,6 +36,7 @@ export function Login() {
       <section className="flex flex-col px-6 py-7 sm:px-14 lg:px-20">
         <Logo />
         <div className="flex w-full max-w-[380px] flex-1 flex-col justify-center py-14">
+          {sp.get('motivo') === 'inactividad' && <p role="status" className="mb-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-3 text-[13px] text-warn">Cerramos tu sesión por inactividad. Entra de nuevo para continuar.</p>}
           <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.025em]">Entrar a Atalaya</h1>
           <p className="mb-8 mt-2 text-[15px] leading-relaxed text-ink-2">Con tu correo institucional y tu contraseña.</p>
           <form onSubmit={enviar} className="space-y-5" noValidate>
@@ -52,6 +54,7 @@ export function Login() {
             <Button type="submit" className="w-full" disabled={enviando} aria-busy={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
           </form>
           <p className="mt-8 text-[13px] leading-relaxed text-muted">Si no puedes entrar, pide al administrador de tu dependencia que restablezca tu contraseña.</p>
+          <p className="mt-3 text-[12px] text-muted">Uso exclusivo del personal autorizado; la actividad se registra. <Link className="underline" to="/legal/terminos">Términos de uso</Link> y <Link className="underline" to="/legal/privacidad">aviso de privacidad</Link>.</p>
         </div>
       </section>
 

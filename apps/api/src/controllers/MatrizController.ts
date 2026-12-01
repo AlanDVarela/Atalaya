@@ -5,6 +5,7 @@ import { leer } from '../lib/storage';
 import { parse } from '../middlewares/validate';
 import { MatrizModel } from '../models/MatrizModel';
 import { ProcedimientoModel } from '../models/ProcedimientoModel';
+import { BitacoraService } from '../services/BitacoraService';
 import { MatrizService } from '../services/MatrizService';
 
 const cargar = async (req: Request) => {
@@ -42,6 +43,7 @@ export const MatrizController = {
     const prop = await MatrizModel.propuesta(String(req.params.id), req.user!.dependenciaId);
     if (!prop) throw notFound('Archivo');
     const tipos = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt: 'text/plain; charset=utf-8' } as const;
+    await BitacoraService.registrar({ dependenciaId: req.user!.dependenciaId, usuarioId: req.user!.id, accion: 'PROPUESTA_DESCARGADA', entidad: 'Propuesta', entidadId: prop.id, datos: {} });
     res.setHeader('Content-Type', tipos[prop.formato as keyof typeof tipos] ?? 'application/octet-stream');
     res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(prop.nombreArchivo)}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');

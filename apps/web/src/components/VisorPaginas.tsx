@@ -65,7 +65,7 @@ export function VisorPaginas({ archivoId, pagina: inicial, nombre, onClose }: Pr
           <a href={pdfUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-[13px] font-medium hover:bg-surface-2">
             Abrir PDF en otra pestaña <ExternalLink size={14} aria-hidden />
           </a>
-          <button onClick={onClose} aria-label="Cerrar visor" className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted hover:text-ink"><X size={16} aria-hidden /></button>
+          <button onClick={onClose} aria-label="Cerrar visor" className="grid size-9 place-items-center rounded-sm bg-surface-2 text-muted hover:text-ink"><X size={16} aria-hidden /></button>
         </header>
 
         <div className="grid min-h-0 flex-1 md:grid-cols-[88px_minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -101,7 +101,7 @@ export function VisorPaginas({ archivoId, pagina: inicial, nombre, onClose }: Pr
               <>
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h3 className="text-[13px] font-semibold">Texto extraído</h3>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${pagina.origen === 'OCR' ? 'bg-warn/10 text-warn' : 'bg-surface-2 text-ink-2'}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold ${pagina.origen === 'OCR' ? 'bg-warn/10 text-warn' : 'bg-surface-2 text-ink-2'}`}>
                     {pagina.origen === 'OCR' && <ScanText size={12} aria-hidden />}{pagina.origen === 'OCR' ? 'Leído por OCR' : 'Texto del PDF'}
                   </span>
                 </div>

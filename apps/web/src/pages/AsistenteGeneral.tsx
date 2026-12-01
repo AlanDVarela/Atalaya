@@ -13,7 +13,7 @@ import { useAuth } from '../lib/auth';
 const SUGERENCIAS = [
   '¿Qué solicitudes hay y en qué estado están?',
   '¿Qué documentos están en revisión y en qué etapa?',
-  '¿Qué alertas tienen mis solicitudes?',
+  '¿Qué le falta por capturar a mis solicitudes?',
   '¿Quién aprobó el anexo técnico y cuándo?',
   '¿Cuál es el calendario de la solicitud de cómputo?',
   '¿Qué garantías se piden en las partidas?',
@@ -35,7 +35,24 @@ function textoDeError(e: unknown): string {
 const uuid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16)));
 const esCancelacion = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
+/** Pantalla completa del asistente (la misma conversación que el botón flotante). */
 export function AsistenteGeneral() {
+  return <ChatAsistente />;
+}
+
+export interface ContextoPantalla { pantalla: 'panel' | 'solicitudes' | 'solicitud' | 'captura' | 'documentos' | 'otra'; paso?: string }
+const PASO_ETIQUETA: Record<string, string> = { generales: 'datos generales', partidas: 'partidas', requisitos: 'requisitos', fechas: 'fechas', portada: 'portada y calendario' };
+/** Preguntas rápidas según la pantalla en la que está la persona. */
+function sugerenciasPara(c?: ContextoPantalla, hayAlcance?: boolean): string[] {
+  if (c?.pantalla === 'captura' && c.paso) {
+    const p = PASO_ETIQUETA[c.paso] ?? c.paso;
+    return [`¿Qué debo poner en ${p}?`, `¿Qué falta en ${p}?`, '¿Qué me falta por capturar en esta solicitud?', '¿Cómo uso la captura con IA?'];
+  }
+  if (hayAlcance) return ['¿Cómo va esta solicitud?', '¿Qué le falta por capturar?', '¿Qué documentos tiene y en qué etapa?', '¿Qué dicen las bases cargadas?'];
+  return SUGERENCIAS;
+}
+
+export function ChatAsistente({ panel = false, solicitudId, contexto, onNavegar }: { panel?: boolean; solicitudId?: string; contexto?: ContextoPantalla; onNavegar?: () => void }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { puede } = useAuth();
@@ -43,7 +60,9 @@ export function AsistenteGeneral() {
   const [texto, setTexto] = useState(() => sessionStorage.getItem(BORRADOR) ?? '');
   const [sp] = useSearchParams();
   // Desde una solicitud se llega con ?solicitud=<id>: la búsqueda queda limitada a ella.
-  const [alcance, setAlcance] = useState(sp.get('solicitud') ?? '');
+  const [alcance, setAlcance] = useState(panel ? (solicitudId ?? '') : (sp.get('solicitud') ?? ''));
+  // En el panel, el alcance sigue a la solicitud que se está viendo.
+  useEffect(() => { if (panel) setAlcance(solicitudId ?? ''); }, [panel, solicitudId]);
   const [pendiente, setPendiente] = useState<string | null>(null);
   /** Pregunta que no se pudo contestar: se queda a la vista con su error y un botón para reintentar. */
   const [fallida, setFallida] = useState<{ texto: string; error: unknown } | null>(null);
@@ -111,7 +130,7 @@ export function AsistenteGeneral() {
       abortRef.current = ac;
       const peticionId = uuid();
       peticionRef.current = peticionId;
-      return api<RespuestaRag>('/ia/asistente', { body: { mensaje, procedimientoId: alcance || undefined, peticionId }, signal: ac.signal });
+      return api<RespuestaRag>('/ia/asistente', { body: { mensaje, procedimientoId: alcance || undefined, peticionId, contexto: panel ? contexto : undefined }, signal: ac.signal });
     },
     onMutate: (m) => { bajarAlAnclar.current = true; setFallida(null); setConfirmando(false); setPendiente(m); },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ['rag-mensajes'] }); },
@@ -152,8 +171,8 @@ export function AsistenteGeneral() {
 
   const abrir = (f: FuenteRag) => {
     if (f.fuente === 'ARCHIVO' && f.archivoId) setVisor({ archivoId: f.archivoId, pagina: f.pagina ?? 1 });
-    else if (f.fuente === 'AYUDA') nav('/guia');
-    else if (f.procedimientoId) nav(`/solicitudes/${f.procedimientoId}`);
+    else if (f.fuente === 'AYUDA') { nav('/ayuda'); onNavegar?.(); }
+    else if (f.procedimientoId) { nav(`/solicitudes/${f.procedimientoId}`); onNavegar?.(); }
   };
 
   const topeAlcanzado = fallida?.error instanceof ApiError && fallida.error.codigo === 'IA_TOPE';
@@ -162,27 +181,42 @@ export function AsistenteGeneral() {
   const respuesta = (m: MensajeRag) => <BurbujaRespuesta key={m.id} m={m} onFuente={abrir} />;
   const pregunta = (m: MensajeRag) => <BurbujaUsuario key={m.id} texto={m.contenido} fecha={m.creadoEn} />;
 
-  return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex items-start justify-between gap-4">
-        <LargeTitle sub={estado.data?.modo === 'mock' ? undefined : 'Pregunta sobre los datos de tu dependencia o sobre cómo usar Atalaya'}>
-          Asistente
-          {estado.data?.modo === 'mock' && <span title="Las respuestas son de ejemplo; para respuestas reales el servidor debe correr con IA_MODO=real" className="ml-3 inline-flex items-center gap-1 rounded-full bg-warn/10 px-2.5 py-0.5 align-middle text-[11px] font-medium text-warn"><FlaskConical size={11} aria-hidden />Modo de prueba</span>}
-        </LargeTitle>
-        <div className="flex items-center gap-2 pt-1">
-          {(procs.data?.length ?? 0) > 0 && (
-            <Select aria-label="Limitar la búsqueda a una solicitud" className="!w-48 !min-h-9 text-[13px]" value={alcance} onChange={(e) => setAlcance(e.target.value)}>
-              <option value="">Todas las solicitudes</option>
-              {procs.data!.map((p) => <option key={p.id} value={p.id}>{p.folio}</option>)}
-            </Select>
-          )}
-          <Button variante="secondary" className="shrink-0 whitespace-nowrap" disabled={!mensajes.length || !!pendiente} onClick={() => setConfirmando(true)} title="Empezar una conversación nueva">
-            <SquarePen size={14} aria-hidden />Nuevo chat
-          </Button>
-        </div>
-      </div>
+  const sugerencias = sugerenciasPara(panel ? contexto : undefined, panel && !!solicitudId && !!alcance);
+  const nuevoChat = (
+    <Button variante="secondary" className="shrink-0 whitespace-nowrap" disabled={!mensajes.length || !!pendiente} onClick={() => setConfirmando(true)} title="Empezar una conversación nueva">
+      <SquarePen size={14} aria-hidden />Nuevo chat
+    </Button>
+  );
+  const selectorAlcance = panel && solicitudId ? (
+    <button type="button" aria-pressed={!!alcance} onClick={() => setAlcance((a) => (a ? '' : solicitudId))}
+      className={`rounded-sm border px-3 py-1.5 text-[12px] transition ${alcance ? 'border-accent bg-accent-soft text-accent' : 'border-line-strong text-ink-2 hover:bg-surface-2'}`}>
+      {alcance ? 'Solo esta solicitud' : 'Todas las solicitudes'}
+    </button>
+  ) : (procs.data?.length ?? 0) > 0 ? (
+    <Select aria-label="Limitar la búsqueda a una solicitud" className="!w-48 !min-h-9 text-[13px]" value={alcance} onChange={(e) => setAlcance(e.target.value)}>
+      <option value="">Todas las solicitudes</option>
+      {procs.data!.map((p) => <option key={p.id} value={p.id}>{p.folio}</option>)}
+    </Select>
+  ) : null;
 
-      <div className="flex h-[calc(100dvh-230px)] min-h-[440px] flex-col">
+  return (
+    <div className={panel ? 'flex h-full min-h-0 flex-col' : 'mx-auto max-w-3xl'}>
+      {panel ? (
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+          {selectorAlcance}
+          {nuevoChat}
+        </div>
+      ) : (
+        <div className="flex items-start justify-between gap-4">
+          <LargeTitle sub={estado.data?.modo === 'mock' ? undefined : 'Pregunta sobre los datos de tu dependencia o sobre cómo usar Atalaya'}>
+            Asistente
+            {estado.data?.modo === 'mock' && <span title="Las respuestas son de ejemplo; para respuestas reales el servidor debe correr con IA_MODO=real" className="ml-3 inline-flex items-center gap-1 rounded-sm bg-warn/10 px-2.5 py-0.5 align-middle text-[11px] font-medium text-warn"><FlaskConical size={11} aria-hidden />Modo de prueba</span>}
+          </LargeTitle>
+          <div className="flex items-center gap-2 pt-1">{selectorAlcance}{nuevoChat}</div>
+        </div>
+      )}
+
+      <div className={panel ? 'flex min-h-0 flex-1 flex-col' : 'flex h-[calc(100dvh-230px)] min-h-[440px] flex-col'}>
         <div className="relative min-h-0 flex-1">
           <div ref={listaRef} onScroll={alDesplazar} className="absolute inset-0 overflow-y-auto overscroll-contain pr-1" aria-live="polite" aria-busy={!!pendiente} role="log" aria-label="Conversación">
             {cargando ? (
@@ -193,9 +227,9 @@ export function AsistenteGeneral() {
               <div className="flex h-full flex-col items-center justify-center gap-5 text-center">
                 <p className="text-[22px] font-semibold tracking-[-0.02em]">¿Qué quieres saber?</p>
                 <div className="flex max-w-xl flex-wrap justify-center gap-2">
-                  {SUGERENCIAS.slice(0, 4).map((s) => (
+                  {sugerencias.slice(0, 4).map((s) => (
                     <button key={s} disabled={!!pendiente} onClick={() => lanzar(s)}
-                      className="rounded-full border border-line-strong bg-card px-3.5 py-2 text-[13px] transition hover:border-primary disabled:opacity-40">{s}</button>
+                      className="rounded-sm border border-line-strong bg-card px-3.5 py-2 text-[13px] transition hover:border-primary disabled:opacity-40">{s}</button>
                   ))}
                 </div>
               </div>
@@ -227,16 +261,16 @@ export function AsistenteGeneral() {
           </div>
           {hayAbajo && (
             <button onClick={irAlFinal} aria-label="Ir al final de la conversación" title="Ir al final"
-              className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-line-strong bg-card text-ink-2 shadow-card-hover transition hover:bg-surface-2"><ArrowDown size={16} aria-hidden /></button>
+              className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-sm border border-line-strong bg-card text-ink-2 shadow-card-hover transition hover:bg-surface-2"><ArrowDown size={16} aria-hidden /></button>
           )}
         </div>
 
         <form onSubmit={enviar} className="mt-3 shrink-0">
           {!vacio && !cargando && (
             <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="Preguntas rápidas">
-              {SUGERENCIAS.map((s) => (
+              {sugerencias.map((s) => (
                 <button key={s} type="button" disabled={!!pendiente || topeAlcanzado} onClick={() => lanzar(s)}
-                  className="shrink-0 rounded-full border border-line-strong bg-card px-3 py-1.5 text-[12px] leading-tight transition hover:bg-surface-2 disabled:opacity-40">{s}</button>
+                  className="shrink-0 rounded-sm border border-line-strong bg-card px-3 py-1.5 text-[12px] leading-tight transition hover:bg-surface-2 disabled:opacity-40">{s}</button>
               ))}
             </div>
           )}
@@ -281,8 +315,8 @@ function BurbujaRespuesta({ m, onFuente }: { m: MensajeRag; onFuente: (f: Fuente
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Fuentes">
           {ordenadas.map((f) => (
             <button key={f.n} onClick={() => onFuente(f)} title={f.titulo}
-              className="flex max-w-[260px] items-center gap-1.5 rounded-full border border-sep px-2 py-0.5 text-[11px] text-ink-2 transition hover:border-line-strong hover:bg-card">
-              <span className="grid size-4 shrink-0 place-items-center rounded-full bg-accent-soft text-[9px] font-semibold text-accent">{f.n}</span>
+              className="flex max-w-[260px] items-center gap-1.5 rounded-sm border border-sep px-2 py-0.5 text-[11px] text-ink-2 transition hover:border-line-strong hover:bg-card">
+              <span className="grid size-4 shrink-0 place-items-center rounded-sm bg-accent-soft text-[9px] font-semibold text-accent">{f.n}</span>
               <span className="truncate">{corto(f)}</span>
             </button>
           ))}
@@ -292,7 +326,7 @@ function BurbujaRespuesta({ m, onFuente }: { m: MensajeRag; onFuente: (f: Fuente
       <Markdown texto={m.contenido} cita={(marca, clave) => {
         const f = porN.get(Number(/\d+/.exec(marca)![0]));
         return f ? (
-          <button key={clave} onClick={() => onFuente(f)} title={f.titulo} className="mx-0.5 inline-grid size-[18px] translate-y-[-1px] place-items-center rounded-full bg-accent-soft align-middle text-[10px] font-semibold text-accent transition hover:bg-accent hover:text-white">{f.n}</button>
+          <button key={clave} onClick={() => onFuente(f)} title={f.titulo} className="mx-0.5 inline-grid size-[18px] translate-y-[-1px] place-items-center rounded-sm bg-accent-soft align-middle text-[10px] font-semibold text-accent transition hover:bg-accent hover:text-white">{f.n}</button>
         ) : (
           <span key={clave} className="text-muted">{marca}</span>
         );
@@ -305,8 +339,8 @@ function BurbujaRespuesta({ m, onFuente }: { m: MensajeRag; onFuente: (f: Fuente
 function corto(f: FuenteRag): string {
   const partes = f.titulo.split(' · ');
   const folio = f.folio?.replace('/2026', '') ?? partes[0];
-  if (f.fuente === 'ARCHIVO') return `${folio} · p. ${f.pagina ?? ''}`.trim();
-  if (f.fuente === 'AYUDA') return partes.slice(1).join(' · ') || 'Ayuda';
+  if (f.fuente === 'ARCHIVO') return `${folio}, p. ${f.pagina ?? ''}`.trim();
+  if (f.fuente === 'AYUDA') return partes.slice(1).join(', ') || 'Ayuda';
   if (f.fuente === 'GENERAL') return 'Resumen general';
-  return `${folio} · ${partes[partes.length - 1]}`;
+  return `${folio}, ${partes[partes.length - 1]}`;
 }

@@ -54,7 +54,7 @@ export function Bitacora() {
       {filtrados.length > 0 && (
         <GroupedList>
           {filtrados.slice(0, mostrar).map((r) => (
-            <ListRow key={r.id} label={<span><span className="block font-medium">{etiqueta(r.accion)}</span><span className="text-[12px] text-muted">{r.entidad} · {new Date(r.creadoEn).toLocaleString('es-MX')}</span></span>} value={<code className="font-mono text-[12px]">{r.hash}</code>} />
+            <ListRow key={r.id} label={<span><span className="block font-medium">{etiqueta(r.accion)}</span><span className="text-[12px] text-muted">{r.entidad}, {new Date(r.creadoEn).toLocaleString('es-MX')}</span></span>} value={<code className="font-mono text-[12px]">{r.hash}</code>} />
           ))}
         </GroupedList>
       )}

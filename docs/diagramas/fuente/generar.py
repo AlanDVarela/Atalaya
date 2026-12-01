@@ -9,12 +9,12 @@ body{font-family:Inter,system-ui,-apple-system,"SF Pro Text",sans-serif;backgrou
 .n img{width:78px;height:78px;display:block;margin:0 auto 8px}
 .n b{display:block;font-size:17px;font-weight:650;line-height:1.2}
 .n span{display:block;font-size:14px;color:#52525b;margin-top:3px;line-height:1.25}
-.box{position:absolute;border:2px dashed #9ca3af;border-radius:22px}
+.box{position:absolute;border:2px dashed #9ca3af;border-radius:2px}
 .box>i{position:absolute;left:18px;top:-14px;background:#fff;padding:0 10px;font-style:normal;font-size:15px;font-weight:650;color:#52525b}
-.card{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;background:#fff;border:1.5px solid #d0d0d5;border-radius:16px;padding:14px 18px;text-align:center;box-shadow:0 4px 14px rgba(16,16,20,.06)}
+.card{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;background:#fff;border:1.5px solid #d0d0d5;border-radius:2px;padding:14px 18px;text-align:center}
 .card b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em}
 .card span{display:block;font-size:14px;color:#52525b;margin-top:4px;line-height:1.3}
-.tag{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;background:#fff;padding:2px 8px;border-radius:8px;color:#3f3f46;border:1px solid #e6e6e9}
+.tag{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;background:#fff;padding:2px 8px;border-radius:2px;color:#3f3f46;border:1px solid #e6e6e9}
 svg.ar{position:absolute;inset:0;pointer-events:none}
 .leg{position:absolute;font-size:14px;color:#71717a}
 """
@@ -92,27 +92,28 @@ inn+=box(740,175,320,650,'contenedor api')
 inn+=card('nav',120,520,'Navegador','Personal de la dependencia',w=190)
 inn+=card('web',520,520,'web','React 18 + Vite + Tailwind<br>:5173 · SPA',w=220,c='#2563eb')
 inn+=card('api',900,290,'API','Express + Prisma + Zod<br>:3100 · cookies httpOnly',w=270,c='#15803d')
-inn+=card('rul',900,430,'Motor de reglas','REQ-001…012 · validan en vivo<br>(mismo esquema Zod que la web)',w=270)
+inn+=card('rul',900,430,'Reglas, roles y bitácora','Zod + RBAC + aceptación legal<br>bitácora con cadena de hashes',w=270)
 inn+=card('ocr',900,570,'Worker OCR','Tesseract (es) + poppler<br>cola = tabla en Postgres',w=270)
-inn+=card('ia',900,710,'ProveedorIA','mock (por defecto) o Claude Haiku<br>tope de gasto IA_TOPE_USD',w=270,c='#7c3aed')
+inn+=card('ia',900,710,'IA: ProveedorIA','Asistente (RAG) · Captura con IA · Importar PDF<br>mock o Claude Haiku · tope IA_TOPE_USD',w=290,c='#7c3aed')
 inn+=card('pg',1290,270,'PostgreSQL 16 + pgvector','solicitudes, usuarios, bitácora con hash,<br>índice RAG (texto completo) · :5433',w=300)
 inn+=card('s3',1290,470,'s3mock (S3 simulado)','PDF y versiones de documentos<br>bucket licitaia-docs · :9090',w=300)
-inn+=card('rd',1290,650,'Redis 7',':6380 · levantado, aún sin uso',w=300)
-inn+=card('ant',1700,710,'Anthropic API','solo con IA_MODO=real<br>(sale a internet)',w=240,h=90)
+inn+=card('rd',1290,650,'Redis 7',':6380 · levantado, aún sin uso<br>(la cola de OCR vive en Postgres)',w=300)
+inn+=card('ant',1700,710,'Claude (API de Anthropic)','solo con IA_MODO=real<br>sale a internet · solo desde la API',w=270,h=96,c='#7c3aed')
 A=''
 A+=ar('nav','web')+ar('web','api',label='/api (proxy)',lx=.45,ly=-20)+ar('api','pg')+ar('ocr','s3')+ar('ia','ant',dash=True)+ar('api','s3')
 inn+='<div class="leg" style="left:350px;top:950px">Línea continua: se usa hoy · punteada: opcional (IA real). Redis y la IA real no son necesarios para probar.</div>'
-open('local.html','w').write(page(W,H,'Atalaya hoy — todo en local con Docker Compose','npm run up → web, API, Postgres, s3mock y Redis. La IA corre en modo mock: ninguna llamada a internet.',inn,A))
+open('local.html','w').write(page(W,H,'Atalaya hoy — todo en local con Docker Compose','npm run up → web, API, Postgres, s3mock y Redis. La IA va en modo mock por defecto; con IA_MODO=real usa Claude.',inn,A))
 
 # ───────── 3. Flujo ─────────
-W,H=2000,520
+W,H=2000,570
 inn=''
 xs=[150,450,750,1050,1350,1650]
 pasos=[('1 · Crear la solicitud','título y folio'),('2 · Capturar','5 pasos, validación en vivo y borrador'),('3 · Generar','Portada · Calendario · Anexo técnico'),('4 · Revisión técnica','aprueba o rechaza con motivo'),('5 · Revisión jurídica','aprueba o rechaza con motivo'),('6 · Autoridad','autoriza: sale la marca BORRADOR')]
 cols=['#52525b','#2563eb','#15803d','#b45309','#b45309','#15803d']
 for i,(x,(t,s),c) in enumerate(zip(xs,pasos,cols)): inn+=card('p%d'%i,x,200,t,s,w=250,h=110,c=c)
-inn+=card('bit',900,400,'Bitácora de solo adición','cada acción: quién, qué y cuándo · cadena de hashes · consultable por control interno',w=1500,h=90)
+inn+=card('ia',450,420,'Captura con IA (opcional)','Claude propone y pregunta lo que falta<br>la persona revisa y guarda',w=300,h=96,c='#7c3aed')
+inn+=card('bit',1250,420,'Bitácora de solo adición','cada acción: quién, qué y cuándo · cadena de hashes · consultable por control interno',w=700,h=96)
 A=''.join(ar('p%d'%i,'p%d'%(i+1)) for i in range(5))
-A+=ar('p1','bit',dash=True)+ar('p3','bit',dash=True)+ar('p5','bit',dash=True)
-inn+='<div class="leg" style="left:40px;top:470px">Un rechazo regresa el documento a borrador. La IA solo ayuda a leer PDF y precargar datos; nunca decide ni autoriza.</div>'
+A+=ar('ia','p1',dash=True)+ar('p3','bit',dash=True)+ar('p5','bit',dash=True)
+inn+='<div class="leg" style="left:40px;top:525px">Un rechazo regresa el documento a borrador. La IA solo propone (captura, lectura de PDF, consultas); nunca guarda, decide ni autoriza.</div>'
 open('flujo.html','w').write(page(W,H,'Flujo de una solicitud de compra','De la captura a la autorización, siempre con revisión humana.',inn,A))

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { HttpError } from '../lib/errors';
 import { ArchivoService } from '../services/ArchivoService';
+import { BitacoraService } from '../services/BitacoraService';
 
 const id = (req: Request) => String(req.params.id);
 const dep = (req: Request) => req.user!.dependenciaId;
@@ -30,6 +31,7 @@ export const ArchivosController = {
   },
   async descargar(req: Request, res: Response) {
     const { nombre, buffer } = await ArchivoService.descargar(id(req), dep(req));
+    await BitacoraService.registrar({ dependenciaId: req.user!.dependenciaId, usuarioId: req.user!.id, accion: 'ARCHIVO_DESCARGADO', entidad: 'Archivo', entidadId: id(req), datos: {} });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(nombre)}`);
     res.send(buffer);

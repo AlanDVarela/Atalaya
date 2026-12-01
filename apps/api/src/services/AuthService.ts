@@ -98,13 +98,13 @@ export const AuthService = {
     return nueva;
   },
 
-  async cerrarSesion(tokenCrudo: string | undefined) {
+  async cerrarSesion(tokenCrudo: string | undefined, motivo?: 'INACTIVIDAD') {
     if (!tokenCrudo) return;
     const s = await prisma.sesionRefresh.findUnique({ where: { hash: hashRefresh(tokenCrudo) }, include: { usuario: true } });
     if (!s) return;
     await prisma.sesionRefresh.updateMany({ where: { id: s.id, revocadoEn: null }, data: { revocadoEn: new Date() } });
     await BitacoraService.registrar({
-      dependenciaId: s.usuario.dependenciaId, usuarioId: s.usuarioId, accion: 'LOGOUT', entidad: 'Usuario', entidadId: s.usuarioId,
+      dependenciaId: s.usuario.dependenciaId, usuarioId: s.usuarioId, accion: motivo === 'INACTIVIDAD' ? 'LOGOUT_INACTIVIDAD' : 'LOGOUT', entidad: 'Usuario', entidadId: s.usuarioId,
     });
   },
 

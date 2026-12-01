@@ -60,9 +60,50 @@ model Usuario {
   // Se incrementa al cambiar rol, desactivar o restablecer: invalida los access token vigentes.
   tokenVersion        Int             @default(0)
   ultimoAcceso        DateTime?
+  // Foto de perfil que sube el ADMIN (llave en StorageService y tipo de imagen).
+  fotoKey             String?
+  fotoMime            String?
+  cargo               String?
+  // Preferencias de interfaz y notificaciones (validadas con PreferenciasSchema).
+  preferencias        Json            @default("{}")
   creadoPorId         String?
   creadoEn            DateTime        @default(now())
   sesiones            SesionRefresh[]
+  aceptaciones        AceptacionLegal[]
+  tramites            TramiteUsuario[]
+}
+
+enum Clasificacion {
+  PUBLICA
+  RESERVADA
+  CONFIDENCIAL
+}
+
+// Aceptación de un documento legal (términos o aviso de privacidad) en una versión concreta.
+model AceptacionLegal {
+  id         String   @id @default(uuid())
+  usuarioId  String
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id])
+  documento  String
+  version    String
+  ip         String?
+  aceptadoEn DateTime @default(now())
+
+  @@unique([usuarioId, documento, version])
+}
+
+// Derechos ARCO, reportes de incidente de seguridad y solicitudes de soporte (simulado: sin flujo de atención aún).
+model TramiteUsuario {
+  id        String   @id @default(uuid())
+  folio     String   @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  tipo      String
+  detalle   String   @db.Text
+  estado    String   @default("RECIBIDO")
+  creadoEn  DateTime @default(now())
+
+  @@index([usuarioId])
 }
 
 // Refresh token rotatorio. Solo se guarda el hash (SHA-256); el token viaja en cookie httpOnly.
@@ -98,6 +139,8 @@ model Procedimiento {
   titulo        String
   tipo          String
   estado        String      @default("CAPTURA")
+  // Nivel de protección de la información (criterios POR DEFINIR con Derecho y Transparencia).
+  clasificacion Clasificacion @default(RESERVADA)
   // Respuestas del cuestionario guiado, validadas con los esquemas Zod de @licitaia/shared.
   datos         Json        @default("{}")
   creadoPorId   String

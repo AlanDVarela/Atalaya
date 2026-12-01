@@ -20,7 +20,7 @@ const specs = (id: string, valores: string[]) =>
 const requisitosDe = (partidas: { descripcion: string; especificaciones: { concepto: string; requisito: string; obligatorio: boolean }[] }[]) => [
   ...partidas.flatMap((p, i) =>
     p.especificaciones.filter((e) => e.obligatorio).map((e) => ({
-      categoria: 'TECNICO' as const, descripcion: `Partida ${i + 1} · ${e.concepto}: ${e.requisito}`, obligatorio: true, criterioEvaluacion: 'Ficha técnica del fabricante',
+      categoria: 'TECNICO' as const, descripcion: `Partida ${i + 1}, ${e.concepto}: ${e.requisito}`, obligatorio: true, criterioEvaluacion: 'Ficha técnica del fabricante',
     })),
   ),
   { categoria: 'ADMINISTRATIVO' as const, descripcion: 'Opinión de cumplimiento de obligaciones fiscales vigente', obligatorio: true, criterioEvaluacion: 'Documento vigente a la fecha de apertura' },

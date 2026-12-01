@@ -25,7 +25,7 @@ Lo que **no** se hizo en la iteración de autenticación y roles, y debe resolve
 
 ## Privacidad y cumplimiento
 
-- [ ] **Aviso de privacidad** y base legal del tratamiento de datos de usuarios y de licitantes.
+- [ ] **Aviso de privacidad** y base legal del tratamiento de datos de usuarios y de licitantes. Ya hay un **borrador** con marcadores `[POR DEFINIR]` y aceptación versionada (ver [CONTROLES_GOBIERNO.md](CONTROLES_GOBIERNO.md)); falta la validación jurídica.
 - [ ] **Política de retención de la bitácora** (cuánto tiempo, quién la consulta). Hoy es de solo adición y no se borra.
 - [ ] **Residencia de datos:** confirmar con Derecho si es válido almacenar fuera de México (ver ARQUITECTURA_AWS.md §5).
 
